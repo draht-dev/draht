@@ -315,10 +315,8 @@
       "name": "@draht/geist-protocol",
       "version": "2026.7.30",
       "dependencies": {
-        "zod": "^3.25.0",
-      },
-      "devDependencies": {
         "yaml": "^2.9.0",
+        "zod": "^3.25.0",
       },
     },
     "packages/infra": {
@@ -382,6 +380,21 @@
         "astro": "^5.5.0",
         "astro-sst": "^3.1.4",
         "satori": "^0.19.2",
+      },
+    },
+    "packages/matrix-gateway": {
+      "name": "@draht/matrix-gateway",
+      "version": "2026.7.30",
+      "bin": {
+        "draht-matrix-gateway": "dist/main.js",
+      },
+      "dependencies": {
+        "@draht/coding-agent": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/node": "^24.3.0",
+        "typescript": "7.0.2",
+        "vitest": "^3.2.4",
       },
     },
     "packages/mom": {
@@ -777,6 +790,8 @@
     "@draht/knowledge": ["@draht/knowledge@workspace:packages/knowledge"],
 
     "@draht/landing": ["@draht/landing@workspace:packages/landing"],
+
+    "@draht/matrix-gateway": ["@draht/matrix-gateway@workspace:packages/matrix-gateway"],
 
     "@draht/mom": ["@draht/mom@workspace:packages/mom"],
 
@@ -2784,6 +2799,8 @@
 
     "@draht/coding-agent/@types/node": ["@types/node@24.11.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-fPxQqz4VTgPI/IQ+lj9r0h+fDR66bzoeMGHp8ASee+32OSGIkeASsoZuJixsQoVef1QJbeubcPBxKk22QVoWdw=="],
 
+    "@draht/matrix-gateway/@types/node": ["@types/node@24.11.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-fPxQqz4VTgPI/IQ+lj9r0h+fDR66bzoeMGHp8ASee+32OSGIkeASsoZuJixsQoVef1QJbeubcPBxKk22QVoWdw=="],
+
     "@draht/mom/@anthropic-ai/sandbox-runtime": ["@anthropic-ai/sandbox-runtime@0.0.16", "", { "dependencies": { "@pondwader/socks5-server": "^1.0.10", "@types/lodash-es": "^4.17.12", "commander": "^12.1.0", "lodash-es": "^4.17.21", "shell-quote": "^1.8.3", "zod": "^3.24.1" }, "bin": { "srt": "dist/cli.js" } }, "sha512-I2Us7dRvwCJkqcImrqP7NWrV5kHmKX7AumFDnznCjMd0hB5ZUzg9Is9SlxrMzHiUY2RndEaRLXCOJrUt8JnE4w=="],
 
     "@draht/mom/@types/node": ["@types/node@24.11.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-fPxQqz4VTgPI/IQ+lj9r0h+fDR66bzoeMGHp8ASee+32OSGIkeASsoZuJixsQoVef1QJbeubcPBxKk22QVoWdw=="],
@@ -2971,6 +2988,8 @@
     "@draht/ci/@anthropic-ai/sdk/@types/node": ["@types/node@18.19.130", "", { "dependencies": { "undici-types": "~5.26.4" } }, "sha512-GRaXQx6jGfL8sKfaIDD6OupbIHBr9jv7Jnaml9tB7l4v068PAOXqfcujMMo5PhbIs6ggR1XODELqahT2R8v0fg=="],
 
     "@draht/coding-agent/@types/node/undici-types": ["undici-types@7.16.0", "", {}, "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="],
+
+    "@draht/matrix-gateway/@types/node/undici-types": ["undici-types@7.16.0", "", {}, "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="],
 
     "@draht/mom/@types/node/undici-types": ["undici-types@7.16.0", "", {}, "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="],
 

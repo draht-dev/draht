@@ -1,0 +1,21 @@
+{
+	"name": "@draht/matrix-gateway",
+	"version": "2026.7.30",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"draht-matrix-gateway": "dist/main.js"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"test": "vitest --run"
+	},
+	"dependencies": {
+		"@draht/coding-agent": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "^24.3.0",
+		"typescript": "7.0.2",
+		"vitest": "^3.2.4"
+	}
+}

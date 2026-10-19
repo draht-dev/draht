@@ -1,13 +1,13 @@
 ---
 name: saga-spawner
-description: The saga graph reconciliation loop — unattended repo advancement as a Claude Code cloud routine. The saga is a repository's long-running arc of work; a beat is its smallest independently shippable quantum, and the saga graph is a DAG of beats. The spawner is a stateless controller that diffs the graph (desired state) against merged PRs (actual state) and dispatches /orchestrate-style subagent teams to advance the saga one beat at a time. Use when the user mentions the saga graph, beats, spawner, routines, unattended or autonomous repo work, "work the backlog overnight", a self-optimizing repository, reconciliation runs, or when a cloud routine session must decide what to work on next. Also consult before designing any always-on or scheduled agent workflow for a draht repo.
+description: Saga-graph reconciliation for unattended draht repos — one stateless run diffs .planning/saga-graph.yaml against beat/* PRs and dispatches ready beats up to max_in_flight. Use when a scheduled routine must pick work or the user works with the saga graph.
 ---
 
 # Saga Spawner
 
-The **saga** is a repository's whole long-running arc of advancement — episodic, spanning many sessions, no author present. A **beat** is the smallest independently shippable quantum of that saga. The **saga graph** is a DAG of beats in `.planning/saga-graph.yaml`. The **spawner** is one reconciliation iteration over that graph, designed to run as a Claude Code cloud routine: fresh session, fresh clone, no memory of the last run. It advances the saga one beat at a time.
+The **saga** is a repository's whole long-running arc of advancement — episodic, spanning many sessions, no author present. A **beat** is the smallest independently shippable quantum of that saga. The **saga graph** is a DAG of beats in `.planning/saga-graph.yaml`. The **spawner** is one reconciliation iteration over that graph, designed to run as a cloud routine: fresh session, fresh clone, no memory of the last run. Each run advances as many ready beats as `max_in_flight` allows.
 
-The discipline: **the spawner is a controller, not a worker.** Desired state lives in the graph file. Actual state lives on GitHub (branches, PRs, merges). Each run observes both, computes the diff, dispatches work, lands PRs, and dies. Anything not written to the graph or to GitHub did not happen — this is `loop-workflow` recoverable state at repo scope, where each routine run is one iteration of a session-based loop.
+The spawner is a controller, not a worker. Desired state lives in the graph file. Actual state lives on GitHub (branches, PRs, merges). Each run observes both, computes the diff, dispatches work, lands PRs, and dies. Anything not written to the graph or to GitHub did not happen — this is `loop-workflow` recoverable state at repo scope, where each routine run is one iteration of a session-based loop.
 
 ## The Saga Graph (`.planning/saga-graph.yaml`)
 
@@ -38,10 +38,10 @@ beats:
 
 Rules for the graph:
 
-- A beat is well-cut only if its `check` can pass while every other beat's check fails — `atomic-reasoning` applied at saga scale. If two beats can only be verified together, they are one beat.
+- A beat is well-cut only if its `check` can fail while every other beat's check passes — `atomic-reasoning` applied at saga scale. If two beats can only be verified together, they are one beat.
 - `check` is a deterministic command whose exit code proves the spec. No check, no beat — a beat without a check is a wish, and per `loop-workflow` the loop is only as good as its check.
-- Only `ready | done | blocked` are ever written to the file. In-flight and in-review are **derived** from GitHub each run, never stored — stored liveness lies the moment a session dies.
-- `deps` are satisfied only by `status: done` **on main**. An unmerged PR satisfies nothing.
+- Only `ready | done | blocked` are ever written to the file. In-flight and in-review are derived from GitHub each run, never stored — stored liveness lies the moment a session dies.
+- `deps` are satisfied only by `status: done` on main. An unmerged PR satisfies nothing.
 - Planned beats map 1:1 to roadmap phases where a `.planning/ROADMAP.md` exists; the spec then references the phase and the run drives the standard GSD per-phase cycle.
 
 ## Coordination: the branch is the lease
@@ -68,14 +68,14 @@ One reconciliation iteration. Every step is safe to kill and safe to repeat.
    - `architect` turns the spec into an atomic plan (PLAN.md task XML where a `.planning/` project exists)
    - `implementer` fan-out per plan — TDD red → green → refactor inside each task; tasks within a plan sequential, independent plans parallel
    - two-stage review: `spec-reviewer` first, `reviewer` second — never quality-review a spec-non-compliant diff
-   - `verifier` runs the beat's `check` plus the suite; the orchestrating context **re-runs the check itself** — subagent claims are inputs, not verdicts (`verification-gate`)
+   - `verifier` runs the beat's `check` plus the suite; the orchestrating context re-runs the check itself — in an unattended run, subagent claims are inputs, not verdicts, even when they quote output
    - `git-committer` produces atomic conventional commits; branch on every `STATUS:` line per the protocol — `BLOCKED` stops the beat, not the run
-5. **Land** — one PR per beat via `gh pr create --body-file` (never `--body` with multi-line markdown). Title `beat(B-014): <title>`. Body: spec, evidence (quoted check output, agent STATUS lines), risk notes — outcome first, evidence second, risk last. The PR's final commit flips its own beat to `status: done`, so the merge event is itself the done-signal on main.
+5. **Land** — one PR per beat via `gh pr create --body-file` (never `--body` with multi-line markdown). Title `beat(B-014): <title>`. Body: spec, evidence (quoted check output, agent STATUS lines, labelled per `verification-gate`), risk notes — outcome first, evidence second, risk last. The PR's final commit flips its own beat to `status: done`, so the merge event is itself the done-signal on main.
 6. **Report** — end the session with the run summary in the same outcome/evidence/risk order: beats landed, beats skipped and why, mutations recorded, what remains unverified.
 
 ## Idle mode — the repo works on itself
 
-Only when there are zero ready and zero in-flight beats. The spawner **audits, it never free-edits** — findings become beats, and only beats become diffs. This keeps the graph the single source of truth and makes "self-optimization" reviewable instead of churn.
+Only when there are zero ready and zero in-flight beats. The spawner audits, it never free-edits — findings become beats, and only beats become diffs. This keeps the graph the single source of truth and makes "self-optimization" reviewable instead of churn.
 
 Bounded, read-mostly audit pass:
 
@@ -91,7 +91,7 @@ Emit at most `audit_max_new` findings as `kind: audit` beats in the reconcile PR
 
 ## Bounds
 
-Every loop needs a bound; an unbounded spawner is a bug, not ambition (`loop-workflow`).
+Every loop needs a bound (`loop-workflow`); consult that skill before adding any retry behaviour here.
 
 | Bound | Mechanism |
 |---|---|
@@ -112,20 +112,3 @@ One routine, three triggers combined:
 - **API trigger** — the per-routine endpoint for manual pokes: a Herdr session that just merged something, an n8n flow, a deploy hook.
 
 Run this command's session on the strongest tier (e.g. Claude Fable 5.1) and let workers execute on the executor tier — the spawner is pure steering, its tokens are the ones that decide where all the volume tokens go (`model-tiering`).
-
-## Interaction with other disciplines
-
-- `loop-workflow` — the spawner is the session-based loop at repo scope; consult it before adding any retry behaviour here
-- `atomic-reasoning` — cuts the beats; the well-cut test above is its acceptance bar
-- `gsd-workflow` — supplies the inner per-beat cycle and the `.planning/` structure beats map onto
-- `verification-gate` — evidence labeling for everything quoted in PR bodies and run reports
-- `model-tiering` — orchestrator/executor economics for the fan-out
-
-## Key rules
-
-- GitHub is truth; the graph file is the plan plus a durable cache of it
-- The branch is the lease; push-to-create is the lock
-- Never push main, never merge, never touch branches outside `beat/*` and `saga/*`
-- No check, no beat; deps satisfied only by `done` on main
-- Idle mode emits beats, never diffs
-- Every run must be killable and repeatable with no lost state

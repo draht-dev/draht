@@ -1,6 +1,6 @@
 ---
 name: gsd-workflow
-description: Draht's Get Shit Done workflow — how to use /new-project, /discuss-phase, /plan-phase, /execute-phase, /verify-work, /next-milestone, /pause-work, /resume-work, /progress, /fix, /quick and the .planning/ directory structure to drive a project from idea to shipping. Use when the user asks how to plan work, structure a project, set up milestones, track progress, or wants to start using draht's workflow.
+description: Draht's GSD cycle, its commands, and the .planning/ layout and config. Use when the user asks how draht's workflow or .planning/ works.
 ---
 
 # GSD (Get Shit Done) Workflow
@@ -34,7 +34,7 @@ At repository-saga scope, each planned `saga-spawner` beat maps 1:1 to one roadm
 
 ## Graph-first orientation
 
-`.planning/codebase/MAP.json` + `GRAPH_REPORT.md` are the living map of the codebase. **Before you grep or walk the tree, query the living map.** This is the canonical reference block other skills point to.
+`.planning/codebase/MAP.json` and `GRAPH_REPORT.md` are the living map of the codebase. Query it before you grep or walk the tree, in every step of the cycle:
 
 | Command | Use |
 |---|---|
@@ -55,17 +55,16 @@ If `MAP.json` is absent, run `draht-tools map-graph` first. Subagents can't run 
 - **`/init-project`** — existing codebase: map → extract domain → questioning → roadmap
 - **`/map-codebase`** — standalone codebase analysis
 
-### Per-phase cycle (fresh session between each step)
-Each step is **graph-first** (see above): orient via `graph-context`/`graph-query`/`graph-impact` before grepping or walking the tree.
+### Per-phase cycle
 1. **`/discuss-phase N`** — capture decisions, gray areas, domain terms
-2. **`/plan-phase N`** — create atomic execution plans (parallel via `architect` subagents). Architects emit `---END-PLAN---` to separate plan content from the `STATUS:` footer.
+2. **`/plan-phase N`** — create atomic execution plans (parallel via `architect` subagents)
 3. **`/execute-phase N`** — per-task three-stage loop: `implementer → spec-reviewer → reviewer`. TDD red→green→refactor inside each implementer task. Tasks within a plan are sequential; independent plans parallelize.
 4. **`/verify-work N`** — parallel `verifier` + `security-auditor` + `reviewer` + `spec-reviewer` (phase-level compliance against the plan files), produce UAT report.
 
-Start a fresh session (`/clear`) between steps. Each command assumes a clean context.
+Start a fresh session (`/clear`) between steps unless the user asks to continue in this session; each command assumes a clean context.
 
 ### Milestone transition
-- **`/next-milestone`** — only after ALL phases in the current milestone are `complete`
+- **`/next-milestone`** — only after every phase in the current milestone is `complete`, unless the user says to close it anyway
 
 ### Session continuity
 - **`/pause-work`** — create `CONTINUE-HERE.md` with in-progress state
@@ -76,37 +75,14 @@ Start a fresh session (`/clear`) between steps. Each command assumes a clean con
 - **`/quick`** — small task with tracking. Implementer → spec-reviewer → (optional) reviewer.
 - **`/fix`** — bug fix with 4-phase systematic debugging (root cause → pattern → hypothesis → reproducing-test-first impl). Stops after 3 failed fix attempts.
 - **`/review`** — parallel `reviewer` + `security-auditor`, plus `spec-reviewer` when a plan is in scope.
-- **`/atomic-commit`** — analyze diff, split into atomic conventional commits (Red Flag block prevents mixed-concern commits).
+- **`/atomic-commit`** — analyze diff, split into atomic conventional commits.
 - **`/orchestrate`** — general-purpose specialist dispatch with parallel / chain / fan-out / two-stage modes.
 
-## Subagent STATUS Protocol
+## Agents and Plans
 
-Every draht agent ends with one of four status lines. Orchestrating commands branch on it:
+Agents end with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`; each command defines its branching — a `BLOCKED` from a reviewer-type agent means fixes are required.
 
-- **`STATUS: DONE`** — proceed
-- **`STATUS: DONE_WITH_CONCERNS`** — proceed; log concerns. If correctness-related, address first.
-- **`STATUS: NEEDS_CONTEXT`** — provide missing info and re-dispatch the same agent
-- **`STATUS: BLOCKED`** — from a `reviewer`, `spec-reviewer`, `verifier`, or `security-auditor`: fixes are required — re-dispatch the implementer with them. From any other agent: change the inputs or surface to the user; never resend the same input.
-
-For any spec-driven work, `spec-reviewer` runs **before** `reviewer`. Spec compliance prevents over/under-building; running quality review first lets spec gaps hide.
-
-## Task Format (XML inside PLAN.md files)
-
-```xml
-<task type="auto">
-  <n>Task name</n>
-  <context>Bounded context</context>
-  <domain>Aggregates/entities touched</domain>
-  <files>affected files</files>
-  <test>RED phase — write failing tests first</test>
-  <action>GREEN phase — minimal impl to pass tests</action>
-  <refactor>REFACTOR phase — improve without breaking tests</refactor>
-  <verify>How to verify (tests pass + manual check)</verify>
-  <done>What "done" looks like as assertions</done>
-</task>
-```
-
-Task types: `auto`, `checkpoint:human-verify`, `checkpoint:decision`.
+PLAN.md tasks use the XML format in `/plan-phase` (Plan Format).
 
 ## Hooks
 
@@ -139,13 +115,6 @@ These are invoked from inside commands. The plugin also registers automatic hook
 
 - `tddMode: "strict"` — post-task hook aborts on green: commit without preceding red:
 - `tddMode: "advisory"` — logs a warning instead
-- `qualityGateStrict` — **defaults to true**: the gate fails (exit 1) on any lint/type/test/coverage miss; set `false` to demote to warnings
+- `qualityGateStrict` — defaults to `true`: the gate fails (exit 1) on any lint/type/test/coverage miss; set `false` to demote to warnings
 - `stopGate: false` — disable the automatic Stop-time quality gate
 - Hard stop: 3 recorded failures for the same task make `gsd-post-task.cjs` exit non-zero — the retry loop ends there
-
-## Key Rules
-
-- One phase at a time, one cycle step per session
-- `/next-milestone` ONLY after every phase in the current milestone is verified
-- Fix plans include a reproducing test before any implementation
-- Never skip verification — it's the only thing that marks a phase complete

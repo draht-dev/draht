@@ -1,58 +1,23 @@
 ---
 name: tdd-workflow
-description: Test-driven development discipline — red→green→refactor cycle, commit conventions (red:, green:, refactor:), TDD cycle violations, reproducing tests before fixes, and how to write tests that actually drive design. Use whenever the user is writing code that has testable behaviour, fixing bugs, or asks about TDD.
+description: Draht's TDD conventions — `red:`/`green:`/`refactor:` commits, the cycle-violation hook, when to skip the cycle — for behaviour changes in draht-planned projects or when the user asks about TDD.
 ---
 
 # TDD Workflow
 
-Draht enforces strict test-driven development through commit conventions, post-task hooks, and the plan task format.
+Draht drives test-driven development through commit prefixes, a post-task hook, and the plan task format.
 
 ## The Cycle
 
-### RED — Write a failing test
-1. Write a test that describes the behaviour you want
-2. Run the test runner — it MUST fail for the right reason (not a syntax error, not a missing import)
-3. Commit with prefix `red:`
-   ```
-   git add <test-files>
-   git commit -m "red: <what the test proves>"
-   ```
+| Step | Do | Commit |
+|---|---|---|
+| Red | Write a test for the behaviour you want, run it, and confirm it fails for the right reason (not a syntax error or a missing import). | `git add <test-files> && git commit -m "red: <what the test proves>"` |
+| Green | Write the smallest implementation that passes it, run it, then run the tests the project designates for regressions (the full suite when it doesn't say) — confirm no regressions. | `git add <impl-files> && git commit -m "green: <task name>"` |
+| Refactor (optional) | Improve structure with the tests green after every change. | `git add <files> && git commit -m "refactor: <what was improved>"` |
 
-### GREEN — Make it pass with the smallest possible change
-1. Write the minimum implementation that makes the failing test pass
-2. Run the test — confirm it passes
-3. Run the tests the project designates for regressions (the full suite when it doesn't say) — confirm no regressions
-4. Commit with prefix `green:`
-   ```
-   git add <impl-files>
-   git commit -m "green: <task name>"
-   ```
+A test that passes on its first run is suspect: break the implementation on purpose and confirm the test fails, or it proves nothing.
 
-### REFACTOR — Improve structure while staying green
-1. Tests must stay green after every change — run them often
-2. Extract value objects, push logic into domain layer, remove duplication
-3. Keep to the ubiquitous language from `.planning/DOMAIN.md`
-4. Commit with prefix `refactor:`
-   ```
-   git add <files>
-   git commit -m "refactor: <what was improved>"
-   ```
-
-## Rules
-
-1. **Never write implementation before a failing test.** If you find yourself writing code that doesn't have a failing test waiting for it, stop and write the test first.
-
-2. **A test that passes on first run is suspect.** It means you're not testing what you think. Make it fail by breaking the implementation temporarily — does it fail? If not, the test is useless.
-
-3. **One red → one green → optional refactor.** Keep cycles small. A red commit with 20 failing tests is too big.
-
-4. **Test behaviour, not implementation.** Write tests against the public API. Tests that mock everything are tests of the mocks.
-
-5. **Domain tests use domain language.** Class names, test names, fixture names must match `.planning/DOMAIN.md` if it exists. Domain tests read like specs.
-
-6. **Fix bugs with a reproducing test first.** No exceptions. The test must fail before the fix, pass after.
-
-7. **Comments are a design signal.** Comments exist only for constraints the code cannot express. If the green or refactor step leaves code that needs comments to be understood, keep refactoring until it doesn't — never narrate steps or leave "this handles Y" breadcrumbs. Comment density above the surrounding file's norm is a defect to fix before committing; a heavily-commented solution means the design is wrong — redesign, don't annotate.
+Domain tests use domain language: class, test, and fixture names match `.planning/DOMAIN.md` when it exists, so the tests read like specs; refactors keep to the same glossary.
 
 ## TDD Cycle Violations
 
@@ -81,31 +46,9 @@ Never skip for:
 - Changes to domain logic
 - Changes to APIs
 
-## The Plan Task Format Drives TDD
+## Plan Tasks
 
-Plan tasks use `<test>`, `<action>`, `<refactor>` sections precisely to force the cycle:
-
-```xml
-<task type="auto">
-  <n>Add user authentication</n>
-  <test>
-    RED phase: Write failing tests FIRST.
-    - test/auth.test.ts: valid credentials → returns session token
-    - test/auth.test.ts: invalid password → throws UnauthorizedError
-    - test/auth.test.ts: expired token → returns null
-  </test>
-  <action>
-    GREEN phase: Minimal implementation.
-    - src/auth/login.ts: verify password hash, return token
-    - src/auth/session.ts: read/write session store
-  </action>
-  <refactor>
-    Extract password verification into domain layer. Keep session IO at the boundary.
-  </refactor>
-</task>
-```
-
-When executing, the implementer subagent follows this order strictly and writes the `red:` / `green:` / `refactor:` prefixes itself; the post-task hook only checks them.
+Plan tasks carry `<test>`, `<action>`, and `<refactor>` sections in cycle order; `/plan-phase` owns the format. When executing, the implementer subagent follows this order strictly and writes the `red:` / `green:` / `refactor:` prefixes itself; the post-task hook only checks them.
 
 ## Coverage Goals
 
@@ -116,4 +59,4 @@ When executing, the implementer subagent follows this order strictly and writes 
 
 The `gsd-quality-gate.cjs` script enforces this at verification time. Coverage is a floor, not a target — aim for the meaningful paths.
 
-Target coverage by layer, not by line count: run `draht-tools graph-hotspots` / `draht-tools graph-clusters` against `.planning/codebase/MAP.json` and cover the domain/application layers (and god nodes) first. A task's `<files>` should sit in one bounded context — confirm with `draht-tools graph-context <files>` before writing tests; files spanning contexts mean the task is too broad to test cleanly.
+Target coverage by layer, not by line count: run `draht-tools graph-hotspots` / `draht-tools graph-clusters` against `.planning/codebase/MAP.json` and cover the domain/application layers (and god nodes) first.

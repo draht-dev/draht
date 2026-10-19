@@ -3,15 +3,16 @@
 
 /**
  * Session Start Hook
- * Surfaces draht planning state when a Codex session starts in a project.
- * - Reports current phase and task from .planning/STATE.md
+ * Surfaces draht planning state when a Claude Code session starts in a project.
+ * - Reports current phase and a short status from .planning/STATE.md
  * - Rereads the standing spec: vision + constraints from .planning/PROJECT.md
  *   (goal-drift guard — the spec reaches every session, not just milestones)
  * - Surfaces the most recent lessons from STATE.md ## Lessons
- * - Flags CONTINUE-HERE.md if the previous session was paused
+ * - Flags CONTINUE-HERE.md, with its date, if a session was paused
  * - Silent in projects without .planning/
  */
 
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -23,6 +24,37 @@ if (!fs.existsSync(PLANNING)) {
 	process.exit(0);
 }
 
+// The status cut at its first sentence or ~100 characters, whichever is shorter. A sentence
+// ends at . ! or ? before a non-lowercase word, so "e.g. the" does not end one.
+function shortStatus(status) {
+	const text = status.trim();
+	const sentenceEnd = text.search(/[.!?](?=\s+[^\sa-z]|$)/);
+	let short = sentenceEnd === -1 ? text : text.slice(0, sentenceEnd + 1);
+	if (short.length > 100) {
+		const space = short.lastIndexOf(" ", 100);
+		short = short.slice(0, space > 0 ? space : 100);
+	}
+	return short.length < text.length ? `${short.replace(/[\s.,;:!?—–-]+$/, "")}…` : short;
+}
+
+// Date the handoff last changed. Checkouts reset mtime, so a tracked file without local
+// changes is dated by its last commit; anything else by its mtime.
+function handoffDate(file) {
+	try {
+		const git = (args) =>
+			execFileSync("git", args, { cwd, encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).trim();
+		if (git(["status", "--porcelain", "--", file]) === "") {
+			const committed = git(["log", "-1", "--format=%cs", "--", file]);
+			if (committed) return committed;
+		}
+	} catch {}
+	try {
+		return fs.statSync(file).mtime.toISOString().slice(0, 10);
+	} catch {
+		return null;
+	}
+}
+
 const lines = [];
 
 // STATE.md — current phase + status
@@ -32,10 +64,8 @@ if (fs.existsSync(statePath)) {
 		const state = fs.readFileSync(statePath, "utf-8");
 		const phaseMatch = state.match(/## Current Phase: (.+)/);
 		const statusMatch = state.match(/## Status: (.+)/);
-		const activityMatch = state.match(/## Last Activity: (.+)/);
 		if (phaseMatch) lines.push(`Phase: ${phaseMatch[1].trim()}`);
-		if (statusMatch) lines.push(`Status: ${statusMatch[1].trim()}`);
-		if (activityMatch) lines.push(`Last activity: ${activityMatch[1].trim()}`);
+		if (statusMatch) lines.push(`Status: ${shortStatus(statusMatch[1])}`);
 	} catch {}
 }
 
@@ -85,8 +115,9 @@ if (fs.existsSync(statePath)) {
 // CONTINUE-HERE.md — resume marker
 const continuePath = path.join(PLANNING, "CONTINUE-HERE.md");
 if (fs.existsSync(continuePath)) {
+	const date = handoffDate(continuePath);
 	lines.push("");
-	lines.push("CONTINUE-HERE.md present — the previous session was paused.");
+	lines.push(`CONTINUE-HERE.md present${date ? `, last changed ${date}` : ""} — a previous session was paused.`);
 	lines.push("Run /resume-work to continue, or read .planning/CONTINUE-HERE.md for the handoff.");
 }
 

@@ -22,6 +22,9 @@
 - `/yolo` switched off returns to the mode it replaced instead of always `default`, and the footer names every mode other than `auto`, including one set by `DRAHT_PERMISSION_MODE` at startup
 - a mode chosen with `/permissions`, `/yolo`, or `alt+m` outlasts `/new`, `/resume`, `/fork`, and `/reload` when it asks more than the mode the session would start in
 - `DRAHT_PERMISSION_MODE` is read regardless of letter case and surrounding whitespace, and a value that names no mode starts the session in `ask` with a warning
+- command and agent prompts drop scaffolding written for weaker models: Iron Laws, red-flag and rationalization tables, "Before You Send" self-checks, all-caps emphasis, rules restated within a file or across command and agent, textbook TDD/DDD/review/debugging content, and magic numbers; `## Usage` blocks moved to `argument-hint` frontmatter
+- the shipped atomic-reasoning, blast-radius, epistemics, explainers, typescript-discipline, and unslop skills are shorter, with one-sentence descriptions
+- every built-in agent now defines its `STATUS:` line, so the commands that branch on it work on this host too
 
 ### Fixed
 
@@ -32,6 +35,7 @@
 - command prompts no longer contradict each other or the agents they dispatch: `/orchestrate` and `/execute-phase` send a reviewer's `BLOCKED` back to the implementer instead of stopping, the implementer template implements one task per dispatch, the debugger fixes only when the caller asks, the architect follows the caller's output format, `/fix` stops after three failed fixes or once every ranked hypothesis is falsified, and regression runs use the tests the project designates
 - prompts no longer point at commands or files that do not exist or are too large to read: `draht-tools research`, a second `map-graph` run after `map-codebase`, reading the multi-megabyte `MAP.json`, `draht create-fix-plan` in the post-task hook (now `draht-tools create-fix-plan`), and `gsd-*` command names in hook output
 - the security-auditor labels unconfirmed findings `suspected` instead of dropping them, the spec-reviewer lists every failure instead of stopping at the first, and `/map-codebase` re-dispatches a subagent that needs context instead of stopping
+- the built-in `advisor` agent loads again: a bare `: ` in its frontmatter description made the YAML unparseable, so the agent was silently skipped
 - `/new-project` and `/init-project` read a brainstorming spec from `.planning/specs/`, `/quick` hands its plan to the implementer, and `/atomic-commit` stages files by path and keeps the no-`git add -A`, no-`--no-verify`, no-force-push rules
 
 ## [2026.10.8-1] - 2026-10-08

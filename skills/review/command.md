@@ -18,8 +18,6 @@ If no scope given, reviews all recent uncommitted changes.
 
 Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
 
-Check domain language compliance and bounded context boundaries.
-
 ## Steps
 1. Identify the scope:
    - If argument given: use those files/directories/description as scope
@@ -37,7 +35,7 @@ Check domain language compliance and bounded context boundaries.
 
    - **Subagent** — dispatch the `reviewer` role with prompt:
      ```
-     Review the following code changes for correctness, type safety, conventions, and potential issues. Scope: <scope summary and file list>. Read each changed file to understand the changes. For each finding: cite the exact file and line, explain the issue, suggest the fix. Prioritize: Critical (must fix) > Important (should fix) > Minor (style/optional). Treat comment-heavy new code as a design defect, not a style nit: comments exist only for constraints the code cannot express — if new code needed narration to be understood (step-by-step comments, diff restatements, "removed X" / "this handles Y" breadcrumbs), report the finding as "code needed narration" at Important or higher; the fix is rewriting the code until the comments are unnecessary, not deleting the comments. Check domain language compliance against `.planning/DOMAIN.md` if it exists.
+     Review the following code changes for correctness, type safety, conventions, and potential issues. Scope: <scope summary and file list>. Read each changed file to understand the changes. For each finding: cite the exact file and line, explain the issue, suggest the fix. Prioritize: Must fix / Should fix / Consider. Check domain language compliance against `.planning/DOMAIN.md` if it exists.
 
      End with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`.
      ```
@@ -51,7 +49,7 @@ Check domain language compliance and bounded context boundaries.
 
    - **(If spec context exists)** dispatch the `spec-reviewer` role with prompt:
      ```
-     Review the diff against the plan at <plan file path>. ONLY check spec compliance — does the diff implement exactly what the plan's <test>/<action>/<done> sections asked, no more, no less? Flag omissions and over-builds.
+     Review the diff against the plan at <plan file path>. Check spec compliance only — does the diff implement exactly what the plan's <test>/<action>/<done> sections asked, no more, no less? Flag omissions and over-builds.
 
      Diff: <git diff range>
 
@@ -66,7 +64,7 @@ Check domain language compliance and bounded context boundaries.
    - **Important** — should fix (bugs, type issues, spec over-builds, missing error handling)
    - **Minor** — style, naming, or optional improvements
 
-   Each finding carries its label (confirmed/suspected). End with residual risk: what the review did NOT cover (files skipped, paths not traced) — a review that claims total coverage it doesn't have is worse than a scoped one.
+   Each finding carries its label (confirmed/suspected). End with residual risk: what the review did not cover (files skipped, paths not traced) — a review that claims total coverage it doesn't have is worse than a scoped one.
 
    When a finding spans a call path or several files, show that path as a Mermaid diagram per the `explainers` skill, built only from the files and lines the finding cites. Report prose follows the `unslop` skill.
 
@@ -77,7 +75,5 @@ Check domain language compliance and bounded context boundaries.
 - `STATUS: DONE` and `STATUS: DONE_WITH_CONCERNS` are normal terminal states; map their `Must fix` / `Should fix` / `Consider` outputs to Critical / Important / Minor in the merged report
 
 ## Rules
-- Cite file paths and line numbers precisely
 - Do not restate the diff — focus on findings
 - If no issues found, state that explicitly
-- spec-reviewer only runs when a spec exists — ad-hoc reviews skip it

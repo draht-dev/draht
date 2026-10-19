@@ -9,10 +9,6 @@ Plan the next milestone after ALL phases in the current one are complete.
 
 > **Tool note**: Invoke `draht-tools <subcommand>` as `node "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-$HOME/.draht/codex-marketplace/plugins/draht}}/bin/draht-tools.cjs" <subcommand>` via the Bash tool.
 
-## Atomic Reasoning
-
-Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
-
 ## Steps
 1. Check `.planning/ROADMAP.md` (or run `draht-tools progress`) to confirm every phase in the current milestone is `complete`
 2. If any phase is not complete, STOP and tell the user which phase needs attention — unless they say to close the milestone anyway
@@ -37,6 +33,5 @@ Decompose the work into independently verifiable units before acting; the `atomi
 ## Rules
 - Do not start planning phase details — that happens in `/discuss-phase` + `/plan-phase`
 - Distinguish **verified-complete** (a UAT report shows observed passes) from **believed-complete** (someone said so) — only the former counts toward requirement satisfaction; the latter goes back on the list
-- Respect lessons learned from the previous milestone — don't repeat mistakes
-- Keep the next milestone focused — 3-6 phases is typical
+- Keep the milestone focused
 - Order the new phases risk-first: the phase carrying the highest uncertainty × blast radius comes earliest, so a wrong bet invalidates the least downstream work

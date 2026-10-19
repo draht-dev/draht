@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- skill and agent descriptions are one sentence on what the skill or agent is for and when to use it, instead of trigger-phrase lists that over-fire on current models
+- commands, skills, and agents drop scaffolding written for weaker models: Iron Laws, red-flag and rationalization tables, "Before You Send" self-checks, all-caps emphasis, rules restated within a file or across command, agent, and skill, textbook TDD/DDD/review/debugging/writing content, and magic numbers
+- command-wrapper skills tell the model that the user's request wins over the template
+- the per-prompt status reminder is capped at one short sentence instead of the whole STATE.md status paragraph, and the session-start summary drops "Last activity" and dates the CONTINUE-HERE handoff
+- the lesson the post-phase hook writes to STATE.md is a description of what failed, not an instruction
+
 ### Fixed
 
 - command, agent, and skill prompts no longer contradict each other: `/orchestrate`, `/execute-phase`, and the GSD workflow send a reviewer's `BLOCKED` back to the implementer instead of stopping, the implementer template implements one task per dispatch, the debugger fixes only when the caller asks, the architect follows the caller's output format, the TDD skip lists agree, `/fix` and the debugging protocol stop once every ranked hypothesis is falsified, and regression runs use the tests the project designates

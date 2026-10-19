@@ -17,7 +17,7 @@ Create a handoff document for session continuity.
    - `## Last Completed` — last task or milestone that finished cleanly
    - `## In Progress` — what is partially done (be specific: file paths, failing tests)
    - `## Uncommitted Changes` — list of modified files and why
-   - `## Decisions Made This Session` — any design decisions or context
+   - `## Decisions Made This Session` — any design decisions or context, including trade-offs still being weighed
    - `## Next Steps` — exact commands to run when resuming
    - `## Blockers` — anything waiting on external input or clarification
 4. **Distill lessons before the context is lost**: for anything this session tried that failed, or an approach that worked against expectations, append one dated bullet to `.planning/STATE.md` under `## Lessons` (create the section before `## Blockers` if missing). Lessons name what to do differently — "runner hits TLS issue in PowerShell, use bash", not "had problems with tests".
@@ -26,7 +26,4 @@ Create a handoff document for session continuity.
 7. Tell the user: "Resume with `/resume-work` in a fresh session."
 
 ## Rules
-- Be specific — "fix bug in auth" is useless; "null check in src/auth/session.ts:42, test reproducing in test/auth-null.test.ts" is useful
-- Include exact commands, not vague directions
-- Capture any in-flight decisions or trade-offs being weighed
 - Handoff and lesson prose follows the `unslop` skill — plain words, no filler, specifics over vibes; commands, paths, and quoted output stay verbatim.

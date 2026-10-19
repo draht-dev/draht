@@ -23,5 +23,3 @@ Resume from last session state.
 
 ## Rules
 - Do not auto-execute the next step — confirm with the user first
-- If the codebase state doesn't match the handoff (e.g., uncommitted changes missing), flag it before proceeding
-- Preserve CONTINUE-HERE.md until the user acknowledges; this is the safety net

@@ -1,26 +1,18 @@
 ---
 description: "Initialize a new project with structured planning"
+argument-hint: "[description]"
 ---
 
 # /new-project
 
 Initialize a new project: questioning → domain model → requirements → roadmap.
 
-## Usage
-```
-/new-project [description]
-```
-
 Description: $ARGUMENTS
-
-## Atomic Reasoning
-
-Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
 
 ## Steps
 1. Run `draht-tools init` to check preconditions
 2. If existing code detected, run `draht-tools map-codebase` first
-3. If `.planning/specs/` holds a design spec for this project (from brainstorming), read it and ask only what it leaves open. Deep questioning phase (3-7 rounds — each round asks the whole frontier: every question whose prerequisites are settled, numbered, each with a recommended answer)
+3. If `.planning/specs/` holds a design spec for this project (from brainstorming), read it and ask only what it leaves open. Then run the deep questioning phase (Rules below).
 4. Run `draht-tools create-project` with gathered info
 5. Run `draht-tools create-domain-model` to define bounded contexts, entities, and ubiquitous language
 6. Create `.planning/DOMAIN.md` with:
@@ -39,26 +31,11 @@ Decompose the work into independently verifiable units before acting; the `atomi
 9. Run `draht-tools create-roadmap` with phases
 10. Run `draht-tools init-state`
 11. Git commit via `draht-tools commit-docs "initialize project planning"`
-
-## Workflow
-After project initialization, phases are executed one at a time in new sessions:
-
-```
-/new-project → /new → /discuss-phase 1 → /new → /plan-phase 1 → /new → /execute-phase 1 → /new → /verify-work 1
-           → /new → /discuss-phase 2 → /new → /plan-phase 2 → /new → /execute-phase 2 → /new → /verify-work 2
-           → ... (repeat for all phases in the milestone)
-           → /new → /next-milestone (only after ALL phases are complete)
-```
-
-Each step runs in its own session (`/new` between steps). Do NOT suggest `/next-milestone` until every phase in the milestone is verified.
+12. Tell the user to start a new session (`/new`) and run `/discuss-phase 1`.
 
 ## Rules
 - Ask the whole frontier per round — numbered, each with a recommended answer; the user replies by number, and accepted-by-number counts as decided
 - Questions that depend on still-open answers wait for a later round
 - Finding facts is your job, never the user's — dispatch a subagent for anything the environment can answer and keep asking the rest of the frontier while it runs
-- Follow threads based on answers
-- Use examples ("Like Stripe Checkout, or custom?")
-- Confirm, don't assume
 - When the description names a solution ("an app with X"), ask what problem it solves — requirements record problems and outcomes; mechanisms stay candidates
-- 3-7 follow-up rounds typical
 - Stop when you have: problem, audience, MVP scope, constraints, success criteria

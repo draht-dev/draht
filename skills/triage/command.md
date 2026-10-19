@@ -15,8 +15,7 @@ Report: $ARGUMENTS
 ## Fail-Closed Rules
 
 - One report, one run, one verdict. Do not narrate progress into the tracker.
-- **Prefer no ticket over a guessed or duplicate ticket.**
-- The `debugger` dispatch is findings-only: it diagnoses and reports; it fixes nothing, writes nothing, and never touches the tracker.
+- Prefer no ticket over a guessed or duplicate ticket: a wrong ticket costs a maintainer two triages.
 - No repository access → no cause trace: continue with a conservative classification and say in the verdict that cause tracing was unavailable.
 - No confident dedupe → no ticket.
 - Never create an issue that cannot link back to the source report.
@@ -51,7 +50,7 @@ If the report references an attachment, screenshot, or recording you cannot read
 A bounded source-and-history pass, before choosing a category or an owner. Dispatch the `debugger` agent with this prompt:
 
 ```
-Investigate this external issue report using root-cause discipline. FINDINGS ONLY: do NOT fix anything, do NOT write or edit files, do NOT create or comment on tracker issues.
+Investigate this external issue report using root-cause discipline. Findings only: do not fix anything, write or edit files, or create or comment on tracker issues.
 
 Report (frozen — do not reinterpret):
 <reporter wording, expected/observed, error text or stack signature, version/environment, trigger>
@@ -70,8 +69,6 @@ End with STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED. DONE means
 
 The pass does not need a complete root cause — it must be strong enough to avoid routing a visible symptom to the wrong component. A keyword match between the report and a module name is not a trace; a visible symptom alone is not enough when cause tracing points to a dependency below it. When the report smells like a regression and design intent matters ("was this behaviour a decision or an accident?"), a bounded `/why` consult can supplement the trace — not a full archaeology run.
 
-If the repository cannot be read, skip the dispatch, classify conservatively, and record "cause tracing unavailable" for the verdict.
-
 ## 4 — Classify
 
 Choose exactly one:
@@ -88,7 +85,7 @@ When the bug-versus-feature line is unclear, do not file. Ask one focused questi
 
 GitHub Issues via `gh` is the one tracker this command speaks: search (`gh issue list --search`, `gh search issues`), read (`gh issue view`), update (`gh issue comment`), create (`gh issue create`), compensate (`gh issue close`). Preflight once: `gh auth status` and the resolved target repo.
 
-For bug and performance reports, search open AND closed issues before creating anything:
+For bug and performance reports, search open and closed issues before creating anything:
 
 ```
 gh issue list --repo <owner/repo> --state all --search "<exact error or crash signature>"
@@ -108,7 +105,7 @@ A long-closed issue is a regression lead, not automatically a live duplicate —
 
 ## 6 — Decide whether to create
 
-Create only when ALL of these hold:
+Create only when all of these hold:
 
 1. The classification is bug or performance.
 2. The behavior is clearly broken — a violated intent, not a preference.
@@ -118,7 +115,7 @@ Create only when ALL of these hold:
 6. `gh` is authenticated against the resolved target repo and title/body/labels resolve — never invent labels, milestones, assignees, or priority.
 7. The run can still compensate: `gh issue close` on its own creation remains possible if the verdict fails to land.
 
-Never create for a feature request, question, feedback item, reroute, possible duplicate, confident duplicate, or already-fixed report. If a condition fails, the verdict names which one.
+If a condition fails, the verdict names which one.
 
 The new issue must be self-contained:
 
@@ -148,14 +145,3 @@ End the report with exactly one marker line, the last line of the response:
 ```
 
 `bug` and `performance` carry `tracker=` only when this run matched or created a live issue. Everything else — feature request, question, feedback, reroute, unclear — closes with `[triage:other]`. Never emit two markers; never bury the marker mid-report. A follow-up `/fix` run takes the marker plus its tracker link as the issue input.
-
-## Rationalization Table
-
-| Excuse | Reality |
-|---|---|
-| "The report names the component, route it there" | A keyword match is not a trace. Route on a confirmed code path or signature, or say the owner is unclear. |
-| "Probably a duplicate of #123" | Probably means possibly related: link it as uncertain and create nothing. |
-| "Filing a ticket is harmless" | A guessed or duplicate ticket costs a maintainer two triages. Prefer no ticket. |
-| "The old closed issue matches, done" | A long-closed issue is a regression lead — trace what re-broke it. |
-| "No repo access, but the cause is obvious" | Reading a report yields hypotheses. Classify conservatively and say the trace was unavailable. |
-| "I'll fix it while I'm here" | Triage ends at the verdict. Hand `[triage:bug]` to `/fix`. |

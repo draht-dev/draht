@@ -8,18 +8,13 @@ allowed-tools: Bash, Read, Task
 
 Reconstruct why code is the way it is — the design rationale, the history, the rejected alternatives — from the evidence the repository and its surroundings actually carry. The output is a confidence-tiered, citation-backed answer with an explicit coverage map, never a plausible story.
 
-## Usage
-```
-/why <file, symbol, or question>
-```
-
 Question: $ARGUMENTS
 
 > **Tool note**: Invoke `draht-tools <subcommand>` as `node "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-$HOME/.draht/codex-marketplace/plugins/draht}}/bin/draht-tools.cjs" <subcommand>`. For subagents, spawn Codex subagents using the `investigator` agent prompt — one per available evidence category, dispatched in parallel (single assistant turn = multiple Codex subagent calls). To escalate a contested synthesis, consult the `advisor` agent.
 
 ## Routing
 
-`/why` answers intent, history, and forces. Something misbehaving right now is a defect — route it to `/fix`, which is reproduction-gated. A `/why` run that uncovers a live defect hands off to `/fix`; a `/fix` that needs design intent (is this behaviour a decision or an accident?) consults `/why`. For structure and architecture walkthroughs — what the code IS rather than why it is that way — use `/map-codebase`.
+`/why` answers intent, history, and forces. Something misbehaving right now is a defect — route it to `/fix`, which is reproduction-gated. A `/why` run that uncovers a live defect hands off to `/fix`; a `/fix` that needs design intent (is this behaviour a decision or an accident?) consults `/why`. For structure and architecture walkthroughs — what the code is rather than why it is that way — use `/map-codebase`.
 
 ## Epistemics
 
@@ -60,7 +55,7 @@ The map is extensible: a project-registered tool adds an investigator with the s
 
 ### 4 — Dispatch parallel investigators
 
-Dispatch one investigator per AVAILABLE category, all in a single assistant turn when the host allows it; if the category count exceeds what the host can dispatch at once, fold overflow into the nearest category. Skip rules:
+Dispatch one investigator per available category, all in a single assistant turn when the host allows it; if the category count exceeds what the host can dispatch at once, fold overflow into the nearest category. Skip rules:
 
 - A skip needs a written justification that surfaces in Sources Consulted. Unavailability is a gap, not a choice.
 - "Provably irrelevant, not just probably" — a build-time script with no runtime path provably cannot appear in runtime error tracking; "it's feature code, error tracking won't have anything" is a guess, so search it.
@@ -68,7 +63,7 @@ Dispatch one investigator per AVAILABLE category, all in a single assistant turn
 Each brief is standalone:
 
 ```
-You are investigating ONE evidence category for a why-question. Gather evidence, not narrative — a verbatim quote with a precise citation beats a paragraph of plausible summary.
+You are investigating one evidence category for a why-question.
 
 Question: <the question and its archetype>
 
@@ -78,16 +73,10 @@ Code anchor:
 Your category: <name + the playbook row from Step 3>
 <if the incident overlay applies: hunt incident-shaped evidence inside your category — revert/re-apply chains, Lessons entries, ADR Update blocks, UAT failure verdicts>
 
-Report using exactly these sections: Source / What I Searched (queries verbatim) / Direct Evidence Found / Indirect-Circumstantial Evidence (inference chain + alternative readings) / Contradictions / Gaps / Additional Leads.
-
-Stay inside your category; record cross-category references under Additional Leads for the owning investigator — never chase them.
-
-Do NOT run draht, draht-tools, or pi commands.
-
 End with STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 ```
 
-`NEEDS_CONTEXT` / `BLOCKED` → supply the missing info and re-dispatch. Hard cap: 3 re-dispatches total.
+`NEEDS_CONTEXT` / `BLOCKED` → supply the missing info and re-dispatch. Hard cap: 3 re-dispatches total — past that, record the category as a gap in Sources Consulted.
 
 ### 5 — Synthesize (the lead, in this context)
 
@@ -108,7 +97,7 @@ Exact section order:
 4. **What We Can Reasonably Infer** — [Inferred] bullets with the chain visible: "Given A and B, C is likely because D"
 5. **Competing Hypotheses** — hypothesis + evidence for + evidence against. Don't force a winner. Skip only when there is one clear answer.
 6. **What We Don't Know** — specific searches that came up empty, named unavailable sources, people who would know
-7. **Sources Consulted** — one line per category INCLUDING empties, gaps, and justified skips: `- <Category>: <what was searched>. <found / no relevant results / skipped: reason / unavailable: gap>`
+7. **Sources Consulted** — one line per category including empties, gaps, and justified skips: `- <Category>: <what was searched>. <found / no relevant results / skipped: reason / unavailable: gap>`
 8. **Confidence Summary** — 1-2 sentences
 
 Report prose follows the `unslop` skill; citations and quoted evidence stay verbatim.
@@ -119,23 +108,4 @@ Report prose follows the `unslop` skill; citations and quoted evidence stay verb
 
 **Effort valve**: a trivial single-commit target whose PR or commit already answers the question may be handled inline by the lead running the git-history archaeology itself — only after stating why the other available categories would be redundant. The output contract and the coverage map still apply.
 
-## Failure Modes — STOP
-
-Stop immediately if you catch yourself:
-
-- **Confident storytelling** — an uncited bullet belongs under Inferred or Hypotheses, never under What We Found
-- Citing code as evidence of its own intent
-- Recency bias — explaining an accretion as one decision; trace back
-- Sycophantic agreement with the asker's embedded hypothesis
-- Skipping the gaps section
-- Skipping investigators by anticipation — a null result is a data point; a skipped search is a blind spot
-- Collapsing categories into one investigator
-
-## Rationalization Table
-
-| Excuse | Reality |
-|--------|---------|
-| "The commit message says X, done" | One source is a lead, not a verdict — the record contradicts itself more often than it lies consistently. |
-| "The code obviously does this for performance" | Code is mechanics; motivation needs an external source or an [Inferred] label. |
-| "The user already told me why" | That is a hypothesis; check it independently. |
-| "No .planning/ here, nothing to search" | git and gh still exist; report the missing categories as gaps, don't invent. |
+**Failure modes**: any breach of the `epistemics` skill — most often confident storytelling, an uncited bullet filed under What We Found.

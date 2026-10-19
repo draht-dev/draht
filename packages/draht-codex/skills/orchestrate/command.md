@@ -35,7 +35,7 @@ Decompose the work into independently verifiable units before acting; the `atomi
 | Create atomic commits | `git-committer` |
 | Strategic steer at a decision point — rare, high-leverage | `advisor` |
 
-`spec-reviewer` and `reviewer` are distinct on purpose. Spec-reviewer ONLY checks "did the diff implement what the spec asked, no more no less". Reviewer evaluates quality (naming, structure, type safety). For any task with a written spec, run spec-reviewer **before** reviewer — accepting "close enough" on spec is a known failure mode.
+`spec-reviewer` and `reviewer` are distinct on purpose. Spec-reviewer only checks "did the diff implement what the spec asked, no more no less". Reviewer evaluates quality (naming, structure, type safety).
 
 ## Effort Scaling
 
@@ -86,16 +86,13 @@ Every draht agent ends its response with one of four status lines. Branch on it:
 
 - `STATUS: DONE` — check the evidence before proceeding: a `DONE` that quotes no verification output (test counts, command results) is treated as `DONE_WITH_CONCERNS` — re-run the decisive check yourself. Subagent claims are inputs, not verdicts.
 - `STATUS: DONE_WITH_CONCERNS` — note the concerns. If they're correctness-related, address before moving on; otherwise log and continue.
-- `STATUS: NEEDS_CONTEXT` — provide the missing information and re-dispatch the same agent. Do NOT skip ahead with a guess.
+- `STATUS: NEEDS_CONTEXT` — provide the missing information and re-dispatch the same agent. Do not skip ahead with a guess.
 - `STATUS: BLOCKED` — from a `reviewer`, `spec-reviewer`, `verifier`, or `security-auditor` it means fixes are required: re-dispatch the implementer with them (Two-Stage Review above). From any other agent, do not resend the same input — change it (more context, a smaller unit, a different agent) or report the blocker to the user.
 
 ## Steps
-1. Read the task description and identify sub-tasks
-2. Map each sub-task to the right agent from the table above
-3. Decide parallel vs chain vs fan-out vs two-stage based on dependencies
-4. Dispatch Codex subagent calls accordingly
-5. Read each subagent's final `STATUS:` line and branch per the protocol above
-6. Collect results, handle failures, report to the user — outcome first (what happened, in one line), evidence second (what each agent verified, quoted), risk last (what remains unverified or assumed)
+1. Dispatch Codex subagent calls accordingly
+2. Read each subagent's final `STATUS:` line and branch per the protocol above
+3. Collect results, handle failures, report to the user — outcome first (what happened, in one line), evidence second (what each agent verified, quoted), risk last (what remains unverified or assumed)
 
 ## Rules
 - Prefer parallel dispatch when possible — it's faster and each subagent has its own context

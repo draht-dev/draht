@@ -8,11 +8,6 @@ allowed-tools: Bash, Read, Write, Edit, Task
 
 Interrogate the subject relentlessly until you reach a shared understanding. A grill has no fixed outcome: it can end in a refined spec, a ticket list, a decision record, plain notes, or nothing but the conversation. The output form is chosen at the end, never presumed at the start.
 
-## Usage
-```
-/grill [subject]
-```
-
 Subject: $ARGUMENTS
 
 > **Tool note**: For environment facts, spawn a Codex subagent using the `architect` agent prompt — read-only fact-finding; never block the current round on it.
@@ -24,7 +19,7 @@ Map the subject as a **design tree**: every decision branches into the decisions
 ## Rounds
 
 1. **Orient without blocking.** Skim what the subject names before round 1: files mentioned in it, `.planning/` if present, recent git history. Dispatch fact-finders for anything deeper — do not hold the first round for them.
-2. **Ask the WHOLE frontier in one message.** Number every question, foundational → detailed, and give each one a recommended answer:
+2. **Ask the whole frontier in one message.** Number every question, foundational → detailed, and give each one a recommended answer:
 
    ```
    **Q1 — <title>**: <body; may offer options>
@@ -46,7 +41,7 @@ Finding facts is your job, never the user's. When a frontier question needs an e
 
 ## Done
 
-The grill is done when the frontier is empty: every branch of the tree visited, nothing left silently assumed. Present the decided-vs-assumed summary, then — and only then — ask which artifact to produce:
+The grill is done when the frontier is empty: every branch of the tree visited, nothing left silently assumed. Present the decided-vs-assumed summary, then ask which artifact to produce:
 
 1. **Refined spec** → `.planning/specs/YYYY-MM-DD-<slug>-design.md`. When it describes a project to build, offer to hand off to `/new-project` or `/init-project`.
 2. **Ticket list** → `.planning/tickets/YYYY-MM-DD-<slug>.md`
@@ -56,11 +51,3 @@ The grill is done when the frontier is empty: every branch of the tree visited, 
 Whatever form is chosen, write the artifact through the `unslop` skill; the user's own words in quoted decisions stay verbatim.
 
 When no `.planning/` directory exists, every mode becomes a standalone file the user names. "No artifact" is a valid answer — sometimes the conversation was the point. Never start implementing or invoke a planning command without the user's explicit go-ahead.
-
-## Anti-Patterns — STOP
-
-- **Dribbling questions one at a time** — a serial interview hides the decision tree and wastes rounds; ask the whole frontier, numbered, with recommended answers
-- **Asking the user for facts the environment can answer** — filesystem, git history, and code structure are yours to look up
-- **Blocking a whole round on a running fact-finder** — only the questions downstream of it wait; ask the rest now
-- **Presuming the outcome at round 1** — deciding early that this "is" a spec narrows the questioning to spec-shaped answers
-- **Acting on the result before the user confirms shared understanding** — an empty frontier ends the questioning; only the user's confirmation ends the grill

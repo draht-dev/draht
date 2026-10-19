@@ -40,6 +40,5 @@ To speak without blocking the main conversation — or to voice progress updates
 
 ## Steps
 
-1. Determine the text (from `$ARGUMENTS` or by summarizing), rewrite it for the ear.
-2. Run the helper via Bash. On error, relay the helper's message (missing key, rate limit, no audio player) — do not retry more than once.
-3. Confirm briefly what was spoken (one line, e.g. "Spoke the phase summary, 12 seconds.").
+1. Run the helper via Bash. On error, relay the helper's message (missing key, rate limit, no audio player) — do not retry more than once.
+2. Confirm briefly what was spoken (one line, e.g. "Spoke the phase summary, 12 seconds.").

@@ -139,11 +139,14 @@ try {
 	if (fs.existsSync(statePath) && (failed > 0 || tddViolations > 0 || warnings > 0)) {
 		let state = fs.readFileSync(statePath, "utf-8");
 		const date = new Date().toISOString().slice(0, 10);
+		const failedTaskIds = [
+			...new Set(entries.filter((e) => e.status === "fail").map((e) => `${e.phase}-${e.plan}-${e.task}`)),
+		];
 		const lessonBits = [];
-		if (failed > 0) lessonBits.push(`${failed} task(s) failed`);
+		if (failedTaskIds.length > 0) lessonBits.push(`failed tasks ${failedTaskIds.join(", ")}`);
 		if (tddViolations > 0) lessonBits.push(`${tddViolations} TDD violation(s) (green: without red:)`);
 		if (warnings > 0) lessonBits.push(`${warnings} task(s) with warnings`);
-		const lesson = `- ${date}: Phase ${phaseNum}: ${lessonBits.join(", ")} — see phase-${phaseNum}-report.md; distill the root cause here before the next phase.`;
+		const lesson = `- ${date}: Phase ${phaseNum}: ${lessonBits.join("; ")} — details in phase-${phaseNum}-report.md.`;
 		if (!state.includes(lesson)) {
 			if (/## Lessons\n/.test(state)) {
 				state = state.replace(/## Lessons\n(\(none yet[^\n]*\)\n)?/, (m) => `## Lessons\n${lesson}\n`);

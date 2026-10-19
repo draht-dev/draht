@@ -12,17 +12,11 @@ Directory: $1
 
 > **Tool note**: Invoke `draht-tools <subcommand>` as `node "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-$HOME/.draht/codex-marketplace/plugins/draht}}/bin/draht-tools.cjs" <subcommand>`. For subagents, spawn Codex subagents using the matching Draht agent prompts (for example `architect` and `verifier`).
 
-## Atomic Reasoning
-
-Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
-
 ## Steps
 1. Run `draht-tools map-codebase $1`
-2. Tool generates the prose docs (STACK.md, ARCHITECTURE.md, CONVENTIONS.md, CONCERNS.md, DOMAIN-HINTS.md) **and**, in the same pass, the **living architecture map** (MAP.json + MAP.html + GRAPH_REPORT.md).
-2a. The living architecture map produced by step 1 (re-run `draht-tools map-graph $1` any time to refresh just the map without rewriting the docs):
-   - `.planning/codebase/MAP.json` — machine-readable map with **entry points** (CLI bins, HTTP routes, library main exports), **sinks** (FS / net / DB / stdout / exec calls), **bounded contexts** (packages), **cross-package dataflow edges**, **symbol-resolved call edges**, **flows** (which sinks each entry point reaches and through which intermediate module), per-module **layer** (presentation / application / domain / infrastructure / support), and exports/imports per file. MAP.json is too large to read whole: agents orient with `GRAPH_REPORT.md` and the `graph-*` commands below instead of re-scanning the tree.
-   - `.planning/codebase/MAP.html` — interactive visualization with three tabs: **Graph** (force-directed knowledge graph, nodes colored by cluster, with an inspector and filters), **Architecture** (package containers in layer bands with cross-package dataflow arrows), and **Flows** (entry points on top, sinks on bottom; click an entry point to trace which sinks it reaches).
-     Open directly, or run `draht-tools map-serve` for a live-reloading dev view (regenerates on every file save).
+2. It writes the prose docs (STACK.md, ARCHITECTURE.md, CONVENTIONS.md, CONCERNS.md, DOMAIN-HINTS.md) and the whole-repo living map (MAP.json, MAP.html, GRAPH_REPORT.md) to `.planning/codebase/`; a directory argument scopes only the docs.
+   Refresh only the map with `draht-tools map-graph`, on every commit with `draht-tools graph-hook install`, or live in the browser with `draht-tools map-serve`.
+   Orient with GRAPH_REPORT.md and the `draht-tools graph-*` commands (`graph-context`, `graph-impact`, `graph-query`, `graph-callers`/`graph-callees`, `graph-path`, `graph-hotspots`, `graph-clusters`), not by reading MAP.json, which is too large to read whole.
 
 3. **Run parallel deep analysis via Codex subagents**:
    Dispatch these two subagents in parallel (single assistant turn, two Codex subagent calls):
@@ -46,11 +40,3 @@ Decompose the work into independently verifiable units before acting; the `atomi
    - `## Domain Events` — any existing event names or patterns discovered
 6. Create `.planning/TEST-STRATEGY.md` with: Test Framework, Directory Conventions, Coverage Goals, Testing Levels, Excluded
 7. Commit: `draht-tools commit-docs "map existing codebase"`
-
-## Living map for agents
-
-Step 2a also writes `.planning/codebase/GRAPH_REPORT.md` — the **primary skimmable artifact**: key concepts (clusters), god nodes, surprising connections, and suggested questions. Read it first for orientation.
-- The `MAP.json` is the machine-readable source of truth — now also carrying **clusters**, **hotspots**, **surprisingConnections**, **rationaleIndex**, per-module **symbols**, and edge **confidence** fields.
-- Instead of walking the tree, agents orient with `draht-tools graph-context <file>`, `graph-impact <file>`, `graph-query "<concept>"`, `graph-callers`/`graph-callees`, `graph-path <from> <to>`, `graph-hotspots`, and `graph-clusters`.
-- It is regenerated every time `map-codebase`, `map-graph`, or `map-serve` runs; run `draht-tools graph-hook install` to auto-refresh MAP.json on every commit.
-- Developers can keep `draht-tools map-serve` running in a terminal — the HTML visualization updates live as files change, so architecture documentation is never stale.

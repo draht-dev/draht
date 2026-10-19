@@ -28,9 +28,10 @@ export const PLUGIN_ROOT_RENDER = {
 };
 
 // ── 17 discipline skills — line-scoped dialect spans ────────────────────────
-// 6 of the 17 discipline skills have any host-specific span; the other 11
-// (blast-radius, brainstorming, ddd-workflow, draht, epistemics, explainers,
-// judge, loop-workflow, tdd-workflow, typescript-discipline, unslop)
+// 3 of the 17 discipline skills have any host-specific span; the other 14
+// (atomic-reasoning, blast-radius, brainstorming, ddd-workflow,
+// debugging-workflow, draht, epistemics, explainers, judge, loop-workflow,
+// tdd-workflow, typescript-discipline, unslop, verification-gate)
 // render identically for every host and have no entry here. saga-spawner
 // carries an asymmetric pair: the canonical "strongest tier" line renders
 // with a Claude model example on the claude side but a generic "strongest
@@ -40,24 +41,6 @@ export const PLUGIN_ROOT_RENDER = {
 // actually exists in that host — claude is left unset so the canonical line
 // (already Claude wording) renders unchanged.
 export const DISCIPLINE_DIALECT = {
-	"atomic-reasoning": [
-		{
-			canonical:
-				'description: Decompose work into atomic reasoning units before acting — state the logical component, validate independence, verify correctness. The discipline that opens every draht slash command. Use whenever planning, designing, refactoring, breaking down a feature, structuring a commit, or scoping work. Triggers on "plan", "decompose", "break down", "scope", "split", "atomic", "how should I structure", or any moment the agent is about to spawn many parallel changes without first carving the work into independently-verifiable units.',
-			claude:
-				'description: Decompose work into atomic reasoning units before acting — state the logical component, validate independence, verify correctness. The discipline that opens every draht slash command. Use whenever planning, designing, refactoring, breaking down a feature, structuring a commit, or scoping work. Triggers on "plan", "decompose", "break down", "scope", "split", "atomic", "how should I structure", or any moment Claude is about to spawn many parallel changes without first carving the work into independently-verifiable units.',
-			codex: 'description: Decompose work into atomic reasoning units before acting — state the logical component, validate independence, verify correctness. The discipline that opens every draht slash command. Use whenever planning, designing, refactoring, breaking down a feature, structuring a commit, or scoping work. Triggers on "plan", "decompose", "break down", "scope", "split", "atomic", "how should I structure", or any moment Codex is about to spawn many parallel changes without first carving the work into independently-verifiable units.',
-		},
-	],
-	"debugging-workflow": [
-		{
-			canonical:
-				"Random fixes create new bugs. This skill enforces the four-phase systematic debugging protocol whenever the agent is investigating any technical failure — independent of whether the user invoked `/fix`.",
-			claude:
-				"Random fixes create new bugs. This skill enforces the four-phase systematic debugging protocol whenever Claude is investigating any technical failure — independent of whether the user invoked `/fix`.",
-			codex: "Random fixes create new bugs. This skill enforces the four-phase systematic debugging protocol whenever Codex is investigating any technical failure — independent of whether the user invoked `/fix`.",
-		},
-	],
 	"gsd-workflow": [
 		{
 			canonical: "The plugin distributions ship workflow hooks under the plugin root's `scripts/` directory:",
@@ -84,20 +67,6 @@ export const DISCIPLINE_DIALECT = {
 	"saga-spawner": [
 		{
 			canonical:
-				"description: The saga graph reconciliation loop — unattended repo advancement as a cloud routine. The saga is a repository's long-running arc of work; a beat is its smallest independently shippable quantum, and the saga graph is a DAG of beats. The spawner is a stateless controller that diffs the graph (desired state) against merged PRs (actual state) and dispatches /orchestrate-style subagent teams to advance the saga one beat at a time. Use when the user mentions the saga graph, beats, spawner, routines, unattended or autonomous repo work, \"work the backlog overnight\", a self-optimizing repository, reconciliation runs, or when a cloud routine session must decide what to work on next. Also consult before designing any always-on or scheduled agent workflow for a draht repo.",
-			claude:
-				"description: The saga graph reconciliation loop — unattended repo advancement as a Claude Code cloud routine. The saga is a repository's long-running arc of work; a beat is its smallest independently shippable quantum, and the saga graph is a DAG of beats. The spawner is a stateless controller that diffs the graph (desired state) against merged PRs (actual state) and dispatches /orchestrate-style subagent teams to advance the saga one beat at a time. Use when the user mentions the saga graph, beats, spawner, routines, unattended or autonomous repo work, \"work the backlog overnight\", a self-optimizing repository, reconciliation runs, or when a cloud routine session must decide what to work on next. Also consult before designing any always-on or scheduled agent workflow for a draht repo.",
-			codex: "description: The saga graph reconciliation loop — unattended repo advancement as a Codex cloud routine. The saga is a repository's long-running arc of work; a beat is its smallest independently shippable quantum, and the saga graph is a DAG of beats. The spawner is a stateless controller that diffs the graph (desired state) against merged PRs (actual state) and dispatches /orchestrate-style subagent teams to advance the saga one beat at a time. Use when the user mentions the saga graph, beats, spawner, routines, unattended or autonomous repo work, \"work the backlog overnight\", a self-optimizing repository, reconciliation runs, or when a cloud routine session must decide what to work on next. Also consult before designing any always-on or scheduled agent workflow for a draht repo.",
-		},
-		{
-			canonical:
-				"The **saga** is a repository's whole long-running arc of advancement — episodic, spanning many sessions, no author present. A **beat** is the smallest independently shippable quantum of that saga. The **saga graph** is a DAG of beats in `.planning/saga-graph.yaml`. The **spawner** is one reconciliation iteration over that graph, designed to run as a cloud routine: fresh session, fresh clone, no memory of the last run. It advances the saga one beat at a time.",
-			claude:
-				"The **saga** is a repository's whole long-running arc of advancement — episodic, spanning many sessions, no author present. A **beat** is the smallest independently shippable quantum of that saga. The **saga graph** is a DAG of beats in `.planning/saga-graph.yaml`. The **spawner** is one reconciliation iteration over that graph, designed to run as a Claude Code cloud routine: fresh session, fresh clone, no memory of the last run. It advances the saga one beat at a time.",
-			codex: "The **saga** is a repository's whole long-running arc of advancement — episodic, spanning many sessions, no author present. A **beat** is the smallest independently shippable quantum of that saga. The **saga graph** is a DAG of beats in `.planning/saga-graph.yaml`. The **spawner** is one reconciliation iteration over that graph, designed to run as a Codex cloud routine: fresh session, fresh clone, no memory of the last run. It advances the saga one beat at a time.",
-		},
-		{
-			canonical:
 				"4. **Spawn** — per selected beat: acquire the lease, then drive the inner cycle on the branch with your host's subagent mechanism, `/orchestrate` discipline throughout:",
 			claude:
 				"4. **Spawn** — per selected beat: acquire the lease, then drive the inner cycle on the branch with the Task tool, `/orchestrate` discipline throughout:",
@@ -109,20 +78,6 @@ export const DISCIPLINE_DIALECT = {
 			claude:
 				"Run this command's session on the strongest tier (e.g. Claude Fable 5.1) and let workers execute on the executor tier — the spawner is pure steering, its tokens are the ones that decide where all the volume tokens go (`model-tiering`).",
 			codex: "Run this command's session on the strongest available Codex reasoning tier and let workers execute on the executor tier — the spawner is pure steering, its tokens are the ones that decide where all the volume tokens go (`model-tiering`).",
-		},
-	],
-	"verification-gate": [
-		{
-			canonical:
-				'description: Evidence before claims — before stating that work is done, fixed, passing, working, ready, complete, or successful, run the command that proves it and read the output. Triggers on language like "done", "fixed", "should work", "looks good", "passing", "ready to ship", "complete", or whenever the agent is about to assert positive state. Applies everywhere — feature work, bug fixes, refactors, infra, docs that depend on code state.',
-			claude:
-				'description: Evidence before claims — before stating that work is done, fixed, passing, working, ready, complete, or successful, run the command that proves it and read the output. Triggers on language like "done", "fixed", "should work", "looks good", "passing", "ready to ship", "complete", or whenever Claude is about to assert positive state. Applies everywhere — feature work, bug fixes, refactors, infra, docs that depend on code state.',
-			codex: 'description: Evidence before claims — before stating that work is done, fixed, passing, working, ready, complete, or successful, run the command that proves it and read the output. Triggers on language like "done", "fixed", "should work", "looks good", "passing", "ready to ship", "complete", or whenever Codex is about to assert positive state. Applies everywhere — feature work, bug fixes, refactors, infra, docs that depend on code state.',
-		},
-		{
-			canonical: '| "The user can verify themselves" | The user asked the agent to do the work. The work isn\'t done until proven. |',
-			claude: '| "The user can verify themselves" | The user asked Claude to do the work. The work isn\'t done until proven. |',
-			codex: '| "The user can verify themselves" | The user asked Codex to do the work. The work isn\'t done until proven. |',
 		},
 	],
 };
@@ -168,10 +123,10 @@ export const COMMAND_DIALECT = {
 		},
 		{
 			canonical:
-				"[Optional — orchestrator MAY paste a `draht-tools graph-context <task files>` slice here for orientation (pkg/layer/importers/imports/sinks). Subagents typically cannot run draht-tools themselves.]",
+				"[Optional — the orchestrator may paste a `draht-tools graph-context <task files>` slice here for orientation (pkg/layer/importers/imports/sinks). Subagents typically cannot run draht-tools themselves.]",
 			claude:
-				"[Optional — orchestrator MAY paste a `draht-tools graph-context <task files>` slice here for orientation (pkg/layer/importers/imports/sinks). Subagents cannot run draht-tools.]",
-			codex: "[Optional — orchestrator MAY paste a `draht-tools graph-context <task files>` slice here for orientation (pkg/layer/importers/imports/sinks). Codex subagents cannot run draht-tools.]",
+				"[Optional — the orchestrator may paste a `draht-tools graph-context <task files>` slice here for orientation (pkg/layer/importers/imports/sinks). Subagents cannot run draht-tools.]",
+			codex: "[Optional — the orchestrator may paste a `draht-tools graph-context <task files>` slice here for orientation (pkg/layer/importers/imports/sinks). Codex subagents cannot run draht-tools.]",
 		},
 	],
 	fix: [
@@ -184,10 +139,10 @@ export const COMMAND_DIALECT = {
 		},
 		{
 			canonical:
-				'Once the affected/buggy file is identified, run `draht-tools graph-context <buggy-file>` and `draht-tools graph-callers <buggy-file>` to orient (package, layer, who calls it) — paste the summary into the `debugger` subagent\'s prompt to support its "trace UPWARD" step.',
+				'Once the affected/buggy file is identified, run `draht-tools graph-context <buggy-file>` and `draht-tools graph-callers <buggy-file>` to orient (package, layer, who calls it) — paste the summary into the `debugger` subagent\'s prompt to support its "trace upward" step.',
 			claude:
-				'Once the affected/buggy file is identified, run `draht-tools graph-context <buggy-file>` and `draht-tools graph-callers <buggy-file>` to orient (package, layer, who calls it) — paste the summary into the `debugger` prompt to support its "trace UPWARD" step.',
-			codex: 'Once the affected/buggy file is identified, run `draht-tools graph-context <buggy-file>` and `draht-tools graph-callers <buggy-file>` to orient (package, layer, who calls it) — paste the summary into the Codex subagent prompt to support its "trace UPWARD" step.',
+				'Once the affected/buggy file is identified, run `draht-tools graph-context <buggy-file>` and `draht-tools graph-callers <buggy-file>` to orient (package, layer, who calls it) — paste the summary into the `debugger` prompt to support its "trace upward" step.',
+			codex: 'Once the affected/buggy file is identified, run `draht-tools graph-context <buggy-file>` and `draht-tools graph-callers <buggy-file>` to orient (package, layer, who calls it) — paste the summary into the Codex subagent prompt to support its "trace upward" step.',
 		},
 	],
 	grill: [
@@ -281,9 +236,9 @@ export const COMMAND_DIALECT = {
 			codex: "Dispatch Codex subagent calls sequentially when later work depends on earlier output. Example: architect produces plan → implementer executes plan → verifier runs tests → reviewer audits the diff.",
 		},
 		{
-			canonical: "4. Dispatch subagent calls accordingly",
-			claude: "4. Dispatch Task tool calls accordingly",
-			codex: "4. Dispatch Codex subagent calls accordingly",
+			canonical: "1. Dispatch subagent calls accordingly",
+			claude: "1. Dispatch Task tool calls accordingly",
+			codex: "1. Dispatch Codex subagent calls accordingly",
 		},
 	],
 	"plan-phase": [
@@ -338,10 +293,10 @@ export const COMMAND_DIALECT = {
 		},
 		{
 			canonical:
-				"5. **Stage 3 — Reviewer (optional code-quality pass).** For non-trivial quick tasks (touches more than one file or modifies domain code), _optionally_ run `draht-tools graph-impact <changed files>` and paste its reverse-dependents + boundary warnings into the subagent's prompt. Then dispatch the `reviewer` subagent:",
+				"5. **Stage 3 — Reviewer (optional code-quality pass).** Run it for non-trivial quick tasks (touches more than one file or modifies domain code); skip it otherwise. Optionally run `draht-tools graph-impact <changed files>` first and paste its reverse-dependents + boundary warnings into the subagent's prompt. Then dispatch the `reviewer` subagent:",
 			claude:
-				'5. **Stage 3 — Reviewer (optional code-quality pass).** For non-trivial quick tasks (touches more than one file or modifies domain code), _optionally_ run `draht-tools graph-impact <changed files>` and paste its reverse-dependents + boundary warnings into the reviewer prompt. Then dispatch with `subagent_type: "reviewer"`:',
-			codex: "5. **Stage 3 — Reviewer (optional code-quality pass).** For non-trivial quick tasks (touches more than one file or modifies domain code), _optionally_ run `draht-tools graph-impact <changed files>` and paste its reverse-dependents + boundary warnings into the Codex subagent prompt. Then dispatch a Codex subagent using the `reviewer` agent prompt:",
+				'5. **Stage 3 — Reviewer (optional code-quality pass).** Run it for non-trivial quick tasks (touches more than one file or modifies domain code); skip it otherwise. Optionally run `draht-tools graph-impact <changed files>` first and paste its reverse-dependents + boundary warnings into the reviewer prompt. Then dispatch with `subagent_type: "reviewer"`:',
+			codex: "5. **Stage 3 — Reviewer (optional code-quality pass).** Run it for non-trivial quick tasks (touches more than one file or modifies domain code); skip it otherwise. Optionally run `draht-tools graph-impact <changed files>` first and paste its reverse-dependents + boundary warnings into the Codex subagent prompt. Then dispatch a Codex subagent using the `reviewer` agent prompt:",
 		},
 	],
 	review: [

@@ -28,7 +28,7 @@ Bundled resources, relative to this `SKILL.md`:
 - Continue one established shot or action state.
 - Add a montage, demonstration, reaction, or emotional beat in the bundled style.
 - Produce a time-coded neutral sequence before mapping it to a video provider.
-- Resume continuation work in a new session without source-film analysis.
+- Resume continuation work in a new session.
 
 Do not use this skill for an unrelated visual style or when the user explicitly asks to analyze new media.
 
@@ -36,7 +36,7 @@ Do not use this skill for an unrelated visual style or when the user explicitly 
 
 ### 1. Load distilled state only
 
-Read `references/style-bible.md`, `references/continuity-schema.md`, and the template. Do not seek the original MP4, frame corpus, contact sheets, forensic timeline, or private cache.
+Read `references/style-bible.md`, `references/continuity-schema.md`, and the template.
 
 **Complete when:** the request maps to one documented continuation mode, camera family, and continuity anchor.
 
@@ -87,25 +87,3 @@ Keep credentials in protected runtime environment variables. Uploads and credit-
 The requested `gpt-5.6-luna` was unavailable during source analysis. Source semantic synthesis used `gpt-5.6-sol` plus local deterministic tools. Never claim Luna execution.
 
 ByteDance has an official Seedance 2.5 product page. That confirms product existence only. The bundled adapter is a replaceable integration boundary, not an official API contract; concrete endpoint fields must be validated at call time.
-
-## Common Pitfalls
-
-1. Reanalyzing source media instead of loading the bundled distilled references.
-2. Treating a provider adapter as the canonical schema.
-3. Copying machine-specific absolute paths into a portable spec.
-4. Seeding from a peak or residue frame when the next action needs an earlier causal phase.
-5. Mixing camera/lens families inside one shot.
-6. Turning source advertising overlays into story continuity.
-7. Inventing dialogue from uncertain visible speech or ASR.
-8. Claiming unavailable model execution.
-
-## Verification Checklist
-
-- [ ] No source film, raw frame corpus, contact sheets, or forensic timeline was reopened
-- [ ] Mode, anchor, camera family, action phase, and locked state are explicit
-- [ ] Shots cover the full duration exactly once
-- [ ] Subject, wardrobe, props, screen direction, camera, light, and material history remain coherent
-- [ ] Canonical fields are provider-neutral
-- [ ] Seedance remains an optional adapter with endpoint assumptions disclosed
-- [ ] Compiler exits zero and emits no credential or machine-specific path
-- [ ] No generated text, branding, UI, or watermark is requested by default

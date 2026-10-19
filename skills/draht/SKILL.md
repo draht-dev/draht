@@ -5,25 +5,16 @@ description: Router and catalog for the draht skill family — what draht is, th
 
 # Draht
 
-Draht is a methodology for running agentic coding work through a milestone → phase → plan → task hierarchy, backed by strict TDD/DDD discipline, a living codebase knowledge graph, and evidence-before-claims verification at every step. A project's state lives on disk in its `.planning/` directory rather than in any one conversation: `PROJECT.md` and `REQUIREMENTS.md` capture what is being built and its v1/v2 scope, `ROADMAP.md` groups phases into milestones, `DOMAIN.md` holds the bounded contexts and ubiquitous language, `STATE.md` and `CONTINUE-HERE.md` track current position and handoffs, `codebase/MAP.json` is the queryable knowledge graph, and `phases/NN-slug/` holds the plan and summary files for each phase — so progress, decisions, and domain model all survive across sessions, context resets, and even different agents. This skill is pure navigation: it does not restate any workflow's content, it routes to the sibling skill that owns it — see `gsd-workflow` for the full cycle mechanics and the complete `.planning/` schema.
+Draht runs agentic coding work through a milestone → phase → plan → task hierarchy, with TDD/DDD discipline, a living codebase knowledge graph, and evidence-before-claims verification. A project's state lives on disk in its `.planning/` directory, so progress, decisions, and the domain model survive across sessions and agents; `gsd-workflow` holds the full cycle and the `.planning/` schema.
 
 ## Two Kinds of Sibling Skills
 
 - **16 discipline skills** — transversal habits that apply regardless of which command is running: `atomic-reasoning`, `blast-radius`, `brainstorming`, `ddd-workflow`, `debugging-workflow`, `epistemics`, `explainers`, `gsd-workflow`, `judge`, `loop-workflow`, `model-tiering`, `saga-spawner`, `tdd-workflow`, `typescript-discipline`, `unslop`, `verification-gate`.
 - **23 command skills** — one per stage of the GSD lifecycle, from greenfield questioning through milestone completion: `new-project`, `init-project`, `map-codebase`, `discuss-phase`, `plan-phase`, `execute-phase`, `verify-work`, `next-milestone`, `pause-work`, `resume-work`, `progress`, `quick`, `fix`, `review`, `atomic-commit`, `orchestrate`, `orchestrate-loop`, `resolve-conflicts`, `grill`, `why`, `create-verification-skill`, `triage`, `speak`.
 
-Every skill's frontmatter `name` matches its directory name, so `skills/<name>/` and the name you invoke are always the same string.
-
-## Repository Layout
-
-- `skills/<name>/SKILL.md` — every skill has one; frontmatter (`name`, `description`) plus instructions.
-- `skills/<name>/command.md` — the 23 command skills only. This is the full prompt template; the command skill's `SKILL.md` is a thin wrapper that reads it.
-- The 16 discipline skills have no `command.md` — their `SKILL.md` is self-contained.
-- This file, `skills/draht/SKILL.md`, is itself a plain skill (no `command.md`) — it is discovered and loaded the same way any discipline skill is.
-
 ## How the Catalog Composes
 
-Command skills and discipline skills are not independent choices — most command skills lean on two or three disciplines while they run. `plan-phase` and `execute-phase` both assume `atomic-reasoning` and `tdd-workflow`; every command that ends with a completion claim assumes `verification-gate`; `fix` is a tracked wrapper around the `debugging-workflow` protocol; `orchestrate-loop` is `loop-workflow` applied to one goal; `why` leans on `epistemics` for every claim it reports; `triage` borrows `debugging-workflow`'s cause-first discipline for its bounded trace and `epistemics` for labeling what it carries into a ticket; `create-verification-skill` generates the project-local harness whose evidence `verification-gate` demands and `verify-work`'s verifier drives; `review`'s refutation step escalates to `blast-radius`'s rung-4 script when a Critical finding hinges on library or runtime behavior; `why`, `review`, `plan-phase`, `verify-work`, and `blast-radius` reach for `explainers` when their output is a graph. When in doubt about which disciplines a command skill pulls in, open that command skill's `command.md` — the disciplines it expects are named in its own text.
+Most command skills lean on two or three disciplines while they run: `plan-phase` and `execute-phase` assume `atomic-reasoning` and `tdd-workflow`; every command that ends with a completion claim assumes `verification-gate`; `orchestrate-loop` is `loop-workflow` applied to one goal; `why` tiers every claim it reports with `epistemics`; `triage` borrows `debugging-workflow` for its bounded trace and `epistemics` for labeling what it carries into a ticket; `why`, `review`, `plan-phase`, `verify-work`, and `blast-radius` reach for `explainers` when their output is a graph. A command skill's `command.md` names the disciplines it expects.
 
 ## Situation → Skill
 
@@ -76,7 +67,7 @@ Command skills and discipline skills are not independent choices — most comman
 | Choosing which model tier should run a session vs its subagents | `model-tiering` |
 | Reviewing the tests an agent writes as gates — each new test replayed to show it can fail — plus queued permission prompts, in the judge TUI | `judge` |
 | Advancing a repo unattended — saga graph, beats, scheduled or cloud routines | `saga-spawner` |
-| Writing testable code — the red → green → refactor cycle | `tdd-workflow` |
+| A behaviour change in a draht-planned project — red:/green:/refactor: commits, the cycle-violation hook, when to skip the cycle | `tdd-workflow` |
 | Writing or editing TypeScript — modelling state, narrowing, casts, exhaustiveness | `typescript-discipline` |
 | Editing prose deliverables — cutting AI tells from docs, reports, handoffs, commit bodies | `unslop` |
 | About to claim "done", "fixed", "passing", "ready", or "complete" | `verification-gate` |
@@ -104,7 +95,7 @@ A few sibling pairs are easy to reach for incorrectly:
 | Any Agent-Skills-compatible host | invoke the sibling skill directly by name — every `SKILL.md` in this tree is self-contained and portable |
 | draht CLI (`@draht/coding-agent`) | runs the GSD workflow natively; no skill indirection needed |
 
-Once loaded, a skill behaves the same regardless of host — only the invocation surface differs. Skill bodies never hardcode a host name or a plugin-root path for this reason: the same `skills/` tree renders into both plugin packages, and could render into a future host's package the same way.
+Once loaded, a skill behaves the same regardless of host — only the invocation surface differs.
 
 ## Install and Upgrade
 
@@ -117,4 +108,4 @@ Once loaded, a skill behaves the same regardless of host — only the invocation
 
 ## See Also
 
-For the workflow content itself, do not read this file further — load the sibling skill named in the tables above. `gsd-workflow` is the best starting point for anyone who has not used draht before; it explains the full cycle that the command skills in this catalog each implement one step of.
+`gsd-workflow` is the best starting point for anyone who has not used draht before; it explains the full cycle that the command skills in this catalog each implement one step of.

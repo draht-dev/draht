@@ -1,17 +1,15 @@
 ---
 name: epistemics
-description: Confidence calibration for investigation findings — five tiers (Direct, Supported, Inferred, Speculative, Unknown) that determine both which output section a claim goes in and how it is phrased; cite-or-label-as-inference; null results as first-class evidence; competing hypotheses without forcing a winner; the Sources Consulted coverage map. Use whenever reporting why code exists, summarising an investigation, writing a postmortem, or presenting findings whose evidence is historical, fragmentary, or secondhand. Triggers on "why was this built", "what's the history", "design rationale", "how confident are we", or any moment the agent is about to present an intent claim it cannot cite.
+description: Confidence tiers and citation rules for claims about why code exists or how it got this way — use when reporting design rationale, history, or postmortem findings, and in /why or /triage synthesis.
 ---
 
 # Epistemics
 
 Code does not carry its own motivation. A diff shows what changed; nothing in it shows why. Every claim about intent, history, or rationale therefore rests on external evidence — a commit message, a PR description, a decision record, a planning note — and the honesty of a findings report lives in how precisely each claim's evidence is represented.
 
-## The Core Rule
+## Cite or Label
 
-> **If you can't cite it, it's inference, not fact — and it must be labeled as such.**
-
-A report that states inferences as facts is not a summary, it is fiction with a confident tone. The calibration below is the product; de-hedging it to sound authoritative is the exact failure this skill exists to prevent.
+A claim you cannot cite is inference, not fact, and is labeled as inference. A report that states inferences as facts is fiction with a confident tone. The calibration below is the product; de-hedging it to sound authoritative is the failure this skill exists to prevent.
 
 ## The Five Tiers
 
@@ -39,7 +37,7 @@ Hedge words mark inference and are the only vocabulary allowed for tier 3:
 
 - "appears to", "likely", "suggests", "is consistent with", "one reading is"
 
-Banned words: "obviously", "clearly", "of course", "just". And replace "I think" with "the evidence suggests" — the reader needs the evidence's confidence, not yours.
+Replace "I think" with "the evidence suggests" — the reader needs the evidence's confidence, not yours.
 
 ## Never Cite Code as Evidence of Its Own Intent
 
@@ -58,13 +56,12 @@ When two sources disagree — the commit message says performance, the linked ti
 
 ## The Sycophancy Trap
 
-When the question embeds a hypothesis — "why did we switch to X, was it performance?" — the embedded guess is a candidate to check independently, not a conclusion to confirm. Search for evidence that would support it AND evidence that would contradict it, at equal effort.
+When the question embeds a hypothesis — "why did we switch to X, was it performance?" — the embedded guess is a candidate to check independently, not a conclusion to confirm. Search for evidence that would support it and evidence that would contradict it, at equal effort.
 
-> **The user's guess is a prompt for investigation, not a conclusion to validate.**
-
-## Anti-Rationalization
+## Reading the Record
 
 - Never retrofit intent: "this must have been for scalability" is storytelling unless a source says so.
+- The current shape is often an accretion of many decisions, not one — trace back through the history; the first version's rationale is usually not the current version's.
 - A consistent pattern across files may be a deliberate convention — or copy-paste of the first instance. Investigate the origin, don't infer policy from repetition.
 - Absence of evidence is not evidence of absence: "no discussion found" supports "we found no discussion", not "there was no discussion".
 
@@ -75,25 +72,8 @@ Every findings report ends with a **Sources Consulted** map: one line per eviden
 1. **Unavailable in this runtime** — the source cannot be searched here. That is a coverage gap, not a choice, and is reported as one.
 2. **Provably irrelevant, not probably.** A build-time script with no runtime path provably cannot appear in runtime error tracking. "It's feature code, error tracking won't have anything" is a probability judgment, not a proof — search it.
 
-## Calibration Checklist
+## Scope
 
-Before finalizing any findings report:
-
-- Does every factual claim have a citation adjacent to it?
-- Is every uncited claim phrased with tier-3 hedge vocabulary and filed in an inference section?
-- Is any claim citing code as evidence of its own intent?
-- Is the gaps section present and specific? **If no gaps are mentioned, that's suspicious** — every real investigation has them.
-
-## Failure Modes
-
-- **Confident storytelling** — a plausible narrative assembled from mechanics and phrased as history. The most common failure, and the hardest to spot from inside.
-- **Citing code as evidence of its own intent** — circular sourcing dressed as citation.
-- **Recency bias** — explaining the current shape as one decision when it is an accretion of many. Trace back through the history; the first version's rationale is usually not the current version's.
-- **Sycophantic confirmation** — finding only the evidence that agrees with the asker's framing.
-- **Skipping the gaps section** — shipping a coverage map with no empties is claiming a completeness no investigation has.
-
-## Relationship to verification-gate
-
-`verification-gate` governs claims about **present** state that a command can prove — run the command, read the output, then claim. Epistemics governs claims about **historical intent** that no command can prove: there is nothing to run, so the discipline is to tier and cite instead. The two compose; neither substitutes for the other.
+Claims about present state that a command can prove follow `verification-gate` — run the command, then claim. Epistemics governs claims about historical intent that nothing can run, so the discipline is to tier and cite instead.
 
 One fixed-format carve-out: `verify-work`'s observed/derived/assumed labels and its verdict-first UAT ordering are fixed report formats — epistemics governs historical-intent claims and never rewords those labels or that ordering.

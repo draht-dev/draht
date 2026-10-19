@@ -1,35 +1,15 @@
 ---
 description: "Create atomic execution plans for a roadmap phase"
+argument-hint: "<phase-number>"
 ---
 
 # /plan-phase
 
 Create atomic execution plans for a roadmap phase, using subagents for parallel plan creation.
 
-## Usage
-```
-/plan-phase [N]
-```
-
 Phase: $1
 
-## Red Flags — STOP
-
-A plan is only as good as the tasks inside it. STOP and revise instead of saving if **any** of these is true:
-
-- Any task contains placeholder text: `[TBD]`, `[files]`, `[description]`, "appropriate error handling", "similar to Task N", `...` in code positions
-- A task's `<test>` section names no concrete test cases (e.g., "test the function" with no inputs/outputs)
-- A task's `<files>` section lists no concrete file paths
-- A task takes more than ~5 minutes — break it down further
-- The plan introduces new domain terms that are NOT in `.planning/DOMAIN.md` — update DOMAIN.md first
-- A plan touches more than one bounded context without explicit ACL — split per context
-- The first plan is scaffolding/boilerplate while an unproven risk (new integration, unfamiliar API, untested pattern) sits in a later plan — reorder so the risk is proven first
-
-Run `draht-tools validate-plans $1` after saving. Fix any issues it reports before commit.
-
 ## Atomic Reasoning
-
-Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
 
 **Atomicity test:** a task is atomic only if its `<verify>` can fail while every other task passes. If two tasks can only be checked together, they are one task.
 
@@ -43,10 +23,10 @@ Decompose the work into independently verifiable units before acting; the `atomi
 2. Optional: `draht-tools research-phase $1` for domain research
 3. Goal-backward planning:
    a. State the goal (outcome, not activity)
-   b. Derive observable truths (3-7 from user perspective)
+   b. Derive observable truths from the user's perspective
    c. From each observable truth, derive the test scenarios that would prove it (specific inputs → expected outputs or state changes)
    d. Map to required artifacts (files, endpoints, schemas)
-   e. Break into plan groups of 2-5 tasks each
+   e. Break into plans of at most 5 tasks each (`validate-plans` fails above 5)
 4. Identify which plans are independent (no shared files, no dependency edges)
 5. **Delegate plan creation to subagents:**
    - For independent plans: use the `subagent` tool in **parallel mode** with `architect` agents, one per plan.
@@ -55,66 +35,49 @@ Decompose the work into independently verifiable units before acting; the `atomi
      - The phase context summary (paste it — subagents cannot run draht-tools)
      - The specific observable truths this plan must satisfy
      - The target files/artifacts
-     - The XML task format specification (below)
+     - The plan format (below), with two requirements: every `<test>` names concrete test cases (inputs → expected outputs), and every `<files>` lists real file paths
      - The **delimiter convention** (below) so the orchestrator can split plan content from the `STATUS:` footer
 
    ### Architect Output Delimiter Convention
 
-   The architect agent appends a `STATUS:` footer per the standard agent contract. For `/plan-phase`, we pipe the architect's plan output to `create-plan` as a file — we must NOT include the `STATUS:` line in the saved plan.
-
    Include this in every architect prompt:
    ```
-   Output your plan as XML, followed by a line containing exactly `---END-PLAN---`, followed by your final `STATUS: ...` line.
+   Output your plan (YAML frontmatter, then the XML tasks), followed by a line containing exactly `---END-PLAN---`, followed by your final `STATUS: ...` line.
 
    The orchestrator splits your output on `---END-PLAN---` and saves only the plan content. The STATUS line is read for control flow but not saved.
    ```
 
-6. **Collect and split outputs.** For each architect's output:
-   - Split on `---END-PLAN---`
-   - Plan content = everything BEFORE the delimiter (trimmed)
-   - Status line = everything AFTER (the `STATUS:` line)
-   - Branch on status:
-     - `DONE` / `DONE_WITH_CONCERNS` → save the plan
-     - `NEEDS_CONTEXT` → provide missing info and re-dispatch
-     - `BLOCKED` → STOP, report; do not save a partial plan
+6. **Collect and split outputs.** Split each architect's output on the `---END-PLAN---` line: the trimmed text before it is the plan, the `STATUS:` line after it drives control flow and is not saved.
+   - `DONE` / `DONE_WITH_CONCERNS` → save the plan
+   - `NEEDS_CONTEXT` → provide missing info and re-dispatch
+   - `BLOCKED` → stop and report; do not save a partial plan
 
 7. Save each plan by piping the split plan content into `draht-tools create-plan`:
    ```
    printf '%s' "$plan_content" | draht-tools create-plan $1 P [title]
    ```
-   The content must contain real task details (files, actions, tests) — NOT placeholder brackets. If `create-plan` is called without stdin, it writes a useless template.
+   The content must contain real task details (files, actions, tests), not placeholder brackets. If `create-plan` is called without stdin, it writes a useless template.
 
 8. Validate: `draht-tools validate-plans $1` — if it exits non-zero, fix the offending plan before commit.
 9. Commit: `draht-tools commit-docs "create phase $1 plans"`
 10. Show the user the execution order as a Mermaid `flowchart TD` per the `explainers` skill: one `subgraph` per wave, one node per plan, edges for the dependencies the saved plans declare. Draw it from the saved plan files, not from memory. It goes in your reply, not into the plan files.
+11. Tell the user to start a new session (`/new`) and run `/execute-phase $1`.
 
 ## Plan Format
-Plans use XML task format:
+A plan is YAML frontmatter followed by XML tasks. `validate-plans` requires `must_haves` (the observable truths the plan delivers, as a list); `discover-plans` orders plans by `depends_on: [<plan numbers>]` when a plan waits on others.
 ```xml
+---
+must_haves:
+  - "User can export an invoice as PDF"
+---
 <task type="auto">
   <n>Task name</n>
   <context>Bounded context this task belongs to</context>
   <domain>Aggregates, entities, value objects, or events touched</domain>
   <files>affected files</files>
-  <test>
-    RED phase: Write failing tests FIRST.
-    - List specific test cases with expected behavior
-    - Test domain invariants and business rules
-    - Test at the right level: unit for domain logic, integration for context boundaries
-    - Tests MUST fail before implementation
-  </test>
-  <action>
-    GREEN phase: Minimal implementation to make tests pass.
-    - No gold-plating — just make the red tests green
-    - Respect aggregate boundaries
-    - Use domain language in code (class names, method names, variable names)
-  </action>
-  <refactor>
-    REFACTOR phase: Improve structure while keeping tests green.
-    - Extract value objects, push logic into domain layer
-    - Ensure naming matches ubiquitous language
-    - Remove duplication across bounded contexts (or make shared kernel explicit)
-  </refactor>
+  <test>Concrete test cases, written to fail first: inputs → expected outputs</test>
+  <action>Minimal implementation that makes those tests pass</action>
+  <refactor>Cleanup that keeps the tests green (optional)</refactor>
   <verify>How to verify (tests pass + manual check if needed)</verify>
   <done>What "done" looks like — expressed as passing test assertions</done>
 </task>
@@ -122,18 +85,6 @@ Plans use XML task format:
 
 Task types: `auto`, `checkpoint:human-verify`, `checkpoint:decision`
 
-## Workflow
-This is one step in the per-phase cycle. Each step runs in its own session (`/new` between steps):
-
-```
-/discuss-phase N → /new → /plan-phase N → /new → /execute-phase N → /new → /verify-work N → /new → /discuss-phase N+1 → ...
-```
-
-After completing this command, tell the user to start a new session and run `/execute-phase $1`.
-Do NOT suggest `/next-milestone` — that is only after ALL phases in the milestone are verified.
-
 ## Domain Rules for Plans
-- File/module structure should mirror bounded contexts (e.g., `src/billing/`, `src/catalog/`)
 - Never scatter one aggregate's logic across multiple contexts without an explicit ACL
 - If a plan introduces a new domain term, update `.planning/DOMAIN.md` first
-- Cross-context communication should use domain events, not direct imports

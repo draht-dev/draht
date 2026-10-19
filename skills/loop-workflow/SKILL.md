@@ -1,6 +1,6 @@
 ---
 name: loop-workflow
-description: Loop-driven development discipline — run agents in cycles of work gated by deterministic checks until a stop condition is met. Use when work needs iteration until a measurable criterion holds, when designing retry or verification loops, when a task is too large for one context window, or when choosing between one-shot orchestration and a loop. Triggers on "loop", "iterate until", "keep going until", "run until it passes", "ralph loop", "long-running", or any moment the agent is about to retry work without a defined stop condition.
+description: Design check-gated agent loops (/orchestrate-loop, ralph-style) — use when work must iterate until a deterministic check passes, or when choosing between a loop and one-shot orchestration.
 ---
 
 # Loop Workflow
@@ -28,17 +28,11 @@ Pick the smallest loop that fits: a failing test needs the TDD loop, not a goal 
 4. **Recoverable state** — every iteration commits and appends a progress log, so any iteration can die without losing the loop. Fresh iterations run a startup ritual: read the progress log, run the check, observe before changing anything.
 5. **One increment per cycle** — small verified steps beat one-shot attempts. Batching increments hides which change broke the check.
 
-## Known Failure Modes → Counters
+## Guardrails
 
-| Failure mode | Counter |
-|---|---|
-| Premature completion claims | Independent re-run of the check; evidence before claims |
-| Self-graded verification | Fresh-context evaluator (spec-reviewer / reviewer) |
-| One-shotting too much per cycle | One increment, one commit per iteration |
-| State lost at context death | Commit every iteration + append-only progress log |
-| Weakening tests or the check to pass | Tests and check are immutable inside a loop; violation means revert + hard stop |
-| Spinning on the same failure | Stall detection — two identical failure signatures in a row means change the inputs, consult `advisor`, or stop |
-| Time blindness (hours burned re-running slow checks) | Keep checks fast and their output terse: failures only |
+- Tests and the check are immutable inside a loop; weakening either to make it pass means revert and stop.
+- A stall — the same failure signature twice in a row — means change the inputs, consult the `advisor`, or stop.
+- Keep checks fast and their output terse (failures only), so re-runs do not burn hours.
 
 ## Interaction With Other Disciplines
 
@@ -49,4 +43,4 @@ Pick the smallest loop that fits: a failing test needs the TDD loop, not a goal 
 
 ## Scope
 
-This skill is the discipline reference behind `/orchestrate-loop` and the retry mechanics in `/execute-phase` and `/verify-work`. Consult it before constructing any ad-hoc retry-until-done behaviour.
+This skill is the discipline reference behind `/orchestrate-loop` and the retry mechanics in `/execute-phase` and `/verify-work`.

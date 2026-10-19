@@ -1,19 +1,17 @@
 ---
 name: blast-radius
-description: Impact analysis beyond the diff — find what a change could break somewhere else before it ships, reduce the safety argument to the one falsifiable fact it rests on, and prove that fact by running real code, saying for every fact which rung of the evidence ladder it stopped at. Use for "what could this break", "blast radius of this change", or reviewing a small diff you don't trust yet. Not the uncertainty × blast-radius ordering heuristic in draht's planning commands — that phrase ranks risks for scheduling; this skill is the impact investigation itself.
+description: Find what a change could break beyond the diff and prove the one fact its safety rests on by running real code — use when asked what a change could break, or before shipping one you distrust. Not the uncertainty × blast-radius ordering heuristic in planning commands.
 ---
 
 # Blast Radius
 
-Find what a change breaks somewhere else, before it ships. Use for "what could this break", "blast radius of this change", or reviewing a small diff you don't trust yet.
+Find what a change breaks somewhere else, before it ships.
 
 Companion to `why`: `why` reconstructs why the code is shaped the way it is; blast radius works forward from a change to what it breaks elsewhere.
 
 Listing the callers is not the job — grep finds those in a second. The job is the breakage grep won't show you.
 
-## Don't Trust Your Own Writeup
-
-A blast-radius writeup that sounds right is worthless. It reads as convincing whether or not it's true, and that is the trap. So don't hand back the writeup. Find the one or two facts the whole thing depends on and prove them by running code. Words are where you start, not what you ship.
+A plausible writeup is not evidence: prove the one or two facts the change's safety rests on by running code.
 
 ## The Evidence Ladder
 
@@ -36,6 +34,8 @@ Any safety fact you can't get to rung 4, say so out loud — don't write it up a
 5. **Prove the one fact.** Write a script or test that runs the real code, run it, and paste what happened. If you can't prove it cheaply, mark it unproven. Don't round up.
 6. **For a big or wide change**, dispatch the `reviewer` and `security-auditor` subagents in parallel via `/review` and merge their findings with your own — different readers catch different real breakage.
 
+draht-tools `graph-impact` walks the static import graph and is step-3's starting point, never its end: everything in "look where grep stops" is exactly what a static import walk cannot see.
+
 ## What to Hand Back
 
 - **What it does.** What changed, including the part that isn't obvious.
@@ -48,9 +48,3 @@ Any safety fact you can't get to rung 4, say so out loud — don't write it up a
 Write it through `unslop`, cite real code, and strip anything private before it goes anywhere public.
 
 **Reply:** the writeup above, with the one safety fact either proven or marked unproven.
-
-## Relationship to Sibling Skills
-
-- `verification-gate` demands evidence before claiming "done" or "safe" via the standard commands (tests, typecheck, lint). Rung 4 is that same iron rule applied to a single safety fact — a bespoke probe against the real code, because no standard command exercises the exact case you're worried about.
-- `epistemics` calibrates claims about historical intent that nothing can run; blast radius governs claims about present breakage that something *can* run — so run it.
-- draht-tools `graph-impact` walks the static import graph and is step-3's starting point, never its end: everything in "look where grep stops" is exactly what a static import walk cannot see.

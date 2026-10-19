@@ -147,7 +147,7 @@ if (status === "pass") {
 
 	if (taskFailures.length >= 3) {
 		console.log(`\n⚠️  Task has failed 3+ times. Consider creating a fix plan:`);
-		console.log(`   draht create-fix-plan ${phaseNum} ${planNum} "Task ${taskNum} failed repeatedly"`);
+		console.log(`   draht-tools create-fix-plan ${phaseNum} ${planNum} "Task ${taskNum} failed repeatedly"`);
 	}
 } else {
 	console.log(`⏭️  Task ${phaseNum}-${planNum}-${taskNum}: skipped`);

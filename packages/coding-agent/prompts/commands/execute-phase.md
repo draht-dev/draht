@@ -18,11 +18,10 @@ Arguments: $ARGUMENTS
 
 STOP and report to the user instead of proceeding if **any** of these is true:
 
-- Any plan file contains placeholder text: `[TBD]`, `[files]`, `[description]`, "appropriate error handling", "similar to Task N", or empty `<test>` / `<action>` / `<verify>` / `<done>` sections
-- A plan has zero `<task>` elements
-- `.planning/DOMAIN.md` is absent on a non-greenfield project
-- The working tree is dirty with changes unrelated to this phase
-- A subagent returns `STATUS: BLOCKED` — never retry blindly; report and ask the user
+- `draht-tools validate-plans` exits non-zero (step 2)
+- An implementer subagent returns `STATUS: BLOCKED` — never retry blindly; report what blocked it and ask the user
+
+These are not stops: a missing `.planning/DOMAIN.md` (say in your report that implementers will guess at naming) and uncommitted changes unrelated to this phase (keep them out of every commit — stage files by path).
 
 ## RLM Routing for Oversize Inputs (`rlm: true`)
 
@@ -46,7 +45,7 @@ Within each group of independent plans, dispatch the riskiest plan first (highes
 4. **Per-plan execution loop.** For each plan (parallel where independent, sequential where dependent), iterate over its `<task>` elements with a **three-stage** dispatch:
 
    ### Stage 1 — Implementer
-   Use the `subagent` tool in **single mode** with the `implementer` agent. Prompt includes the full plan content + the TDD cycle instructions (template below). Read the final `STATUS:` line:
+   Use the `subagent` tool in **single mode** with the `implementer` agent. Prompt names the task, includes the full plan content as context + the TDD cycle instructions (template below). Read the final `STATUS:` line:
    - `DONE` → **re-derive before trusting**: a `DONE` that does not quote its verification output (test counts, command output) is treated as `DONE_WITH_CONCERNS` — run the task's `<verify>` step yourself and read the result before Stage 2. Subagent claims are inputs, not verdicts.
    - `DONE_WITH_CONCERNS` → if concerns are correctness-related, re-dispatch with a fix instruction; otherwise note and proceed.
    - `NEEDS_CONTEXT` → provide the missing info and re-dispatch.
@@ -74,11 +73,11 @@ Within each group of independent plans, dispatch the riskiest plan first (highes
 Each implementer subagent receives a task like:
 
 ```
-Execute this plan. Here is the full plan content:
+Implement task <task-name> from this plan. The other tasks are context only — each gets its own dispatch. Full plan:
 
 <paste full plan XML here>
 
-For each <task> in the plan, follow this TDD cycle:
+Follow this TDD cycle for the task:
 1. RED — Write failing tests from <test>. Run the test runner, confirm they FAIL. Commit with: git add <test-files> && git commit -m "red: <description>"
 2. GREEN — Write minimal implementation from <action> to make tests pass. Run tests, confirm PASS. Commit with: git add <files> && git commit -m "green: <task name>"
 3. REFACTOR — Apply <refactor> improvements if any. Tests must stay green after each change. Commit with: git add <files> && git commit -m "refactor: <description>"

@@ -1,6 +1,6 @@
 ---
 name: quick
-description: Draht command prompt wrapper for quick. Use when the user selects the Draht quick workflow or wants to execute a small ad-hoc task with tracking and review discipline.
+description: Draht command prompt wrapper for quick — a small ad-hoc task with a tracked plan, TDD, and review, committed as it goes. Run when the user invokes it by name or explicitly asks for the draht quick workflow.
 ---
 
 # Draht Command: quick

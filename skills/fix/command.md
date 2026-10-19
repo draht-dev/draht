@@ -40,7 +40,7 @@ Stop immediately if you catch yourself:
 - Watching each fix reveal new problems elsewhere
 - Implementing before a failing test exists for the bug
 
-When you've tried **3 fix attempts and still failing**, STOP. This is a **hard cap**, not advice — an architectural problem, not a hypothesis problem. Report back to the user — do not try a 4th fix. Before reporting, append one line to `.planning/STATE.md` under `## Lessons`: what was tried, why it failed, dated — so the next session doesn't repeat the same three attempts.
+When you've tried **3 fix attempts and still failing**, STOP — reverted Phase 3 probes are not fix attempts. This is a **hard cap**, not advice — an architectural problem, not a hypothesis problem. Report back to the user — do not try a 4th fix. Before reporting, append one line to `.planning/STATE.md` under `## Lessons`: what was tried, why it failed, dated — so the next session doesn't repeat the same three attempts.
 
 ## Atomic Reasoning
 
@@ -81,10 +81,10 @@ Walk through these steps and report on each:
 5. State the root cause as one sentence: "X happens because Y at <file:line>."
 6. Label every statement in your report: observed (you ran it and saw it), derived (follows necessarily from evidence), or assumed (unchecked — say what would check it). A root cause resting on an assumption is a hypothesis, not a diagnosis.
 
-End your response with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`.
+End your response with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`. DONE here means the diagnosis is complete — no fix is expected.
 ```
 
-If `BLOCKED` or `NEEDS_CONTEXT`: provide the missing info and re-dispatch. Do not skip ahead.
+If `BLOCKED`: stop and report the symptom chain to the user — the debugger uses BLOCKED for an architectural problem, not for missing input. If `NEEDS_CONTEXT`: supply what it names and re-dispatch; do not skip ahead.
 
 ### Phase 2 — Pattern Analysis
 
@@ -107,7 +107,7 @@ If Phase 2 reveals a different root cause than Phase 1, go back to Phase 1 and r
    - **Prediction confirmed** → proceed to Phase 4 with this cause.
    - **Falsified** → revert the probe, record which prediction failed, move to the next hypothesis. Do not pile changes on top.
 6. When a probe needs logging, prefer one debugger/REPL inspection over ten log lines; if you must log, tag every line with one unique session prefix, e.g. `[DEBUG-a4f2]`, and never "log everything and grep".
-7. If after 3 falsified hypotheses you are still failing, STOP. Question the architecture, not the ranking. Report to the user.
+7. If every ranked hypothesis is falsified, STOP. Question the architecture, not the ranking. Report to the user.
 
 You may also say "I don't understand X" rather than pretend. That is the correct answer when it's true.
 
@@ -120,7 +120,7 @@ Comment discipline: the fix ships no narration — comments exist ONLY for const
 
 2. **Apply the single fix** identified in Phase 3. No other changes — no opportunistic refactor, no "while I'm here".
    - Run the failing test — confirm it now PASSES.
-   - Run the FULL test suite — confirm no regressions.
+   - Run the tests the project designates for regressions (the full suite when it doesn't say) — confirm no regressions.
    - Commit: `git add <files> && git commit -m "green: fix <bug>"`
 
 3. **Refactor (optional)** — only if there's clear improvement that doesn't change behaviour. Tests must stay green after every change.

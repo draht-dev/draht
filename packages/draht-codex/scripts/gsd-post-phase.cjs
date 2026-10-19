@@ -162,7 +162,7 @@ console.log(` Draht ► PHASE ${phaseNum} ${failed === 0 ? "COMPLETE ✅" : "NEE
 console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
 console.log(`\n${passed} passed, ${failed} failed, ${skipped} skipped`);
 if (failed === 0) {
-	console.log(`\nNext: gsd-verify-work ${phaseNum}`);
+	console.log(`\nNext: /verify-work ${phaseNum}`);
 } else {
-	console.log(`\nNext: gsd-execute-phase ${phaseNum} --gaps-only`);
+	console.log(`\nNext: /execute-phase ${phaseNum} --gaps-only`);
 }

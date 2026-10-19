@@ -19,7 +19,7 @@ A spec-compliant diff:
 - Does NOT add features the task did not request
 - Does NOT skip checkpoints (`checkpoint:human-verify`, `checkpoint:decision` must surface, not auto-proceed)
 
-If the diff fails ANY of these, the task is **not** spec-compliant — report it and stop. The quality review does not run until spec compliance is ✅.
+If the diff fails ANY of these, the task is **not** spec-compliant — list every failure, not just the first: each fix round counts against the caller's re-dispatch cap. The quality review does not run until spec compliance is ✅.
 
 ## Process
 

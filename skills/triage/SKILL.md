@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Draht command prompt wrapper for triage. Use when the user pastes an external issue report — a bug report, support ticket, `gh issue view` output, or forwarded user complaint — and wants it classified and routed rather than fixed. Classifies (bug / performance / feature request / question / reroute) after a bounded cause trace, dedupes against GitHub Issues with typed outcomes, creates a tracker issue only behind a strict all-conditions gate, and ends with one typed verdict marker. Triggers on "triage this", "someone reported", "is this a bug or a feature request", "should we file this", or a pasted issue report.
+description: Draht command prompt wrapper for triage — classify an external issue report, dedupe it against GitHub Issues, and file at most one ticket. Run only when the user invokes it by name or explicitly asks to triage a report, since it can create GitHub issues.
 ---
 
 # Draht Command: triage

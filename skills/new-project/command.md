@@ -6,7 +6,7 @@ allowed-tools: Bash, Read, Write, Edit, Task
 
 # /new-project
 
-Initialize a new project: questioning → research → requirements → roadmap.
+Initialize a new project: questioning → domain model → requirements → roadmap.
 
 Description: $ARGUMENTS
 
@@ -19,7 +19,7 @@ Decompose the work into independently verifiable units before acting; the `atomi
 ## Steps
 1. Run `draht-tools init` to check preconditions
 2. If existing code detected, run `draht-tools map-codebase` first
-3. Deep questioning phase (3-7 rounds — each round asks the whole frontier: every question whose prerequisites are settled, numbered, each with a recommended answer)
+3. If `.planning/specs/` holds a design spec for this project (from brainstorming), read it and ask only what it leaves open. Deep questioning phase (3-7 rounds — each round asks the whole frontier: every question whose prerequisites are settled, numbered, each with a recommended answer)
 4. Run `draht-tools create-project` with gathered info
 5. Run `draht-tools create-domain-model` to define bounded contexts, entities, and ubiquitous language
 6. Create `.planning/DOMAIN.md` with:
@@ -34,11 +34,10 @@ Decompose the work into independently verifiable units before acting; the `atomi
    - `## Coverage Goals` — target coverage percentage and which paths are critical
    - `## Testing Levels` — what is tested at unit level vs integration vs e2e, with examples
    - `## Excluded` — what is explicitly not tested and why (config files, generated code, etc.)
-8. Optional research phase via `draht-tools research`
-9. Run `draht-tools create-requirements` with v1/v2/out-of-scope (map requirements to bounded contexts)
-10. Run `draht-tools create-roadmap` with phases
-11. Run `draht-tools init-state`
-12. Git commit via `draht-tools commit-docs "initialize project planning"`
+8. Run `draht-tools create-requirements` with v1/v2/out-of-scope (map requirements to bounded contexts)
+9. Run `draht-tools create-roadmap` with phases
+10. Run `draht-tools init-state`
+11. Git commit via `draht-tools commit-docs "initialize project planning"`
 
 ## Workflow
 After project initialization, phases are executed one at a time in fresh sessions:

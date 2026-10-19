@@ -152,7 +152,7 @@ if (status === "pass") {
 	if (taskFailures.length >= 3) {
 		console.error(`\n❌ HARD STOP: task ${phaseNum}-${planNum}-${taskNum} has failed ${taskFailures.length} times.`);
 		console.error(`   Do NOT re-dispatch the implementer. Escalate: report to the user or create a fix plan:`);
-		console.error(`   draht create-fix-plan ${phaseNum} ${planNum} "Task ${taskNum} failed repeatedly"`);
+		console.error(`   draht-tools create-fix-plan ${phaseNum} ${planNum} "Task ${taskNum} failed repeatedly"`);
 		process.exit(1);
 	}
 } else {

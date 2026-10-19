@@ -1,6 +1,6 @@
 ---
 name: review
-description: Draht command prompt wrapper for review. Use when the user selects the Draht review workflow or wants code review and security audit of recent changes.
+description: Draht command prompt wrapper for review — parallel code review and security audit of recent changes. Run when the user invokes it by name or asks for a code review of their changes.
 ---
 
 # Draht Command: review

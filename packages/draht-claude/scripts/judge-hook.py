@@ -168,7 +168,11 @@ def deny(reason):
 
 def gate_feedback(card, stage, verify):
     """What the session is told when a gate is rejected."""
-    lines = [f"[judge] The human reviewed the gate you just wrote and rejected it ({stage} stage)."]
+    auto = card["meta"].get("auto")
+    if auto:
+        lines = [f"[judge] Your new test passes without the implementation, so it cannot gate it — rejected automatically ({stage} stage)."]
+    else:
+        lines = [f"[judge] The human reviewed the gate you just wrote and rejected it ({stage} stage)."]
     conclusion = verify.get("conclusion", "")
     if stage == "red":
         lines.append(f"- mechanical result: {RED_HEADLINE.get(conclusion, conclusion)}")
@@ -181,13 +185,22 @@ def gate_feedback(card, stage, verify):
                              f"the suite still passed with `{mutant['after']}`")
     for smell in card["meta"].get("smells", []):
         lines.append(f"- smell: {smell['code']} — {smell['note']}")
-    if card.get("comment"):
+    if auto:
+        pass  # the opening line already states the mechanical reason; there is no human comment
+    elif card.get("comment"):
         lines.append(f"- the human's comment: {card['comment']}")
     else:
         lines.append("- no comment given: work out from the evidence above why this gate is too weak,"
                      " and say what you think was wrong before changing it")
-    lines.append("Strengthen the test — assert the behaviour that would actually break, not that the code"
-                 " was called — and do not write the implementation until the gate would catch a wrong one.")
+    if stage == "green":
+        lines.append("Strengthen the test until the surviving mutants fail — assert the behaviour that would"
+                     " actually break, not that the code was called. Keep the implementation.")
+    else:
+        lines.append("Strengthen the test — assert the behaviour that would actually break, not that the code"
+                     " was called — and do not write the implementation until the gate would catch a wrong one.")
+    if auto:
+        lines.append("If the test deliberately pins behaviour that already exists (a characterization test"
+                     " before a refactor), say so and retry the edit — judge does not gate the same tests twice.")
     return "\n".join(lines)
 
 
@@ -367,7 +380,7 @@ def user_prompt_submit(p):
     items = J.drain_inbox(p.get("session_id", ""))
     if items:
         out({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
-                                    "additionalContext": J.format_feedback(items)}})
+                                    "additionalContext": J.format_feedback(items, alongside_new_prompt=True)}})
 
 
 def main():

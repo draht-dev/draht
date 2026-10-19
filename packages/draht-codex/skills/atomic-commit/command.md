@@ -17,7 +17,7 @@ Do NOT proceed with a commit if **any** of these is true:
 - Pre-commit hooks fail — fix the cause, never use `--no-verify`
 - You cannot articulate the "why" of a commit in one sentence — that's a sign it contains more than one logical change
 
-If any of these triggers, surface the issue to the user and split the change set before continuing.
+Secrets or files unrelated to the user's intent: stop and ask the user. Mixed concerns or a commit you cannot explain in one sentence: split it yourself — that is this command's job. Failing pre-commit hooks: fix the cause.
 
 ## Atomic Reasoning
 

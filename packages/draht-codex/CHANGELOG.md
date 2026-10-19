@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- command, agent, and skill prompts no longer contradict each other: `/orchestrate`, `/execute-phase`, and the GSD workflow send a reviewer's `BLOCKED` back to the implementer instead of stopping, the implementer template implements one task per dispatch, the debugger fixes only when the caller asks, the architect follows the caller's output format, the TDD skip lists agree, `/fix` and the debugging protocol stop once every ranked hypothesis is falsified, and regression runs use the tests the project designates
+- prompts and hooks no longer point at commands or files that do not exist or are too large to read: `draht-tools verify-milestone`, `draht-tools research`, reading the multi-megabyte `MAP.json`, `draht create-fix-plan` (now `draht-tools create-fix-plan`), and `gsd-*` command names
+- the security-auditor labels unconfirmed findings `suspected` instead of dropping them, and the spec-reviewer lists every failure instead of stopping at the first
+- the brainstorming skill no longer fires on everyday phrases or makes the user confirm before skipping ahead, and the triage, why, fix, quick, review, and create-verification-skill wrappers describe themselves for explicit use
+- the judge hook no longer attributes an automatic rejection to the human, keeps the implementation on a green-stage rejection, and no longer overrides a newly typed prompt; the post-edit and Stop hooks ask to fix only what the change introduced and relay only gate errors
+- model-tiering and `/orchestrate` follow Anthropic's current cost and quality measurements (tune one model before adding a second; delegate only work larger than one context or routine work with a long cost tail)
+
 ## [2026.10.8-1] - 2026-10-08
 
 ### Changed

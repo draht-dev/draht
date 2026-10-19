@@ -222,7 +222,7 @@ def drain_inbox(session_id):
     return items
 
 
-def format_feedback(items):
+def format_feedback(items, alongside_new_prompt=False):
     lines = ["[judge] Human review feedback on your recent work (from the judge TUI):"]
     for i in items:
         if i["verdict"] == "retract":
@@ -236,7 +236,11 @@ def format_feedback(items):
         elif i["verdict"] == "reject":
             lines.append("  (no comment given — the reviewer was not happy with this turn; "
                          "re-examine it critically and ask what is off if unclear)")
-    lines.append("Address this feedback before continuing with anything else.")
+    if alongside_new_prompt:
+        # The user has just typed a new request; the feedback must not silently override it.
+        lines.append("Weigh this feedback alongside the user's new message; if they conflict, ask which comes first.")
+    else:
+        lines.append("Address this feedback before continuing with anything else.")
     return "\n".join(lines)
 
 

@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Draht command prompt wrapper for fix. Use when the user selects the Draht fix workflow or wants systematic root-cause debugging with TDD discipline.
+description: Draht command prompt wrapper for fix — systematic root-cause debugging that ends in a reproducing test and TDD commits. Run when the user invokes it by name or explicitly asks for the tracked draht fix workflow.
 ---
 
 # Draht Command: fix

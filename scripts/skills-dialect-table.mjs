@@ -67,12 +67,18 @@ export const DISCIPLINE_DIALECT = {
 	],
 	"model-tiering": [
 		{
-			canonical: "- **Advisor tier** — the strongest model available (Claude Fable 5.1)",
-			codex: "- **Advisor tier** — the strongest model available (GPT-6 Astra)",
+			canonical:
+				"Tune one model before you add a second. Anthropic's current measurements ([Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)) favour one strong model at a lower effort over most two-model setups: start on the default model at its default effort (e.g. Claude Opus 5.5 at `medium`), turn on prompt caching, sweep effort, and add a second model only where a measurement on your own tasks says it pays.",
+			codex: "Tune one model before you add a second. Anthropic's current measurements ([Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)) favour one strong model at a lower effort over most two-model setups: start on the default model at its default effort (e.g. GPT-6.1 Sol at `medium`), turn on prompt caching, sweep effort, and add a second model only where a measurement on your own tasks says it pays.",
 		},
 		{
-			canonical: "- **Executor tier** — a fast, capable model (Claude Sonnet 5)",
-			codex: "- **Executor tier** — a fast, capable model (GPT-6.1 Sol)",
+			canonical:
+				"- **Strongest tier** — for demanding long-horizon work the default model cannot finish (Claude Fable 5.1)",
+			codex: "- **Strongest tier** — for demanding long-horizon work the default model cannot finish (GPT-6 Astra)",
+		},
+		{
+			canonical: "- **Executor tier** — a fast, capable model for delegated volume work (Claude Sonnet 5.5)",
+			codex: "- **Executor tier** — a fast, capable model for delegated volume work (GPT-6.1 Sol)",
 		},
 	],
 	"saga-spawner": [
@@ -243,8 +249,8 @@ export const COMMAND_DIALECT = {
 	orchestrate: [
 		{
 			canonical:
-				"- **Orchestrator pattern** — run this command on the strongest tier (e.g. Claude Fable 5.1) and let workers execute on the executor tier (e.g. Claude Sonnet 5): planning quality where it matters, volume tokens at worker rates.",
-			codex: "- **Orchestrator pattern** — run this command on the strongest tier (e.g. GPT-6 Astra) and let workers execute on the executor tier (e.g. GPT-6.1 Sol): planning quality where it matters, volume tokens at worker rates.",
+				"- **Orchestrator pattern** — delegate volume work to cheaper workers only when it is larger than one context window or is routine work with a long cost tail; otherwise one strong model at a lower effort is cheaper and scores higher. When you do delegate, plan on the strongest tier (e.g. Claude Fable 5.1) and let workers execute on the executor tier (e.g. Claude Sonnet 5.5).",
+			codex: "- **Orchestrator pattern** — delegate volume work to cheaper workers only when it is larger than one context window or is routine work with a long cost tail; otherwise one strong model at a lower effort is cheaper and scores higher. When you do delegate, plan on the strongest tier (e.g. GPT-6 Astra) and let workers execute on the executor tier (e.g. GPT-6.1 Sol).",
 		},
 		{
 			canonical:

@@ -14,7 +14,7 @@ Do NOT proceed with a commit if **any** of these is true:
 - Pre-commit hooks fail — fix the cause, never use `--no-verify`
 - You cannot articulate the "why" of a commit in one sentence — split it
 
-Surface any of these to the user and split the change set before continuing.
+Secrets or files unrelated to the user's intent: stop and ask the user. Mixed concerns or a commit you cannot explain in one sentence: split it yourself — that is this command's job. Failing pre-commit hooks: fix the cause.
 
 ## Atomic Reasoning
 
@@ -39,11 +39,17 @@ For each group of changes you identify:
 - Generate a clear, descriptive commit message following conventional commits format
 - Explain WHY these changes belong in one commit
 
-Then execute the `git add` and `git commit` commands for each atomic commit in the order they should be applied.
+Then execute the `git add <specific-files>` and `git commit` commands for each atomic commit in the order they should be applied.
 
 Format each commit message as:
 ```
 type(scope): brief description
 ```
 
-Common types: feat, fix, refactor, docs, test, chore, style, perf
+Common types: feat, fix, refactor, docs, test, chore, style, perf. For strict TDD cycles, also use `red:`, `green:`, `refactor:`.
+
+## Rules
+- NEVER use `git add -A` or `git add .` — always stage specific files
+- NEVER use `git commit --no-verify`
+- NEVER force push
+- Review diffs before committing to ensure nothing unexpected is staged

@@ -20,9 +20,9 @@ Decompose the work into independently verifiable units before acting; the `atomi
 
 ## Steps
 1. Run `draht-tools init` to check preconditions (git repo, etc.)
-2. Run `draht-tools map-codebase` to build a structural map of the existing code, then `draht-tools map-graph` to produce `.planning/codebase/MAP.json` + `GRAPH_REPORT.md` (map-codebase alone does NOT emit MAP.json)
-3. Analyze the codebase map to understand architecture, tech stack, and conventions: read `.planning/codebase/MAP.json` and run `draht-tools graph-hotspots` + `draht-tools graph-clusters` to surface high-traffic and cohesive modules
-4. Deep questioning phase (3-7 rounds — each round asks the whole frontier: settled-prerequisite questions only, numbered, each with a recommended answer):
+2. Run `draht-tools map-codebase` to build a structural map of the existing code — one pass writes the codebase docs and the living map (`.planning/codebase/MAP.json`, `MAP.html`, `GRAPH_REPORT.md`)
+3. Analyze the codebase map to understand architecture, tech stack, and conventions: read `.planning/codebase/GRAPH_REPORT.md` and run `draht-tools graph-hotspots` + `draht-tools graph-clusters` to surface high-traffic and cohesive modules
+4. If `.planning/specs/` holds a design spec for this work (from brainstorming), read it and ask only what it leaves open. Deep questioning phase (3-7 rounds — each round asks the whole frontier: settled-prerequisite questions only, numbered, each with a recommended answer):
    - What is this project? Who uses it?
    - What are the current pain points or goals?
    - What is MVP vs aspirational scope?
@@ -33,11 +33,10 @@ Decompose the work into independently verifiable units before acting; the `atomi
    Bounded Contexts, Ubiquitous Language, Context Map, Aggregates, Domain Events.
    Seed the Ubiquitous Language glossary from `GRAPH_REPORT.md` key concepts / `modules[*].symbols` (start from extracted terms, not zero)
 8. Create `.planning/TEST-STRATEGY.md` with: Test Framework, Directory Conventions, Coverage Goals, Testing Levels, Excluded
-9. Optional research phase via `draht-tools research`
-10. Run `draht-tools create-requirements` with v1/v2/out-of-scope (map requirements to bounded contexts)
-11. Run `draht-tools create-roadmap` with phases
-12. Run `draht-tools init-state`
-13. Git commit via `draht-tools commit-docs "initialize project planning"`
+9. Run `draht-tools create-requirements` with v1/v2/out-of-scope (map requirements to bounded contexts)
+10. Run `draht-tools create-roadmap` with phases
+11. Run `draht-tools init-state`
+12. Git commit via `draht-tools commit-docs "initialize project planning"`
 
 ## Workflow
 After project initialization, phases are executed one at a time in fresh sessions:

@@ -44,7 +44,7 @@ Check domain language compliance and bounded context boundaries.
 
    - **Task tool** with `subagent_type: "security-auditor"` and prompt:
      ```
-     Audit the following code changes for security vulnerabilities. Scope: <scope summary and file list>. Read each changed file. Check for: injection risks, auth bypasses, secrets in code, unsafe deserialization, path traversal, prototype pollution. Report findings with severity, file, line, and recommendation.
+     Audit the following code changes for security vulnerabilities. Scope: <scope summary and file list>. Read each changed file. Report findings with severity, file, line, and recommendation.
 
      End with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`.
      ```

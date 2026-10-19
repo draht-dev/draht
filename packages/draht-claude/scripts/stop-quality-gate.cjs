@@ -58,8 +58,15 @@ try {
 	const gate = path.join(__dirname, "gsd-quality-gate.cjs");
 	const result = spawnSync("node", [gate, "--no-tests"], { encoding: "utf-8", cwd, timeout: 170000 });
 	if (result.status !== 0 && !result.error) {
-		console.error("Quality gate failed on uncommitted source changes — fix before ending the turn:");
-		console.error((result.stdout || "").slice(0, 1500));
+		// Relay only the error block: the gate's warnings and notes are repo-wide
+		// advisories (e.g. test ratio), not failures this turn must fix.
+		const stdout = result.stdout || "";
+		const advisoriesAt = stdout.search(/\n(?:⚠️|ℹ️) {1,2}\d+ (?:warning|note)/u);
+		const errorBlock = (advisoriesAt === -1 ? stdout : stdout.slice(0, advisoriesAt)).trim();
+		console.error(
+			"Quality gate failed on uncommitted source changes. Fix the failures your changes caused; report failures in code you did not touch instead of fixing them:",
+		);
+		console.error(errorBlock.slice(0, 1500));
 		process.exit(2);
 	}
 	process.exit(0);

@@ -21,7 +21,7 @@ Draht enforces strict test-driven development through commit conventions, post-t
 ### GREEN — Make it pass with the smallest possible change
 1. Write the minimum implementation that makes the failing test pass
 2. Run the test — confirm it passes
-3. Run the full test suite — confirm no regressions
+3. Run the tests the project designates for regressions (the full suite when it doesn't say) — confirm no regressions
 4. Commit with prefix `green:`
    ```
    git add <impl-files>
@@ -105,7 +105,7 @@ Plan tasks use `<test>`, `<action>`, `<refactor>` sections precisely to force th
 </task>
 ```
 
-When executing, the implementer subagent follows this order strictly. Commits get the `red:` / `green:` / `refactor:` prefixes automatically.
+When executing, the implementer subagent follows this order strictly and writes the `red:` / `green:` / `refactor:` prefixes itself; the post-task hook only checks them.
 
 ## Coverage Goals
 

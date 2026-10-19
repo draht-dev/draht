@@ -52,7 +52,7 @@ Match orchestration weight to the task — over-orchestration burns tokens witho
 
 Bill volume tokens at the cheaper rate — see the `model-tiering` skill:
 
-- **Orchestrator pattern** — run this command on the strongest tier (e.g. GPT-6 Astra) and let workers execute on the executor tier (e.g. GPT-6.1 Sol): planning quality where it matters, volume tokens at worker rates.
+- **Orchestrator pattern** — delegate volume work to cheaper workers only when it is larger than one context window or is routine work with a long cost tail; otherwise one strong model at a lower effort is cheaper and scores higher. When you do delegate, plan on the strongest tier (e.g. GPT-6 Astra) and let workers execute on the executor tier (e.g. GPT-6.1 Sol).
 - **Advisor pattern** — when the session runs on the executor tier, dispatch `advisor` sparingly: once after orientation before committing to an approach, again when stuck or before declaring a hard task done. ~1–3 consults per task; treat its guidance with serious weight.
 
 ## Orchestration Modes
@@ -87,7 +87,7 @@ Every draht agent ends its response with one of four status lines. Branch on it:
 - `STATUS: DONE` — check the evidence before proceeding: a `DONE` that quotes no verification output (test counts, command results) is treated as `DONE_WITH_CONCERNS` — re-run the decisive check yourself. Subagent claims are inputs, not verdicts.
 - `STATUS: DONE_WITH_CONCERNS` — note the concerns. If they're correctness-related, address before moving on; otherwise log and continue.
 - `STATUS: NEEDS_CONTEXT` — provide the missing information and re-dispatch the same agent. Do NOT skip ahead with a guess.
-- `STATUS: BLOCKED` — STOP. Report the blocker to the user. Do not retry the same agent on the same input — adjust the inputs (provide more context, decompose further, pick a different agent) or surface the problem.
+- `STATUS: BLOCKED` — from a `reviewer`, `spec-reviewer`, `verifier`, or `security-auditor` it means fixes are required: re-dispatch the implementer with them (Two-Stage Review above). From any other agent, do not resend the same input — change it (more context, a smaller unit, a different agent) or report the blocker to the user.
 
 ## Steps
 1. Read the task description and identify sub-tasks
@@ -101,6 +101,5 @@ Every draht agent ends its response with one of four status lines. Branch on it:
 - Prefer parallel dispatch when possible — it's faster and each subagent has its own context
 - Every dispatch is a complete brief: objective, expected output format, tool guidance, and task boundaries — subagents cannot see the main conversation
 - Do not nest delegations deeply — one level is usually enough
-- Never retry the same agent on the same input after `BLOCKED` — change something
 - For any spec-driven work, spec-reviewer runs before quality reviewer
 - The agent that produced work never evaluates it — completion verdicts come from a fresh-context evaluator plus your own re-run of the decisive check

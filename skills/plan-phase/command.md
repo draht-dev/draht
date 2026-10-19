@@ -45,7 +45,7 @@ Decompose the work into independently verifiable units before acting; the `atomi
    b. Derive observable truths (3-7 from user perspective)
    c. From each observable truth, derive the test scenarios that would prove it (specific inputs → expected outputs or state changes)
    d. Map to required artifacts (files, endpoints, schemas)
-      - GRAPH-ORIENT: read `.planning/codebase/MAP.json` (regenerate with `draht-tools map-graph` if absent), then run `draht-tools graph-context <target-files>` for pkg/layer/importers and `draht-tools graph-query <term...>` to locate the code instead of grepping.
+      - GRAPH-ORIENT: skim `.planning/codebase/GRAPH_REPORT.md` (regenerate the map with `draht-tools map-graph` if absent — MAP.json itself is too large to read whole), then run `draht-tools graph-context <target-files>` for pkg/layer/importers and `draht-tools graph-query <term...>` to locate the code instead of grepping.
    e. Break into plan groups of 2-5 tasks each
 4. Identify which plans are independent (no shared files, no dependency edges)
    - GRAPH-IMPACT: run `draht-tools graph-impact <plan-files>` per plan; plans with disjoint impact sets (reverse-dependents, entry points, sinks) are safe to parallelize — overlapping blast radius means a dependency edge.

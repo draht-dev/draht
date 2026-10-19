@@ -84,7 +84,7 @@ If Phase 2 contradicts Phase 1, go back to Phase 1. Don't paper over disagreemen
    - **Prediction confirmed** → proceed to Phase 4 with this cause.
    - **Falsified** → revert the probe, record which prediction failed, move to the next hypothesis. Do not pile changes on top.
 6. When a probe needs logging, prefer one debugger/REPL inspection over ten log lines; if you must log, tag every line with one unique session prefix, e.g. `[DEBUG-a4f2]`, and never "log everything and grep".
-7. **After 3 falsified hypotheses, STOP.** This is an architectural problem, not a ranking problem. Discuss before continuing.
+7. **If every ranked hypothesis is falsified, STOP.** This is an architectural problem, not a ranking problem. Discuss before continuing.
 
 ## Phase 4 — Implementation
 
@@ -92,7 +92,7 @@ If Phase 2 contradicts Phase 1, go back to Phase 1. Don't paper over disagreemen
    - Commit: `red: reproduce <bug>`
 2. **Apply the single fix** from Phase 3. No other changes.
    - Failing test now PASSES.
-   - Full test suite — no regressions.
+   - The tests the project designates for regressions (the full suite when it doesn't say) — no regressions.
    - Commit: `green: fix <bug>`
 3. **Refactor (optional)** — only if clear improvement. Tests stay green.
    - Commit: `refactor: <description>`

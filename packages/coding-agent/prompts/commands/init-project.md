@@ -24,7 +24,7 @@ Decompose the work into independently verifiable units before acting; the `atomi
 1. Run `draht-tools init` to check preconditions (git repo, etc.)
 2. Run `draht-tools map-codebase` to build a structural map of the existing code
 3. Analyze the codebase map to understand architecture, tech stack, and conventions
-4. Deep questioning phase (3-7 rounds — each round asks the whole frontier: settled-prerequisite questions only, numbered, each with a recommended answer):
+4. If `.planning/specs/` holds a design spec for this work (from brainstorming), read it and ask only what it leaves open. Deep questioning phase (3-7 rounds — each round asks the whole frontier: settled-prerequisite questions only, numbered, each with a recommended answer):
    - What is this project? Who uses it?
    - What are the current pain points or goals?
    - What is MVP vs aspirational scope?
@@ -43,11 +43,10 @@ Decompose the work into independently verifiable units before acting; the `atomi
    - `## Coverage Goals` — target coverage percentage and which paths are critical
    - `## Testing Levels` — what is tested at unit level vs integration vs e2e, with examples
    - `## Excluded` — what is explicitly not tested and why (config files, generated code, etc.)
-9. Optional research phase via `draht-tools research`
-10. Run `draht-tools create-requirements` with v1/v2/out-of-scope (map requirements to bounded contexts)
-11. Run `draht-tools create-roadmap` with phases
-12. Run `draht-tools init-state`
-13. Git commit via `draht-tools commit-docs "initialize project planning"`
+9. Run `draht-tools create-requirements` with v1/v2/out-of-scope (map requirements to bounded contexts)
+10. Run `draht-tools create-roadmap` with phases
+11. Run `draht-tools init-state`
+12. Git commit via `draht-tools commit-docs "initialize project planning"`
 
 ## Workflow
 After project initialization, phases are executed one at a time in new sessions:

@@ -49,7 +49,7 @@ try {
 		const output = (error.stdout || error.stderr || "").toString();
 		if (error.signal || !output.trim()) process.exit(0); // timeout or tool failure — don't block
 		if (output.includes("No files were processed")) process.exit(0); // file ignored by biome config
-		console.error(`Lint issues in ${filePath} (fix before proceeding):`);
+		console.error(`Lint issues in ${filePath} after this edit — fix the ones your change introduced:`);
 		console.error(output.slice(0, 1500));
 		process.exit(2);
 	}

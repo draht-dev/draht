@@ -3,7 +3,7 @@
 
 /**
  * Draht Pre-Execute Hook
- * Runs before gsd-execute-phase to validate preconditions.
+ * Runs before /execute-phase to validate preconditions.
  *
  * Usage: node gsd-pre-execute.js <phase-number>
  * Exit 0 = proceed, Exit 1 = abort
@@ -25,7 +25,7 @@ const warnings = [];
 
 // 1. Check .planning/ exists
 if (!fs.existsSync(PLANNING)) {
-	errors.push("No .planning/ directory found. Run gsd-new-project first.");
+	errors.push("No .planning/ directory found. Run /new-project (or /init-project) first.");
 }
 
 // 2. Check STATE.md exists
@@ -50,12 +50,12 @@ if (fs.existsSync(phasesDir)) {
 	const entries = fs.readdirSync(phasesDir);
 	const phaseDir = entries.find((e) => e.startsWith(String(phaseNum).padStart(2, "0") + "-"));
 	if (!phaseDir) {
-		errors.push(`No phase directory found for phase ${phaseNum}. Run gsd-plan-phase first.`);
+		errors.push(`No phase directory found for phase ${phaseNum}. Run /plan-phase first.`);
 	} else {
 		const phaseFiles = fs.readdirSync(path.join(phasesDir, phaseDir));
 		const plans = phaseFiles.filter((f) => f.endsWith("-PLAN.md") && !f.includes("FIX"));
 		if (plans.length === 0) {
-			errors.push(`No plans found in phase ${phaseNum}. Run gsd-plan-phase first.`);
+			errors.push(`No plans found in phase ${phaseNum}. Run /plan-phase first.`);
 		}
 
 		// Check plans have required elements
@@ -84,7 +84,7 @@ try {
 
 // 6. Check for CONTINUE-HERE.md (unfinished session)
 if (fs.existsSync(path.join(PLANNING, "CONTINUE-HERE.md"))) {
-	warnings.push("CONTINUE-HERE.md exists — previous session may be unfinished. Consider gsd-resume-work.");
+	warnings.push("CONTINUE-HERE.md exists — previous session may be unfinished. Consider /resume-work.");
 }
 
 // 7. Check DOMAIN.md exists and has required sections

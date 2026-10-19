@@ -60,6 +60,7 @@ Command skills and discipline skills are not independent choices — most comman
 | Recovering why code is the way it is — design rationale, decision history, rejected alternatives | `why` |
 | Generating a committed project-local `verify-<app>` skill that drives the real app as a user and captures proof artifacts | `create-verification-skill` |
 | Classifying an external issue report — dedupe, file, reroute, or answer — without fixing it | `triage` |
+| Hearing a result or summary spoken aloud | `speak` |
 
 ### Transversal disciplines
 
@@ -73,7 +74,7 @@ Command skills and discipline skills are not independent choices — most comman
 | Showing structure as an evidence-built diagram or HTML explainer instead of prose | `explainers` |
 | Designing or reasoning about iterate-until-a-check-passes loops | `loop-workflow` |
 | Choosing which model tier should run a session vs its subagents | `model-tiering` |
-| Putting a human in the loop — permission prompts and finished turns queued as cards to swipe through | `judge` |
+| Reviewing the tests an agent writes as gates — each new test replayed to show it can fail — plus queued permission prompts, in the judge TUI | `judge` |
 | Advancing a repo unattended — saga graph, beats, scheduled or cloud routines | `saga-spawner` |
 | Writing testable code — the red → green → refactor cycle | `tdd-workflow` |
 | Writing or editing TypeScript — modelling state, narrowing, casts, exhaustiveness | `typescript-discipline` |

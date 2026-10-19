@@ -48,9 +48,9 @@ Draht embeds domain-driven design into project initialization, planning, and exe
 - Cross-context imports are suspicious — prefer domain events or ACL adapters
 
 ### 2. Code uses the ubiquitous language
-- Class names, method names, variable names must match the glossary
-- If you need a new term, update `DOMAIN.md` **first**, then write the code
-- Never invent terms in code that aren't in the glossary
+- Names of domain concepts — classes, methods, variables — use the glossary terms
+- If you need a new domain term, update `DOMAIN.md` **first**, then write the code
+- Technical names that denote no domain concept (helpers, generic types such as `NonEmpty<T>`) need no glossary entry
 
 ### 3. Aggregates enforce invariants
 - Each aggregate has one root entity
@@ -61,7 +61,7 @@ Draht embeds domain-driven design into project initialization, planning, and exe
 ### 4. Domain events cross context boundaries
 - Upstream context publishes an event (`InvoiceIssued`)
 - Downstream contexts subscribe and react (Notification sends email, Fulfillment releases order)
-- No direct function call from Billing into Fulfillment — always via event
+- No direct function call from Billing into Fulfillment — go through an event or an ACL adapter
 
 ### 5. Shared kernel is explicit
 - If two contexts must share a type (e.g. `Money`, `TaxRate`), put it in `src/shared/` and document it in the Context Map
@@ -93,7 +93,7 @@ When running `/init-project` or `/map-codebase` on a codebase that wasn't built 
 
 ## Anti-patterns
 
-**Anemic domain model** — entities that are just data bags with no behaviour. Push logic into the entities.
+**Anemic domain model** — domain rules living in handlers or controllers instead of the domain layer. Keep them in entity methods or pure domain functions.
 
 **Scattered aggregates** — one aggregate's logic spread across multiple contexts. Consolidate or introduce an ACL.
 

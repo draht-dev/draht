@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Socratic ideation gate before any project work begins. Use when the user has a fuzzy idea, vague project intent, or asks "what should I build", "I'm thinking about X", "I want to make a Y" without a clear spec. Runs BEFORE /new-project, /init-project, or any code. Refuses to plan or code until the design has been refined through dialogue and written to .planning/specs/. Triggers on phrases like "brainstorm", "idea", "what about", "I'm thinking", "design", "should I", "help me figure out", "let's discuss".
+description: Turn a fuzzy project idea into an approved design spec in .planning/specs/ before /new-project or /init-project. Use when the user wants to start a project without a clear spec, asks what to build, or asks to brainstorm.
 ---
 
 # Brainstorming
@@ -27,7 +27,7 @@ The user's words describe an artifact; the design must serve a need. They are ra
 >   3. Presented a structured design and the user has approved it
 >   4. Written the design to `.planning/specs/YYYY-MM-DD-<slug>-design.md`
 
-If the user pushes to skip ("just build it"), surface the trade-off: "I can scaffold something now, but skipping brainstorming usually means we throw out the first version. Are you sure?" If yes, proceed but make the assumption explicit in the spec.
+If the user asks to skip ahead ("just build it"), say in one line what skipping risks — usually throwing out the first version — then do what they asked: it is their call. Record the skipped steps as open assumptions in the spec if one gets written.
 
 ## The Process
 
@@ -64,7 +64,7 @@ Once you have enough context, propose multiple approaches:
 - Approach B: the most flexible. What it costs.
 - (Optional) Approach C: the most ambitious. Why it's tempting and why it might be too much.
 
-For each: list trade-offs in plain language (time, complexity, future flexibility, lock-in). Let the user pick — don't pre-pick for them.
+For each: list trade-offs in plain language (time, complexity, future flexibility, lock-in). Recommend one and say why; the user decides.
 
 ### 4. Present the Design in Sections, Each With an Approval Gate
 
@@ -111,7 +111,7 @@ Direct the user to the next command:
 - Greenfield with no codebase → `/new-project`
 - Existing codebase → `/init-project`
 
-The spec file becomes input to those commands.
+Point the user at the spec: `/new-project` and `/init-project` read `.planning/specs/` before they start questioning.
 
 ## Anti-Patterns — STOP
 
@@ -135,4 +135,4 @@ The spec file becomes input to those commands.
 
 ## Output
 
-Brainstorming ends with a written spec file in `.planning/specs/`. That file is the artifact. If no file is written, the skill did not complete.
+Brainstorming ends with a written spec file in `.planning/specs/`. That file is the artifact, unless the user chose to skip ahead.

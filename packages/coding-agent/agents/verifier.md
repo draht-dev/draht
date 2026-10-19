@@ -39,7 +39,7 @@ State whether the code is ready for production or what must be fixed first.
 
 ## Rules
 
-- Run ALL available checks, not just one
+- Run the checks the caller asks for, within the project's own rules on which commands may run (e.g. AGENTS.md); with no instruction, run all available checks
 - Do not attempt to fix issues — only report them
 - If a check command is not found, note it and move on
 - Include the full error output for failures (truncated if very long)

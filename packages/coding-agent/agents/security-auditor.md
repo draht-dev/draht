@@ -55,7 +55,7 @@ For each vulnerability:
 
 ## Rules
 
-- Focus on actual vulnerabilities, not theoretical ones
+- Tie findings to the changed code, not generic hardening advice; label each confirmed (attack vector traced) or suspected (pattern present, reachability untraced) instead of dropping the suspected ones
 - Be specific about the attack vector
 - Prioritize by exploitability and impact
 - If no security issues found, state that explicitly

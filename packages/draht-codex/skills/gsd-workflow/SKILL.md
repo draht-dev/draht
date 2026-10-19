@@ -79,19 +79,6 @@ Start a fresh session (`/clear`) between steps. Each command assumes a clean con
 - **`/atomic-commit`** — analyze diff, split into atomic conventional commits (Red Flag block prevents mixed-concern commits).
 - **`/orchestrate`** — general-purpose specialist dispatch with parallel / chain / fan-out / two-stage modes.
 
-## Subagent Roster
-
-| Agent | Purpose |
-|---|---|
-| `architect` | Plan structure before coding |
-| `implementer` | Write or change code (inside TDD cycle) |
-| `spec-reviewer` | Verify diff covers exactly what the spec asked — no more, no less |
-| `reviewer` | Code-quality review (correctness, conventions, domain language) |
-| `debugger` | Root-cause diagnosis |
-| `verifier` | Run lint / typecheck / tests, report results |
-| `security-auditor` | Security audit (injection, secrets, unsafe patterns) |
-| `git-committer` | Create atomic conventional commits |
-
 ## Subagent STATUS Protocol
 
 Every draht agent ends with one of four status lines. Orchestrating commands branch on it:
@@ -99,7 +86,7 @@ Every draht agent ends with one of four status lines. Orchestrating commands bra
 - **`STATUS: DONE`** — proceed
 - **`STATUS: DONE_WITH_CONCERNS`** — proceed; log concerns. If correctness-related, address first.
 - **`STATUS: NEEDS_CONTEXT`** — provide missing info and re-dispatch the same agent
-- **`STATUS: BLOCKED`** — STOP. Do not retry the same agent on the same input. Adjust inputs or surface to user.
+- **`STATUS: BLOCKED`** — from a `reviewer`, `spec-reviewer`, `verifier`, or `security-auditor`: fixes are required — re-dispatch the implementer with them. From any other agent: change the inputs or surface to the user; never resend the same input.
 
 For any spec-driven work, `spec-reviewer` runs **before** `reviewer`. Spec compliance prevents over/under-building; running quality review first lets spec gaps hide.
 
@@ -130,7 +117,7 @@ The plugin ships workflow hooks under `${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scr
 - `gsd-post-phase.cjs <phase>` — generate phase report, update ROADMAP status
 - `gsd-quality-gate.cjs [--strict]` — lint + typecheck + test + coverage against `.planning/config.json` threshold
 
-These are invoked from inside commands. In addition, two **lifecycle hooks** fire automatically regardless of command prose (registered in `hooks/hooks.json`):
+These are invoked from inside commands. The plugin also registers automatic hooks in `hooks/hooks.json`; the two that enforce workflow quality regardless of command prose are:
 
 - `post-edit-check.cjs` — PostToolUse on Edit/Write: file-scoped lint feedback on every edit
 - `stop-quality-gate.cjs` — Stop: runs the quality gate when a turn ends with uncommitted source changes in a `.planning` project

@@ -1,5 +1,5 @@
 ---
-description: Execute a small ad-hoc task with tracking (implementer subagent + TDD cycle + optional spec-reviewer pass)
+description: Execute a small ad-hoc task with tracking (implementer subagent + TDD cycle + spec review, optional quality review)
 argument-hint: "<description>"
 allowed-tools: Bash, Read, Write, Edit, Task
 ---
@@ -32,12 +32,14 @@ Decompose the work into independently verifiable units before acting; the `atomi
    ```
    Execute this task: $ARGUMENTS
 
+   Plan: `.planning/quick/NNN-*-PLAN.md` — implement its `<task>` blocks; the spec review checks your diff against them.
+
    Follow the TDD cycle:
    - RED — Write a failing test that describes the desired behaviour
    - GREEN — Write the minimum implementation to make it pass
    - REFACTOR — Clean up while keeping the test green
 
-   Exception: skip the TDD cycle only for pure config or documentation-only tasks that have no testable behaviour.
+   Exception: skip the TDD cycle only for pure config, documentation-only, generated-code, or behaviour-preserving mechanical changes (e.g. a rename).
 
    Comment discipline: comments exist ONLY for constraints the code cannot express — a protocol quirk, a deliberate deviation, a non-obvious invariant. If code needs comments to be understood, rewrite the code until it doesn't. Never narrate steps, restate the diff, or leave "removed X" / "this handles Y" breadcrumbs. Comment density above the surrounding file's norm is a defect — fix it before committing. A heavily-commented solution signals the design is wrong: redesign, don't annotate.
 

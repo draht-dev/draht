@@ -14,8 +14,8 @@ Plan the next milestone after ALL phases in the current one are complete.
 Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
 
 ## Steps
-1. Run `draht-tools verify-milestone` to ensure every phase in the current milestone is `complete`
-2. If any phase is not complete, STOP and tell the user which phase needs attention
+1. Check `.planning/ROADMAP.md` (or run `draht-tools progress`) to confirm every phase in the current milestone is `complete`
+2. If any phase is not complete, STOP and tell the user which phase needs attention — unless they say to close the milestone anyway
 3. Read all phase reports in `.planning/phase-N-report.md` to extract lessons learned
 4. Read the execution log `.planning/execution-log.jsonl` for failure patterns
 4b. **Write the distilled lessons back**: append each durable lesson from steps 3-4 as a dated bullet to `.planning/STATE.md` under `## Lessons` (create the section before `## Blockers` if missing). Extraction that only informs this planning session evaporates; the `## Lessons` section is what future sessions actually reread.

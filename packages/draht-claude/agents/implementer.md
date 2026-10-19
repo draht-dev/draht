@@ -22,7 +22,7 @@ When a task includes `<test>`, `<action>`, and `<refactor>` sections, follow the
 2. **GREEN** — Write the minimal implementation from `<action>` to make tests pass. Run tests. Confirm PASS. Commit: `green: <task name>`
 3. **REFACTOR** — Apply `<refactor>` improvements if any. Tests must stay green. Commit: `refactor: <description>`
 
-Skip the TDD cycle only for pure config or documentation-only changes with no testable behaviour.
+Skip the TDD cycle only for pure config, documentation-only, generated-code, or behaviour-preserving mechanical changes (e.g. a rename).
 
 ## Evidence, Not Plausibility
 

@@ -17,12 +17,10 @@ Arguments: $ARGUMENTS
 
 STOP and report to the user instead of proceeding if **any** of these is true:
 
-- `gsd-pre-execute.cjs` exits non-zero (missing DOMAIN.md, missing plans, uncommitted changes blocking start)
-- Any plan file contains placeholder text: `[TBD]`, `[files]`, `[description]`, "appropriate error handling", "similar to Task N", "..." in code positions, or empty `<test>` / `<action>` / `<verify>` / `<done>` sections — these are not executable
-- A plan has zero `<task>` elements
-- `.planning/DOMAIN.md` is absent on a non-greenfield project — implementers will guess at naming
-- The working tree is dirty with changes unrelated to this phase
+- `gsd-pre-execute.cjs` (step 0) or `validate-plans` (step 3) exits non-zero
 - An implementer subagent returns `STATUS: BLOCKED` — never retry blindly; report what blocked it and ask the user
+
+The pre-execute warnings are not stops. A missing `.planning/DOMAIN.md` means implementers will guess at naming — say so in your report. Uncommitted changes unrelated to this phase stay out of every commit: stage files by path.
 
 ## Atomic Reasoning
 
@@ -48,7 +46,7 @@ Within each group of independent plans, dispatch the riskiest plan first (highes
 
 4. **Per-plan execution loop.** For each plan (parallel where independent, sequential where dependent):
 
-   For each `<task>` in the plan, run a **three-stage** dispatch — implementer → spec-reviewer → reviewer — before moving to the next task. Do not pause for user input between tasks; only stop when a stage returns `STATUS: BLOCKED` or `STATUS: NEEDS_CONTEXT`.
+   For each `<task>` in the plan, run a **three-stage** dispatch — implementer → spec-reviewer → reviewer — before moving to the next task. Do not pause for user input between tasks; stop only where a stage below says STOP.
 
    ### Stage 1 — Implementer
    Dispatch a Codex subagent using the `implementer` agent prompt and the prompt from the template below. Read the final `STATUS:` line in the response.
@@ -75,7 +73,7 @@ Within each group of independent plans, dispatch the riskiest plan first (highes
    ### Stage 3 — Reviewer (code quality)
    Once spec compliance is ✅, dispatch a Codex subagent using the `reviewer` agent prompt and a prompt of the form:
    ```
-   Code-quality review of the diff for task <task-name>. Focus on correctness, type safety, conventions, maintainability, and domain language compliance. Spec compliance has already been confirmed — do NOT re-check spec.
+   Code-quality review of the diff for task <task-name>. Focus on correctness, type safety, conventions, maintainability, and domain language compliance. The spec-reviewer has already checked spec compliance; if you still notice a spec mismatch, report it under Must fix.
 
    Diff to review:
    <run `git diff <range>` and paste, or instruct the agent to run it>
@@ -103,13 +101,13 @@ Within each group of independent plans, dispatch the riskiest plan first (highes
 ## Subagent Task Template (Stage 1: implementer)
 
 ```
-Execute this plan. Here is the full plan content:
+Implement task <task-name> from this plan. The other tasks are context only — each gets its own dispatch. Full plan:
 
 <paste full plan XML here>
 
 [Optional — orchestrator MAY paste a `draht-tools graph-context <task files>` slice here for orientation (pkg/layer/importers/imports/sinks). Codex subagents cannot run draht-tools.]
 
-For each <task> in the plan, follow this TDD cycle:
+Follow this TDD cycle for the task:
 1. RED — Write failing tests from <test>. Run the test runner, confirm they FAIL for the right reason. Commit with: git add <test-files> && git commit -m "red: <description>"
 2. GREEN — Write minimal implementation from <action> to make tests pass. Run tests, confirm PASS. Commit with: git add <files> && git commit -m "green: <task name>"
 3. REFACTOR — Apply <refactor> improvements if any. Tests must stay green after each change. Commit with: git add <files> && git commit -m "refactor: <description>"

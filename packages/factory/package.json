@@ -1,0 +1,41 @@
+{
+	"name": "@draht/factory",
+	"version": "2026.11.23-1",
+	"private": true,
+	"description": "Self-improving software factory: scheduled build cycles from a spec, measured markers, compounding skill library, multi-channel owner reports",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"bin": {
+		"draht-factory": "./dist/cli.js"
+	},
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"clean": "node ../../scripts/package-files.mjs clean dist",
+		"build": "tsc -p tsconfig.build.json",
+		"test": "vitest --run"
+	},
+	"author": "Oskar Freye",
+	"license": "MIT",
+	"engines": {
+		"node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"croner": "^9.1.0",
+		"yaml": "^2.8.2"
+	},
+	"devDependencies": {
+		"@types/node": "^24.3.0",
+		"vitest": "^3.2.4"
+	}
+}

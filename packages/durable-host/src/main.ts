@@ -1,25 +1,29 @@
 #!/usr/bin/env node
 // `draht-durable`: runs a draht agent session kept in a SQLite file. `run` finishes whatever an earlier process left
 // unfinished there and answers one input; `stop` ends the process that holds a store. Stopping loses nothing committed.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { text as readStream } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 import type { ModelThinkingLevel } from "@draht/ai";
 import { MODEL_THINKING_LEVELS } from "@draht/ai/providers/model-schema";
 import {
 	DEFAULT_SESSION_PERMISSION_MODE,
+	getAgentDir,
 	isPermissionMode,
 	ModelRuntime,
 	type PermissionMode,
+	resolvePermissionExpiryMs,
 	SettingsManager,
 } from "@draht/coding-agent";
 import type { ModelRef } from "@draht/durable";
+import { serveAttachable } from "./attach.ts";
 import { StoreBusyError, stopStoreHolder } from "./lock.ts";
 import { type RunJsonLine, runSession, SessionInterrupted } from "./run.ts";
 
 const USAGE = `Usage: draht-durable run --store <file> [options] [input | -]
        draht-durable stop --store <file>
+       draht-durable --session-id <id> --attachable [--mode rpc] [--no-approve] [--context-root <dir>]
 
 run: answers one input in the session, after finishing what an earlier run left unfinished. Without an input it
 only finishes that work and prints the newest answer. "-" reads the input from standard input.
@@ -39,6 +43,13 @@ only finishes that work and prints the newest answer. "-" reads the input from s
 A tool call that would need approval is blocked, since nobody is asked.
 
 stop: ends the process holding the store (SIGTERM, then SIGKILL). The session's work stays in the store.
+
+--attachable: serves the session on draht's attach socket, <agent dir>/sockets/<id>.sock, the way the gateway
+spawns "draht --attachable": attached clients send input and see the transcript stream, and a tool call that
+needs approval is asked on the socket and waits there, across restarts. The session lives in
+<agent dir>/durable/<id>.sqlite (or the file --session <file> names), in the current directory. Runs until
+SIGTERM or SIGINT. --mode only takes rpc here, for the gateway's argv; the permission mode comes from
+DRAHT_PERMISSION_MODE. The project's own permissions.yml never applies.
 
 Exit codes: 0 answered or nothing left to do, 1 unanswered or failed, 2 usage, 3 the store is in use, 130 interrupted.`;
 
@@ -69,9 +80,31 @@ async function main(argv: readonly string[]): Promise<number> {
 			"context-root": { type: "string" },
 			"lock-wait-ms": { type: "string" },
 			json: { type: "boolean" },
+			"session-id": { type: "string" },
+			session: { type: "string" },
+			attachable: { type: "boolean" },
+			"no-approve": { type: "boolean" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
+	if (values.attachable && !values.help) {
+		if (positionals.length > 0 || (values["session-id"] === undefined && values.session === undefined)) {
+			console.error(USAGE);
+			return 2;
+		}
+		if (values.mode !== undefined && values.mode !== "rpc") {
+			throw new Error(
+				`--attachable takes --mode rpc or no --mode; the permission mode comes from DRAHT_PERMISSION_MODE`,
+			);
+		}
+		return serve({
+			sessionId: values["session-id"],
+			session: values.session,
+			model: values.model,
+			thinking: values.thinking,
+			contextRoot: values["context-root"],
+		});
+	}
 	const command = positionals[0];
 	if (values.help || values.store === undefined || (command !== "run" && command !== "stop")) {
 		console.error(USAGE);
@@ -149,6 +182,48 @@ async function main(argv: readonly string[]): Promise<number> {
 		process.off("SIGINT", onSignal);
 		process.off("SIGTERM", onSignal);
 	}
+}
+
+/** Serves one session on the attach socket until a signal ends the process; resolves with the exit code. */
+async function serve(options: {
+	sessionId?: string;
+	session?: string;
+	model?: string;
+	thinking?: string;
+	contextRoot?: string;
+}): Promise<number> {
+	const agentDir = getAgentDir();
+	const sessionId = options.sessionId ?? basename(options.session ?? "", ".sqlite");
+	let store: string;
+	if (options.session !== undefined) store = resolve(options.session);
+	else {
+		const dir = join(agentDir, "durable");
+		mkdirSync(dir, { recursive: true, mode: 0o700 });
+		store = join(dir, `${sessionId}.sqlite`);
+	}
+	const cwd = process.cwd();
+	const session = await serveAttachable({
+		sessionId,
+		socketDir: join(agentDir, "sockets"),
+		store,
+		cwd,
+		models: await ModelRuntime.create(),
+		model: modelRef(options.model, cwd),
+		thinkingLevel: thinkingLevel(options.thinking),
+		mode: permissionMode(process.env.DRAHT_PERMISSION_MODE),
+		askTimeoutMs: resolvePermissionExpiryMs(),
+		contextRoot: options.contextRoot === undefined ? undefined : resolve(options.contextRoot),
+		agentDir,
+		projectTrusted: false,
+		onReport: (report) => console.error(`draht-durable: ${report.kind}:`, report.error),
+	});
+	console.error(`draht-durable: serving session ${sessionId} on ${session.socketPath}`);
+	await new Promise<void>((done) => {
+		process.once("SIGINT", done);
+		process.once("SIGTERM", done);
+	});
+	await session.stop();
+	return 0;
 }
 
 /** The mode named on the command line or in the environment; the session default when neither names one. */

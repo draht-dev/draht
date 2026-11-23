@@ -2,7 +2,7 @@
 
 A draht agent on [Durable](../durable): the session lives in a store, not in a process. A process that dies in the middle of a run loses nothing that was committed; the next process to open the store continues the run.
 
-Private package. It is what the factory's durable harness runs (`executor.harness: durable` in [@draht/factory](../factory)), and the base for a gateway session host.
+Private package. It is what the factory's durable harness runs (`executor.harness: durable` in [@draht/factory](../factory)) and what the gateway spawns for the `draht-durable` harness.
 
 ## What the host sets up
 
@@ -25,6 +25,21 @@ draht-durable stop --store session.sqlite                         # end the proc
 - `--request-id <id>` names the input. A rerun with the same id continues that input or returns the answer already given; the input is never placed twice.
 - `--json` prints one line: `{"type":"result","status":"answered"|"unanswered"|"idle","text":…,"resumed":…,"usage":{…},"toolCalls":…}` or `{"type":"error","error":…}`.
 - `--lock-wait-ms <n>` waits for another process that holds the store. One process writes a store at a time; the lock is a file next to the store (`<store>.lock`) naming the holder.
+
+### On the gateway's attach socket
+
+```sh
+draht-durable --session-id <id> --attachable --mode rpc --no-approve --context-root <dir>
+```
+
+This is the argv the gateway gives a spawned `draht`, so a registry entry `draht-durable: { cmd: /abs/packages/durable-host/src/main.ts }` makes the harness spawnable from the phone (`docs/geist/spec.md` §15.3). The host takes the store lock, then claims `<agent dir>/sockets/<id>.lock` and binds `<id>.sock` with draht's own `SocketServer`, so the gateway's fleet, lock check and attach bridge treat it like a draht session.
+
+- **Input** from a read-write client is submitted as queued input: behind a running turn, never dropped.
+- **Output** is the transcript as it streams: the answer's text, a `[Tool: name]` line per call, each tool's text result. What was in the session before the host started is not replayed.
+- **Permission:** a tool call that needs approval parks and is sent as a `permission_request` (options `allow`, `deny`) to clients that declared `permission-relay`, and to each such client that attaches later. The answer resumes the call; the deadline is `DRAHT_PERMISSION_EXPIRY_MS` or draht's default. A host that stops takes its prompts down as `cancelled`, and the parked call stays in the store: the next host for the session asks again with the same request id.
+- **Store:** `<agent dir>/durable/<id>.sqlite`, or the file `--session <file>` names. Starting the host again with the same id continues the session, including work a killed host left.
+- **Permission mode** comes from `DRAHT_PERMISSION_MODE` (`--mode` only takes `rpc`, for the gateway's argv). The project's own `permissions.yml` never applies.
+- **Not wired:** resuming such a session from the phone. The gateway resumes from the draht session files it enumerates, and a Durable session has none; start a host for the same id by hand (the gateway mints a new id for every spawn).
 
 Exit codes: 0 answered or nothing left to do, 1 unanswered or failed, 2 usage, 3 the store is in use, 130 interrupted (SIGINT or SIGTERM close the session with its work kept).
 

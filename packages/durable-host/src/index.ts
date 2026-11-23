@@ -1,4 +1,12 @@
 // @draht/durable-host: a Durable Harness set up as a draht agent.
+export {
+	type AttachableSession,
+	type AttachableSessionOptions,
+	requestFrame,
+	SocketPermissionAsks,
+	serveAttachable,
+	TranscriptPrinter,
+} from "./attach.ts";
 export { type DurableHost, type DurableHostOptions, openDurableHost } from "./host.ts";
 export {
 	acquireStoreLock,

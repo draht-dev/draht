@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Export the permission gate (`PermissionGate`, `loadPermissionRules`, the permission modes) from the package entry, for hosts that run tools outside an `AgentSession`
+
 ## [2026.12.4-2] - 2026-12-04
 
 ### Added
@@ -140,7 +144,6 @@
 ### Fixed
 
 - give /grill a done condition and route test-audit in the draht router
-
 ## [2026.11.23-1] - 2026-11-23
 
 ### Changed

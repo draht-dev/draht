@@ -30,6 +30,8 @@ export {
 	InMemoryAuthStorageBackend,
 	readStoredCredential,
 } from "./core/auth-storage.ts";
+// The permission gate, for hosts that run tools outside an AgentSession (a Durable harness, a custom runner)
+export { loadPermissionRules } from "./core/builtins/subagent.ts";
 export type { CacheWarmingDecision, CacheWarmingStatus } from "./core/cache-warmer.ts";
 // Compaction
 export {
@@ -247,6 +249,19 @@ export {
 	ModelRuntime,
 	type ModelRuntimeAuthOverrides,
 } from "./core/model-runtime.ts";
+export {
+	DEFAULT_SESSION_PERMISSION_MODE,
+	type GatedTool,
+	isPermissionMode,
+	PERMISSION_MODES,
+	type PermissionAction,
+	type PermissionDecision,
+	PermissionGate,
+	type PermissionGateOptions,
+	type PermissionMode,
+	type PermissionRule,
+	stricterPermissionMode,
+} from "./core/multi-agent/permission-gate.ts";
 export type {
 	PackageInstallFailure,
 	PackageManager,

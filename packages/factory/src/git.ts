@@ -311,7 +311,11 @@ function pointsIntoAdminDir(child: string, adminDir: string): boolean {
  * A worktree that cannot be removed (for example files owned by the session user under isolation) is reported in
  * the returned list and skipped; cleanup never throws.
  */
-export async function cleanupWorktrees(repo: string, dir: string): Promise<string[]> {
+export async function cleanupWorktrees(
+	repo: string,
+	dir: string,
+	keep: ReadonlySet<string> = new Set(),
+): Promise<string[]> {
 	const errors: string[] = [];
 	const attempt = (what: string, fn: () => void) => {
 		try {
@@ -328,6 +332,7 @@ export async function cleanupWorktrees(repo: string, dir: string): Promise<strin
 			if (!line.startsWith("worktree ")) continue;
 			const wt = line.slice("worktree ".length).trim();
 			if (![...roots].some((r) => isUnder(r, wt))) continue;
+			if (keep.has(wt)) continue;
 			// Twice: a locked worktree needs --force twice.
 			await runGit(repo, ["worktree", "remove", "--force", "--force", wt]);
 			attempt(wt, () => fs.rmSync(wt, { recursive: true, force: true }));
@@ -335,6 +340,7 @@ export async function cleanupWorktrees(repo: string, dir: string): Promise<strin
 		if (fs.existsSync(dir)) {
 			for (const name of fs.readdirSync(dir)) {
 				const child = path.join(dir, name);
+				if (keep.has(child)) continue;
 				if (pointsIntoAdminDir(child, adminDir))
 					attempt(child, () => fs.rmSync(child, { recursive: true, force: true }));
 			}

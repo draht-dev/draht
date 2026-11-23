@@ -380,6 +380,14 @@ export function loadConfig(paths: FactoryPaths): FactoryConfig {
 		if (!isNonEmptyString(v)) fail(file, `executor.${k} must be a non-empty string`);
 		executor[k] = v as string;
 	}
+	if (rawExecutor.harness !== undefined) {
+		if (rawExecutor.harness !== "draht" && rawExecutor.harness !== "durable")
+			fail(file, 'executor.harness must be "draht" or "durable"');
+		executor.harness = rawExecutor.harness;
+		// draht-durable names a model as provider/id; one without the other cannot be passed on.
+		if (executor.harness === "durable" && (executor.provider === undefined) !== (executor.model === undefined))
+			fail(file, "executor.provider and executor.model must be set together for the durable harness");
+	}
 
 	const rawChannels = pick("channels");
 	if (!Array.isArray(rawChannels)) fail(file, "channels must be an array");

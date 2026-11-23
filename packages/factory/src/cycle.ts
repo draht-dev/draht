@@ -3,7 +3,13 @@ import * as path from "node:path";
 import { applyDefaults, fileDecision } from "./autonomy.ts";
 import { budgetStatus } from "./budget.ts";
 import { runCommand } from "./exec.ts";
-import { deniedEnvNames, isolationRunOptions, scrubbedEnv, sweepSessionDirs } from "./executor.ts";
+import {
+	createSessionStoreDir,
+	deniedEnvNames,
+	isolationRunOptions,
+	scrubbedEnv,
+	sweepSessionDirs,
+} from "./executor.ts";
 import {
 	addWorktree,
 	branchHead,
@@ -51,6 +57,7 @@ import {
 	untrustedGitConfig,
 } from "./state.ts";
 import type {
+	BeatResume,
 	BeatSpec,
 	BeatState,
 	BeatStatus,
@@ -63,6 +70,7 @@ import type {
 	FactoryConfig,
 	Marker,
 	OutboundMessage,
+	SessionRef,
 	Usage,
 } from "./types.ts";
 
@@ -78,6 +86,31 @@ const DEFAULT_MEASURE_TIMEOUT_MS = 120_000;
 const CHECK_TIMEOUT_MS = 300_000;
 const FAILURE_TAIL_CHARS = 3000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Where the session stores of an attempt's worktree live: next to it, so commits in the worktree never see them. */
+function sessionDirOf(worktree: string): string {
+	return `${worktree}.session`;
+}
+
+/** Removes the session store directories of worktrees that are gone; `keep` names the worktrees still in use. */
+function sweepBeatSessions(dir: string, keep: ReadonlySet<string>): void {
+	let names: string[];
+	try {
+		names = fs.readdirSync(dir);
+	} catch {
+		return;
+	}
+	for (const name of names) {
+		if (!name.endsWith(".session")) continue;
+		const child = path.join(dir, name);
+		if (keep.has(child.slice(0, -".session".length))) continue;
+		try {
+			fs.rmSync(child, { recursive: true, force: true });
+		} catch {
+			// not removable by this user; the next sweep tries again
+		}
+	}
+}
 
 export async function measureMarkers(
 	markers: Marker[],
@@ -225,9 +258,30 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 		);
 	}
 
+	// An attempt that a crash cut off under a resumable executor is picked up where it stopped: its worktree and the
+	// session stores next to it stay. Any other resume record is void.
+	const resumable = executor.resumable === true;
+	const resumeWorktrees = new Set<string>();
+	for (const s of loadBeatStates(paths).values()) {
+		if (!s.resume) continue;
+		const wt = path.resolve(String(s.resume.worktree));
+		// The path comes from a state file: only a direct child of the worktrees directory is ever kept or removed.
+		const valid =
+			path.dirname(wt) === path.resolve(paths.worktreesDir) &&
+			fs.existsSync(wt) &&
+			fs.statSync(wt).isDirectory() &&
+			(s.status === "pending" || s.status === "red" || s.status === "leased");
+		if (resumable && valid) {
+			s.resume.worktree = wt;
+			resumeWorktrees.add(wt);
+		} else delete s.resume;
+		saveBeatState(paths, s);
+	}
+
 	// A crashed cycle can leave worktrees behind; they hold branches and would block the next attempt.
 	// Never fails the cycle: leftovers owned by another user are reported, not fatal.
-	const cleanupErrors = await cleanupWorktrees(paths.repo, paths.worktreesDir);
+	const cleanupErrors = await cleanupWorktrees(paths.repo, paths.worktreesDir, resumeWorktrees);
+	sweepBeatSessions(paths.worktreesDir, resumeWorktrees);
 	if (cleanupErrors.length > 0) {
 		appendLedger(paths, {
 			type: "command",
@@ -616,7 +670,27 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 					toolCalls: exec.toolCalls,
 					durationMs: exec.durationMs,
 					libraryLoaded: ids,
+					...(exec.resumed ? { resumed: true } : {}),
 				});
+
+			/** The session of one step of an attempt, for an executor that can continue it after a crash. */
+			const sessionFor = (wt: string, phase: "red" | "green", n: number): SessionRef | undefined => {
+				if (!resumable) return undefined;
+				const dir = createSessionStoreDir(
+					paths.worktreesDir,
+					path.basename(sessionDirOf(wt)),
+					(isolation ?? []).length > 0,
+				);
+				return { store: path.join(dir, `${phase}.sqlite`), requestId: `${beat.id}:${phase}:${n}` };
+			};
+
+			/** Records how far the running attempt has come, for the cycle that finds it after a crash. */
+			const markResume = (patch: Partial<BeatResume>) => {
+				if (!state.resume) return;
+				Object.assign(state.resume, patch);
+				state.updatedAt = now();
+				saveBeatState(paths, state);
+			};
 
 			const checkRow = (
 				command: string,
@@ -707,12 +781,18 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 				return true;
 			};
 
-			const attempt = async (wt: string, n: number, headAtStart: string): Promise<AttemptOutcome> => {
+			const attempt = async (
+				wt: string,
+				n: number,
+				headAtStart: string,
+				resumed?: BeatResume,
+			): Promise<AttemptOutcome> => {
 				ctx.beat = beat.id;
 				ctx.attempt = n;
 
 				// The base moved since an earlier attempt: re-apply the red commit onto the current integration head.
-				if (state.redCommit) {
+				// A resumed worktree already holds it.
+				if (state.redCommit && !resumed) {
 					const ok = await cherryPick(wt, state.redCommit).catch(() => false);
 					if (!ok) {
 						delete state.redCommit;
@@ -722,9 +802,13 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 
 				// Red step
 				const missing = beat.checkFiles.filter((f) => !fs.existsSync(path.join(wt, f)));
-				if (missing.length > 0) {
+				// A red step that was cut off runs again even when its files are all there: they may be half written, and
+				// they are not committed yet. Its session continues, or returns the answer it already gave.
+				if (missing.length > 0 || resumed?.phase === "red") {
 					if (await checkBudget()) return "stopped";
-					const head0 = await headCommit(wt, "HEAD");
+					const head0 =
+						resumed?.phase === "red" && resumed.redBase ? resumed.redBase : await headCommit(wt, "HEAD");
+					markResume({ phase: "red", redBase: head0 });
 					ctx.phase = "red";
 					const exec = await guardedExecutor.run({
 						workdir: wt,
@@ -732,6 +816,7 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 						skills: [],
 						appendSystemPrompt: "",
 						timeoutMs,
+						session: sessionFor(wt, "red", n),
 					});
 					settle();
 					if (isPaused()) {
@@ -774,7 +859,9 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 					setStatus(state, "red", "check files written", { redCommit: commit, baseCommit: commit });
 				}
 
-				// Base check: a check that already passes proves nothing.
+				// Base check: a check that already passes proves nothing. A resumed green step is past it, and its worktree
+				// holds the step's work, on which the check may well pass.
+				if (resumed?.phase === "green") baseChecked = true;
 				if (!baseChecked) {
 					const base = await runCheck(beat.check, wt, beat.id);
 					checkRow(beat.check, base, beat.id, "base");
@@ -795,7 +882,9 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 						return "parked";
 					}
 				}
-				const baseCommit = await headCommit(wt, "HEAD");
+				// The session of a resumed green step may have committed already: its base is the recorded one.
+				const baseCommit =
+					resumed?.phase === "green" && state.baseCommit ? state.baseCommit : await headCommit(wt, "HEAD");
 				Object.assign(state, { baseCommit, updatedAt: now() });
 				saveBeatState(paths, state);
 
@@ -811,12 +900,14 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 				let task = `${beat.task}\n\nDone when \`${beat.check}\` exits 0. Do not modify: ${beat.checkFiles.join(", ")}.`;
 				if (lastFailure) task += `\n\nThe previous attempt failed:\n${lastFailure.slice(-FAILURE_TAIL_CHARS)}`;
 				ctx.phase = "green";
+				markResume({ phase: "green" });
 				const exec = await guardedExecutor.run({
 					workdir: wt,
 					task,
 					skills: selection.skills,
 					appendSystemPrompt: selection.appendText,
 					timeoutMs,
+					session: sessionFor(wt, "green", n),
 				});
 				settle();
 				if (isPaused()) {
@@ -935,14 +1026,50 @@ async function execute(opts: CycleOptions, clock: Clock, result: CycleResult): P
 				let wt: string | undefined;
 				try {
 					const head = await integrationHead();
-					wt = await addWorktree(paths.repo, paths.worktreesDir, head, branch);
-					outcome = await attempt(wt, n, head);
+					// Continue the attempt a crash cut off, when it is this attempt on this integration head.
+					let resumed: BeatResume | undefined;
+					const prior = state.resume;
+					if (prior && resumeWorktrees.delete(prior.worktree)) {
+						if (prior.attempt === n && prior.head === head) resumed = { ...prior };
+						else {
+							await removeWorktree(paths.repo, prior.worktree).catch(() => {});
+							fs.rmSync(sessionDirOf(prior.worktree), { recursive: true, force: true });
+						}
+					}
+					if (resumed) {
+						wt = resumed.worktree;
+						appendLedger(paths, {
+							type: "command",
+							at: now(),
+							origin: "cycle",
+							command: "resume-attempt",
+							reply: `beat ${beat.id}, attempt ${n}: continuing the ${resumed.phase} step a crash cut off`,
+						});
+					} else {
+						wt = await addWorktree(paths.repo, paths.worktreesDir, head, branch);
+						delete state.resume;
+						if (resumable) state.resume = { worktree: wt, head, attempt: n, phase: "red" };
+						state.updatedAt = now();
+						saveBeatState(paths, state);
+					}
+					outcome = await attempt(wt, n, head, resumed);
 				} catch (err) {
 					if (err instanceof TamperError) throw err;
 					fail(`error:${(err as Error).message.replace(/\d+/g, "N").slice(0, 100)}`, (err as Error).message);
 					outcome = "failed";
 				} finally {
-					if (wt) await removeWorktree(paths.repo, wt).catch(() => {});
+					if (wt) {
+						await removeWorktree(paths.repo, wt).catch(() => {});
+						fs.rmSync(sessionDirOf(wt), { recursive: true, force: true });
+					}
+					// The attempt ended in this process: nothing is left to resume. Read from disk, since an answered
+					// decision may have rewritten the state behind this copy.
+					delete state.resume;
+					const stored = stateOf(beat.id);
+					if (stored.resume) {
+						delete stored.resume;
+						saveBeatState(paths, stored);
+					}
 				}
 				// An attempt aborted by a pause is not a failure and does not count toward maxAttempts.
 				if (outcome !== "failed") return;

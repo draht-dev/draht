@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createChannels } from "./channels/index.ts";
 import { runCycle } from "./cycle.ts";
-import { DrahtExecutor, deniedEnvNames } from "./executor.ts";
+import { createExecutor, type DrahtExecutor, deniedEnvNames } from "./executor.ts";
 import { ChannelHub } from "./hub.ts";
 import { improveLibrary } from "./improve.ts";
 import { startMcpServer } from "./mcp.ts";
@@ -74,7 +74,7 @@ function intFlag(flags: Map<string, string>, name: string, fallback: number): nu
 }
 
 function drahtExecutor(config: FactoryConfig, paths: FactoryPaths): DrahtExecutor {
-	return new DrahtExecutor(config.executor, {
+	return createExecutor(config.executor, {
 		deniedEnv: deniedEnvNames(config),
 		home: factoryHome(paths),
 		sharedDir: paths.worktreesDir,

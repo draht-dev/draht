@@ -26,6 +26,16 @@ interface Parsed {
 	error?: string;
 	/** The stream reached agent_end after its last assistant message and nothing was dropped. */
 	complete: boolean;
+	/** The session had been started by an earlier process (durable harness only). */
+	resumed?: boolean;
+}
+
+/** Reads a session's stdout line by line and says what the session came to. */
+interface OutputReader {
+	feed(line: string): void;
+	/** Marks that a line was lost (over-long line). */
+	markDropped(): void;
+	finish(): Parsed;
 }
 
 /** Env var names a session, check or marker run must not see: every channel secret plus executor.envDeny. */
@@ -72,7 +82,7 @@ export function scrubbedEnv(denied: readonly string[]): NodeJS.ProcessEnv {
  * Incremental parser for the draht JSONL stream. It keeps only the final assistant message, summed usage of
  * completed turns and a tool count, so a long session cannot push its final events out of a buffer.
  */
-export class JsonlStreamParser {
+export class JsonlStreamParser implements OutputReader {
 	private finalText = "";
 	private terminal: Json | undefined;
 	private completed = false;
@@ -196,9 +206,9 @@ export interface DrahtExecutorOptions {
 /** Settings keys that make draht load code or content from places the factory does not control. */
 const SETTINGS_STRIP = ["packages", "extensions", "skills", "prompts"];
 
-const SESSION_DIR_PATTERN = /^(agent|prompt)-[0-9a-f]+$/;
+const SESSION_DIR_PATTERN = /^(agent|prompt|store)-[0-9a-f]+$/;
 
-/** Removes per-session agent and prompt dirs a crashed run left behind. Call under the cycle lock. */
+/** Removes per-session agent, prompt and store dirs a crashed run left behind. Call under the cycle lock. */
 export function sweepSessionDirs(dirs: string[]): void {
 	for (const dir of dirs) {
 		let names: string[];
@@ -246,13 +256,14 @@ function strippedSettings(text: string): string | null {
 /**
  * A private agent dir holding only auth, models and settings, so nothing planted in the owner's dir is loaded.
  * `shared` makes it readable by the group (0750/0640) for a session user in the same group; otherwise 0700/0600.
+ * With `name` the directory has that name and may exist already, as one a still running session reads from does.
  */
-export function createSessionAgentDir(home: string, env: NodeJS.ProcessEnv, shared = false): string {
+export function createSessionAgentDir(home: string, env: NodeJS.ProcessEnv, shared = false, name?: string): string {
 	const dirMode = shared ? 0o750 : 0o700;
 	const fileMode = shared ? 0o640 : 0o600;
-	fs.mkdirSync(home, { recursive: true, mode: 0o700 });
-	const dir = path.join(home, `agent-${crypto.randomBytes(6).toString("hex")}`);
-	fs.mkdirSync(dir, { mode: dirMode });
+	if (name === undefined) fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+	const dir = path.join(home, name ?? `agent-${crypto.randomBytes(6).toString("hex")}`);
+	fs.mkdirSync(dir, { mode: dirMode, recursive: name !== undefined });
 	fs.chmodSync(dir, dirMode);
 	const owner = ownerAgentDir(env);
 	for (const name of AGENT_DIR_FILES) {
@@ -274,6 +285,10 @@ export function createSessionAgentDir(home: string, env: NodeJS.ProcessEnv, shar
 /** Spawns draht headless: --mode json --print --no-session ... and parses the JSONL stream. */
 export class DrahtExecutor implements Executor {
 	readonly config: ExecutorConfig;
+	/** A draht session is gone with its process. */
+	readonly resumable: boolean = false;
+	/** The program's name in error messages. */
+	protected readonly program: string = "draht";
 	private readonly denied: string[];
 	private readonly home: string;
 	private readonly sharedDir: string | undefined;
@@ -284,8 +299,18 @@ export class DrahtExecutor implements Executor {
 		this.denied = [...new Set([...(config.envDeny ?? []), ...(options?.deniedEnv ?? [])])];
 	}
 
-	/** The task travels on stdin and the appended prompt in a file, so neither shows up in `ps`. */
-	buildArgv(req: ExecRequest, appendPromptFile?: string, agentDir?: string): string[] {
+	/** Whether sessions run under an isolation prefix. */
+	protected get isolated(): boolean {
+		return (this.config.isolationPrefix ?? []).length > 0;
+	}
+
+	/** Where per-session directories are created: the shared directory under isolation, else the factory home. */
+	protected get baseDir(): string | undefined {
+		return this.isolated ? this.sharedDir : this.home;
+	}
+
+	/** The isolation prefix, the environment it would drop, and the program: what every session argv starts with. */
+	protected launchArgv(agentDir?: string): string[] {
 		const c = this.config;
 		const prefix = c.isolationPrefix ?? [];
 		// A prefix such as sudo resets the environment, so what the session needs is passed explicitly after it.
@@ -298,7 +323,28 @@ export class DrahtExecutor implements Executor {
 						"DRAHT_PERMISSION_MODE=auto",
 					]
 				: [];
-		const argv = [...prefix, ...sessionEnv, ...c.command, "--mode", "json", "--print", "--no-session"];
+		return [...prefix, ...sessionEnv, ...c.command];
+	}
+
+	/** Reads the session's stdout. */
+	protected createReader(): OutputReader {
+		return new JsonlStreamParser();
+	}
+
+	/** The agent directory of one run, and whether it goes away with the run. */
+	protected agentDirFor(
+		_req: ExecRequest,
+		base: string,
+		env: NodeJS.ProcessEnv,
+		isolated: boolean,
+	): { dir: string; temporary: boolean } {
+		return { dir: createSessionAgentDir(base, env, isolated), temporary: true };
+	}
+
+	/** The task travels on stdin and the appended prompt in a file, so neither shows up in `ps`. */
+	buildArgv(req: ExecRequest, appendPromptFile?: string, agentDir?: string): string[] {
+		const c = this.config;
+		const argv = [...this.launchArgv(agentDir), "--mode", "json", "--print", "--no-session"];
 		if (c.provider) argv.push("--provider", c.provider);
 		if (c.model) argv.push("--model", c.model);
 		if (c.thinking) argv.push("--thinking", c.thinking);
@@ -309,7 +355,7 @@ export class DrahtExecutor implements Executor {
 		return argv;
 	}
 
-	private failure(error: string): ExecResult {
+	protected failure(error: string): ExecResult {
 		return {
 			exitCode: null,
 			finalText: "",
@@ -337,14 +383,15 @@ export class DrahtExecutor implements Executor {
 	}
 
 	async run(req: ExecRequest): Promise<ExecResult> {
-		const isolated = (this.config.isolationPrefix ?? []).length > 0;
-		if (isolated && !this.sharedDir) {
+		const isolated = this.isolated;
+		const base = this.baseDir;
+		if (base === undefined) {
 			return this.failure("isolation needs a shared directory for the agent dir and prompt file (sharedDir)");
 		}
-		const base = isolated ? (this.sharedDir as string) : this.home;
 		let promptDir: string | undefined;
 		let promptFile: string | undefined;
 		let agentDir: string | undefined;
+		let agentDirTemporary = true;
 		try {
 			if (req.appendSystemPrompt.trim()) {
 				fs.mkdirSync(base, { recursive: true, mode: 0o700 });
@@ -361,11 +408,13 @@ export class DrahtExecutor implements Executor {
 				}
 			}
 			const env = scrubbedEnv(this.denied);
-			agentDir = createSessionAgentDir(base, env, isolated);
+			const agent = this.agentDirFor(req, base, env, isolated);
+			agentDir = agent.dir;
+			agentDirTemporary = agent.temporary;
 			env.DRAHT_CODING_AGENT_DIR = agentDir;
 			env.DRAHT_PERMISSION_MODE = "auto";
 			env[SESSION_ENV_MARKER] = "1";
-			const parser = new JsonlStreamParser();
+			const parser = this.createReader();
 			const res = await runArgv(
 				this.buildArgv(req, promptFile, agentDir),
 				req.workdir,
@@ -385,8 +434,9 @@ export class DrahtExecutor implements Executor {
 			if (res.aborted) error = "aborted";
 			else if (res.timedOut) error = `timed out after ${req.timeoutMs}ms`;
 			else if (res.exitCode !== 0 && !error)
-				error = `draht exited with code ${res.exitCode}: ${res.stderr.trim().slice(-500)}`;
-			else if (res.exitCode === null && !error) error = `draht failed to run: ${res.stderr.trim().slice(-500)}`;
+				error = `${this.program} exited with code ${res.exitCode}: ${res.stderr.trim().slice(-500)}`;
+			else if (res.exitCode === null && !error)
+				error = `${this.program} failed to run: ${res.stderr.trim().slice(-500)}`;
 			const complete = parsed.complete && !res.timedOut && !res.aborted;
 			return {
 				exitCode: res.exitCode,
@@ -396,10 +446,153 @@ export class DrahtExecutor implements Executor {
 				error,
 				durationMs: res.durationMs,
 				complete,
+				...(parsed.resumed ? { resumed: true } : {}),
 			};
 		} finally {
 			if (promptDir) fs.rmSync(promptDir, { recursive: true, force: true });
-			if (agentDir) fs.rmSync(agentDir, { recursive: true, force: true });
+			if (agentDir && agentDirTemporary) fs.rmSync(agentDir, { recursive: true, force: true });
 		}
 	}
+}
+
+/** Reads the one JSON line `draht-durable run --json` prints at its end. */
+export class DurableResultReader implements OutputReader {
+	private last: string | undefined;
+	private dropped = false;
+
+	markDropped(): void {
+		this.dropped = true;
+	}
+
+	feed(line: string): void {
+		if (line.trim()) this.last = line;
+	}
+
+	finish(): Parsed {
+		const none = (error: string): Parsed => ({
+			finalText: "",
+			usage: { inputTokens: null, outputTokens: null, costUsd: null, complete: false },
+			toolCalls: null,
+			error,
+			complete: false,
+		});
+		if (this.dropped) return none("draht-durable output was cut off");
+		let line: unknown;
+		try {
+			line = this.last === undefined ? undefined : JSON.parse(this.last);
+		} catch {
+			line = undefined;
+		}
+		if (!isObject(line)) return none("draht-durable printed no result");
+		if (line.type === "error") return none(typeof line.error === "string" ? line.error : "draht-durable failed");
+		if (line.type !== "result") return none("draht-durable printed no result");
+		const usage = isObject(line.usage) ? line.usage : {};
+		const finalText = typeof line.text === "string" ? line.text : "";
+		let error: string | undefined;
+		if (line.status === "unanswered") {
+			error = `the session ended without an answer: ${typeof line.reason === "string" ? line.reason : "unknown reason"}`;
+		} else if (line.status !== "answered" || !finalText.trim()) {
+			error = "draht-durable output has no final assistant text";
+		}
+		return {
+			finalText,
+			usage: {
+				inputTokens: num(usage.inputTokens),
+				outputTokens: num(usage.outputTokens),
+				costUsd: num(usage.costUsd),
+				complete: true,
+			},
+			toolCalls: num(line.toolCalls),
+			error,
+			// The session ended by itself, answered or not: nothing of it is still running or unbilled.
+			complete: true,
+			resumed: line.resumed === true,
+		};
+	}
+}
+
+/**
+ * Spawns `draht-durable run`: the session lives in a store file, so one cut off by a crash of this process is
+ * continued by the next run that names the same store and request id (`ExecRequest.session`). Without a session
+ * reference the store is a throwaway.
+ */
+export class DurableExecutor extends DrahtExecutor {
+	override readonly resumable: boolean = true;
+	protected override readonly program: string = "draht-durable";
+
+	protected override createReader(): DurableResultReader {
+		return new DurableResultReader();
+	}
+
+	/**
+	 * A session that can outlive this process keeps its agent directory next to its store: a session orphaned by a
+	 * crash still reads its credentials there, so no sweep and no later run may remove it. It goes with the store.
+	 */
+	protected override agentDirFor(
+		req: ExecRequest,
+		base: string,
+		env: NodeJS.ProcessEnv,
+		isolated: boolean,
+	): { dir: string; temporary: boolean } {
+		if (!req.session) return super.agentDirFor(req, base, env, isolated);
+		return { dir: createSessionAgentDir(path.dirname(req.session.store), env, isolated, "agent"), temporary: false };
+	}
+
+	override buildArgv(req: ExecRequest, appendPromptFile?: string, agentDir?: string): string[] {
+		const c = this.config;
+		const workdir = path.resolve(req.workdir);
+		const argv = [...this.launchArgv(agentDir), "run", "--json"];
+		if (req.session) argv.push("--store", req.session.store, "--request-id", req.session.requestId);
+		// Another process still holding the store is the session itself, orphaned by a crash: wait for it.
+		argv.push("--cwd", workdir, "--context-root", workdir, "--lock-wait-ms", String(req.timeoutMs));
+		if (c.provider && c.model) argv.push("--model", `${c.provider}/${c.model}`);
+		if (c.thinking) argv.push("--thinking", c.thinking);
+		for (const skill of req.skills) argv.push("--skill", skill);
+		if (appendPromptFile) argv.push("--append-system-prompt", appendPromptFile);
+		// The task is read from stdin.
+		argv.push("-");
+		return argv;
+	}
+
+	override async run(req: ExecRequest): Promise<ExecResult> {
+		if (req.session) {
+			const result = await super.run(req);
+			// Killing this run's process does not reach a session orphaned by an earlier crash that still holds the store.
+			if (!result.complete) await this.stopHolder(req.session.store, req.workdir);
+			return result;
+		}
+		const base = this.baseDir;
+		if (base === undefined) {
+			return this.failure("isolation needs a shared directory for the session store (sharedDir)");
+		}
+		const dir = createSessionStoreDir(base, `store-${crypto.randomBytes(6).toString("hex")}`, this.isolated);
+		try {
+			return await super.run({ ...req, session: { store: path.join(dir, "session.sqlite"), requestId: "task" } });
+		} finally {
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
+	}
+
+	/** Ends whichever process holds the store; a failure to do so is not this run's failure. */
+	private async stopHolder(store: string, cwd: string): Promise<void> {
+		await runArgv([...this.launchArgv(), "stop", "--store", store], cwd, 15_000).catch(() => undefined);
+	}
+}
+
+/**
+ * A directory for session stores, which the session's user writes: group-writable under isolation (0770), where the
+ * parent's group is shared with that user, otherwise private (0700).
+ */
+export function createSessionStoreDir(parent: string, name: string, shared: boolean): string {
+	const mode = shared ? 0o770 : 0o700;
+	fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
+	const dir = path.join(parent, name);
+	fs.mkdirSync(dir, { recursive: true, mode });
+	fs.chmodSync(dir, mode);
+	return dir;
+}
+
+/** The executor the configuration asks for. */
+export function createExecutor(config: ExecutorConfig, options?: DrahtExecutorOptions): DrahtExecutor {
+	return config.harness === "durable" ? new DurableExecutor(config, options) : new DrahtExecutor(config, options);
 }

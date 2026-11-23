@@ -52,7 +52,13 @@ export interface BeatSpec {
 }
 
 export interface ExecutorConfig {
-	/** argv prefix, e.g. ["draht"] or ["node", "/abs/cli.js"]. */
+	/**
+	 * Which program `command` starts. "draht" (default): `draht --mode json`, whose session is lost when it is cut
+	 * off. "durable": `draht-durable`, whose session lives in a store, so a beat session cut off by a crash of the
+	 * factory is continued by the next cycle instead of starting over.
+	 */
+	harness?: "draht" | "durable";
+	/** argv prefix, e.g. ["draht"] or ["node", "/abs/cli.js"]; for the durable harness, e.g. ["draht-durable"]. */
 	command: string[];
 	provider?: string;
 	model?: string;
@@ -137,6 +143,8 @@ export interface BeatState {
 	redCommit?: string;
 	/** Integration head the attempt was verified against; used to detect a merge that already happened before a crash. */
 	verifiedCommit?: string;
+	/** Set while an attempt runs under a resumable executor; still there at the next cycle only after a crash. */
+	resume?: BeatResume;
 	/** Commit on the integration branch after merging the beat. */
 	mergedCommit?: string;
 	parkedBy?: string;
@@ -146,6 +154,19 @@ export interface BeatState {
 	markersAtCompletion?: Record<string, number | null>;
 	hypothesisOutcome?: "hit" | "miss" | "inconclusive" | "pending";
 	updatedAt: string;
+}
+
+/** Where a crashed attempt can be picked up: its worktree, and how far it had come. */
+export interface BeatResume {
+	/** The attempt's worktree, a direct child of the worktrees directory. Its session stores sit next to it. */
+	worktree: string;
+	/** Integration head the attempt started from; a moved head means the attempt starts over. */
+	head: string;
+	attempt: number;
+	/** The step whose session was, or was about to be, running. */
+	phase: "red" | "green";
+	/** The worktree's head before the red step, which its commit is squashed onto. */
+	redBase?: string;
 }
 
 export type AutonomyLevel = "ask" | "propose" | "act" | "silent";
@@ -244,6 +265,8 @@ export type LedgerRow =
 			toolCalls?: number | null;
 			durationMs: number;
 			libraryLoaded: string[];
+			/** The session had been started by an earlier process and was continued, or its stored answer returned. */
+			resumed?: boolean;
 	  }
 	| {
 			type: "check";
@@ -357,6 +380,18 @@ export interface ExecRequest {
 	timeoutMs: number;
 	/** Aborting kills the session's whole process group. */
 	signal?: AbortSignal;
+	/**
+	 * Names the session for an executor that can continue one: the store it lives in and the id of this task in it.
+	 * A later run with the same store and id continues the session, or returns the answer it already gave, and does
+	 * not start the task again. Executors that cannot resume ignore it.
+	 */
+	session?: SessionRef;
+}
+
+export interface SessionRef {
+	/** Absolute path of the session's store file. Its directory exists and the session's user can write to it. */
+	store: string;
+	requestId: string;
 }
 
 export interface ExecResult {
@@ -368,11 +403,15 @@ export interface ExecResult {
 	durationMs: number;
 	/** False when the stream was cut off (timeout, kill, overflow). usage.costUsd is then the cost of completed turns only, a lower bound. */
 	complete: boolean;
+	/** The session named by `ExecRequest.session` had been started by an earlier process. */
+	resumed?: boolean;
 }
 
 /** Runs one agent session. Default implementation spawns draht headless; tests inject fakes. */
 export interface Executor {
 	run(req: ExecRequest): Promise<ExecResult>;
+	/** True when a session named by `ExecRequest.session` survives the death of the process that ran it. */
+	readonly resumable?: boolean;
 }
 
 // ---------------------------------------------------------------------------

@@ -150,6 +150,27 @@ The daemon runs the library maintenance pass on `improveSchedule` (weekly by def
 
 Each decision class has a level: `ask`, `propose` (apply the factory's choice after `defaultAt` if unanswered), `act`, `silent`. A policy proposal is itself a decision, so the owner approves every promotion. These classes can never rise above `ask`: beat-approval, guard-breach, tamper, spend, merge-protected, deploy, publish, markers, checks, limits, permissions, policy, pricing, legal, outbound. The report lists decisions the factory applied under policy at a level above `silent`.
 
+## Resumable sessions
+
+By default a beat's agent session is a `draht` process, and a session cut off by a crash of the factory is lost: the next cycle removes its worktree and starts the attempt again. With the durable harness the session lives in a store file, and the next cycle continues it.
+
+```yaml
+# config.yaml
+executor:
+  harness: durable
+  command: ["draht-durable"]   # from @draht/durable-host; or ["node", "/abs/packages/durable-host/src/main.ts"]
+```
+
+- While an attempt runs, the beat's state file records its worktree, the integration head it started from, the attempt number and the step (`red` or `green`). The session stores sit next to the worktree, in `<worktree>.session/`, so no commit in the worktree sees them. The session's agent directory (the copies of `auth.json`, `models.json` and `settings.json`) is kept there too, not in a per-run directory, so a session that outlived the factory still finds its credentials.
+- After a crash, the next cycle keeps that worktree and continues the attempt at the recorded step. A cut-off red step runs again; a cut-off green step skips the red step and the base check, which were done. The session is asked for the same task under the same request id, so it continues where it stopped or returns the answer it had already given. The attempt row in the ledger carries `resumed: true`, and a `resume-attempt` row says which step was continued.
+- The attempt starts over, in a new worktree, when the integration branch moved since it began, when the attempt number differs, or when the executor is not the durable one. Work from before the crash is then discarded.
+- A resume record is used only for a worktree that is a direct child of the worktrees directory.
+- If only the factory died, the session process keeps running. The next cycle waits for it and takes its answer. On a timeout or a pause the factory runs `draht-durable stop` for the store, which ends that process too.
+- An attempt that ends while the factory is alive (success, failure, pause, spend cap) leaves nothing to resume: the worktree and its stores are removed, as before.
+- Sessions outside a beat attempt (planning, reflection, replay) use a throwaway store.
+- A shell command the session had started before a hard kill is not ended by the resume: it keeps running until it exits.
+- With `executor.isolationPrefix` the store directory is created group-writable (0770) for the session user. Like the rest of isolation, this has not been run against a real second OS user.
+
 ## Limits and safety
 
 - Merges go to the integration branch only; `protectedBranches` are never written.

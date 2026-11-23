@@ -1,0 +1,35 @@
+{
+	"name": "@draht/durable-host",
+	"version": "2026.11.23-1",
+	"private": true,
+	"description": "Hosts a Durable agent the draht way: draht's models and credentials, Durable's coding tools, the project's context files, and draht's permission gate as a tool hook",
+	"type": "module",
+	"main": "./src/index.ts",
+	"types": "./src/index.ts",
+	"bin": {
+		"draht-durable": "./src/main.ts"
+	},
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"import": "./src/index.ts"
+		}
+	},
+	"scripts": {
+		"build": "tsc --noEmit",
+		"test": "vitest --run"
+	},
+	"engines": {
+		"node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+	},
+	"dependencies": {
+		"@draht/ai": "workspace:*",
+		"@draht/chord": "workspace:*",
+		"@draht/coding-agent": "workspace:*",
+		"@draht/durable": "workspace:*",
+		"@draht/schema": "workspace:*"
+	},
+	"devDependencies": {
+		"vitest": "^3.2.4"
+	}
+}

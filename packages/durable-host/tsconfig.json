@@ -1,0 +1,4 @@
+{
+	"extends": "../../tsconfig.json",
+	"include": ["src/**/*", "test/**/*", "../coding-agent/src/utils/highlight-js.d.ts"]
+}

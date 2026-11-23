@@ -294,6 +294,23 @@
         "vitest": "4.1.12",
       },
     },
+    "packages/durable-host": {
+      "name": "@draht/durable-host",
+      "version": "2026.11.23-1",
+      "bin": {
+        "draht-durable": "./src/main.ts",
+      },
+      "dependencies": {
+        "@draht/ai": "workspace:*",
+        "@draht/chord": "workspace:*",
+        "@draht/coding-agent": "workspace:*",
+        "@draht/durable": "workspace:*",
+        "@draht/schema": "workspace:*",
+      },
+      "devDependencies": {
+        "vitest": "^3.2.4",
+      },
+    },
     "packages/factory": {
       "name": "@draht/factory",
       "version": "2026.11.23-1",
@@ -985,6 +1002,8 @@
     "@draht/draht-acp": ["@draht/draht-acp@workspace:packages/draht-acp"],
 
     "@draht/durable": ["@draht/durable@workspace:packages/durable"],
+
+    "@draht/durable-host": ["@draht/durable-host@workspace:packages/durable-host"],
 
     "@draht/factory": ["@draht/factory@workspace:packages/factory"],
 

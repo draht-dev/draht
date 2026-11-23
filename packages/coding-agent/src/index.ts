@@ -358,6 +358,22 @@ export {
 	type Skill,
 	type SkillFrontmatter,
 } from "./core/skills.ts";
+export { resolvePermissionExpiryMs } from "./core/socket-server/permission-registry.ts";
+// The attach socket, for hosts other than an AgentSession that publish a session to the gateway (a Durable host)
+export { boundedSafeText } from "./core/socket-server/safe-text.ts";
+export {
+	SocketCapReachedError,
+	SocketDirectoryUnsafeError,
+	SocketServer,
+	type SocketServerOptions,
+	SocketSessionBusyError,
+} from "./core/socket-server/socket-server.ts";
+export type {
+	PermissionOption as SocketPermissionOption,
+	PermissionRequestMessage,
+	PermissionResolvedMessage,
+	PermissionResponseMessage,
+} from "./core/socket-server/types.ts";
 export { createSyntheticSourceInfo } from "./core/source-info.ts";
 export { type EditDiffResult, generateDiffString, generateUnifiedPatch } from "./core/tools/edit-diff.ts";
 // Tools

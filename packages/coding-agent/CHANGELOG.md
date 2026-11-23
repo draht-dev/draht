@@ -5,6 +5,7 @@
 ### Added
 
 - Export the permission gate (`PermissionGate`, `loadPermissionRules`, the permission modes) from the package entry, for hosts that run tools outside an `AgentSession`
+- Export the attach socket (`SocketServer`, its wire message types, `boundedSafeText`, `resolvePermissionExpiryMs`) from the package entry, so a host other than an `AgentSession` can publish a session to the gateway on the same socket, lock and wire
 
 ## [2026.12.4-2] - 2026-12-04
 

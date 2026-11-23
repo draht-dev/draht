@@ -24,6 +24,8 @@ harness:
                      # This same map is also the ACP launch-spec table for geist-acp,
                      # which wants the shim. That conflict is unresolved.
     draht:  { cmd: /Users/you/dev/draht-mono/packages/coding-agent/dist/cli.js }
+    # draht on Durable: the session lives in a store and survives the process; same flags as draht.
+    draht-durable: { cmd: /Users/you/dev/draht-mono/packages/durable-host/src/main.ts }
                      # The three below are ACP launch specs only. They may be declared,
                      # but a spawn naming one is answered `unknown_harness`.
     claude: { cmd: /usr/local/bin/claude-agent-acp, credentialEnv: [ANTHROPIC_API_KEY] }

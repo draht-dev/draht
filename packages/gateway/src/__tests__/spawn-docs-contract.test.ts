@@ -728,11 +728,11 @@ describe("spec §15.2 states where the daemon looks for the registry, and when i
 });
 
 describe("spec §15.3 states what v1 will spawn, and what the example does and does not claim (R36-SPAWN.1, R36-SPAWN.7)", () => {
-	test("it states that only the draht harness is spawnable, and the others are declared but not offered", () => {
+	test("it states that only the draht harnesses are spawnable, and the others are declared but not offered", () => {
 		const { body } = section(spec(), "15.3");
 		const p = paragraphWith(body, /V1_SPAWNABLE_HARNESS_IDS/, "the spawnable set");
 		expect(p, "the doc no longer says which harness a spawn can start").toMatch(
-			/In v1 only the `draht` harness is spawnable \(`V1_SPAWNABLE_HARNESS_IDS`\)/,
+			/In v1 only the `draht` and `draht-durable` harnesses are spawnable \(`V1_SPAWNABLE_HARNESS_IDS`\)/,
 		);
 		expect(p, "the doc no longer says what becomes of a declared harness that is not spawnable").toMatch(
 			/The other harnesses may be declared in the registry, but they are not offered in `registry`, and a spawn naming one is answered `unknown_harness` at once/,

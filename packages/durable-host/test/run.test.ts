@@ -196,18 +196,24 @@ describe("the store lock", () => {
 	});
 
 	it("waits for a holder that releases in time", async () => {
-		const first = await acquireStoreLock(store);
-		// The same process may take its own lock again; a second process is what waits. Stand in for one.
+		// Another process holds the store for a moment.
 		const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 400)"], { stdio: "ignore" });
 		writeFileSync(storeLockPath(store), `${holder.pid}\n`);
 
 		const started = Date.now();
-		const second = await acquireStoreLock(store, { waitMs: 5000 });
+		const lock = await acquireStoreLock(store, { waitMs: 5000 });
 
 		expect(Date.now() - started).toBeGreaterThanOrEqual(200);
 		expect(storeHolder(store)).toBe(process.pid);
-		second.release();
+		lock.release();
+	});
+
+	it("refuses a second holder in the same process", async () => {
+		const first = await acquireStoreLock(store);
+
+		await expect(acquireStoreLock(store, { waitMs: 200 })).rejects.toBeInstanceOf(StoreBusyError);
 		first.release();
+		(await acquireStoreLock(store)).release();
 	});
 
 	it("stops the process that holds a store", async () => {

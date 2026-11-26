@@ -16,7 +16,7 @@ draht uses extended-key protocols so terminals can distinguish combinations such
 | An IME candidate window appears in the wrong place | [WezTerm](#wezterm) or [IntelliJ IDEA](#intellij-idea-integrated-terminal) |
 | Modified keys fail only inside tmux | [Run draht in tmux](tmux.md) |
 | `Alt+M` types `µ`, or another `Alt` shortcut types a character, on macOS | [Use Option as Alt on macOS](#use-option-as-alt-on-macos) |
-| After draht exits, moving the mouse types text such as `[<35;12;5M` into the shell prompt | [Recover the terminal after draht was killed](#recover-the-terminal-after-draht-was-killed) |
+| After draht exits, moving the mouse or typing puts text such as `[<35;12;5M` or `[;;;129:3u` into the shell prompt | [Recover the terminal after draht was killed](#recover-the-terminal-after-draht-was-killed) |
 
 Use `/hotkeys` to inspect draht's active shortcuts. See [Keybindings](keybindings.md) to change them.
 
@@ -242,15 +242,27 @@ Only force a capability supported by the complete terminal path. Unsupported esc
 
 ## Recover the terminal after draht was killed
 
-While it runs, draht switches the terminal to the alternate screen, turns on mouse and focus reporting, and enables extended-key protocols. draht turns them off when it exits, but it cannot do so when it is killed, for example with `kill -9`, from Task Manager, or when it runs out of memory. The terminal then keeps sending mouse reports and the shell types them into the prompt.
+draht turns on key, mouse, and paste reporting while it runs, and the alternate screen in fullscreen mode. It turns them off when it exits. If draht is killed (`kill -9`, Task Manager, out of memory), they stay on and the shell types the reports into the prompt.
 
-To recover, run `draht` again and quit it with `Ctrl+D` or `/quit`. A clean exit turns all of these modes off and leaves the alternate screen.
+The real fix is to find what kills draht and stop it. Look for `JavaScript heap out of memory` in the terminal, or a script or IDE that ends the process, and [open an issue](https://github.com/draht-dev/draht/issues) with what you find.
 
-Keyboard input still reaches the shell, even if you cannot see what you type:
+To reset the terminal, run this in the affected pane. Starting and quitting draht again is not enough.
 
-1. Keep the mouse pointer off the terminal pane.
-2. Press `Ctrl+C` to clear the current line.
-3. Type `draht`, press `Enter`, then quit draht.
+bash or zsh:
+
+```bash
+printf '\e[<16u\e[=0;1u\e[>4;0m\e[?2004;1000;1002;1003;1004;1006l\e[?7;25h'
+```
+
+PowerShell:
+
+```powershell
+$e = [char]27; [Console]::Write("$e[<16u$e[=0;1u$e[>4;0m$e[?2004;1000;1002;1003;1004;1006l$e[?7;25h")
+```
+
+If the prompt still shows draht's last screen, also run `printf '\e[?1049l'` or `[Console]::Write("$([char]27)[?1049l")`. Only in that case: otherwise it confuses the shell's line editor.
+
+If you cannot type in the pane, start draht in another tab and ask it: "Reset my other terminal tab with the reset sequence from draht's terminal-setup docs." Then press `Ctrl+C` in the fixed tab to clear the line.
 
 ## Program status
 

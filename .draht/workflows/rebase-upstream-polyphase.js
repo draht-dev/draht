@@ -430,7 +430,7 @@ function brandingTask(kind) {
     "TASK (branding-guard): " + scope,
     "Branch `" + BRANCH + "` must be checked out (`git branch --show-current`). Never touch README.md files; a README hit means revert that README to main (`git checkout main -- <readme>`) and re-check, never an edit. Do not rename the `pi` git remote, `pi-test.sh`, `Math.PI`, upstream GitHub URLs used as remote refs, or references inside " + POLICY + " and .draht/agents/branding-guard.md.",
     "After fixing, run `" + GUARD + "`, then commit your fixes on `" + BRANCH + "` with explicit paths and subject `fix(branding): remove pi references leaked by upstream sync`. If nothing needed fixing, commit nothing.",
-    "Report files_changed (empty when clean), committed, zero_hits (true when every hit left in the final re-scan also exists on main with the same patterns and exclusions, ignoring line numbers; hits already on main are out of scope and must not fail this gate), notes with the final scan output summary. End with `STATUS: OK` or `STATUS: FAIL <reason>`.",
+    "Report files_changed (empty when clean), committed, zero_hits (true when every hit left in the final re-scan also exists on main with the same patterns and exclusions, ignoring line numbers; hits already on main are out of scope and must not fail this gate. New hits in the categories this task says not to rename (upstream GitHub issue/PR URLs used as references, the `pi` remote, `pi-test.sh`, `Math.PI`) or that main already uses pervasively (the extension API handle `pi`, `pi-` tmpdir prefixes in tests) are not leaks either; list them in notes and keep zero_hits true), notes with the final scan output summary. End with `STATUS: OK` or `STATUS: FAIL <reason>`.",
   ].join("\n");
 }
 

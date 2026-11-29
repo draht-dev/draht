@@ -29,7 +29,7 @@ npm install -g @draht/coding-agent
 draht
 ```
 
-In the session, run `/login` to use an existing subscription (Claude Pro/Max, ChatGPT Plus/Pro (Codex), GitHub Copilot, Google Gemini CLI, or Google Antigravity).
+In the session, run `/login` to use an existing subscription (Claude Pro/Max, ChatGPT Plus/Pro (Codex), or GitHub Copilot).
 
 Or set an API key before starting draht:
 
@@ -50,7 +50,7 @@ The supported Draht product is a local agent stack for building and running AI a
 
 ## Features
 
-- **Many providers and models:** log in with subscriptions (Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex), GitHub Copilot, Google Gemini CLI, Google Antigravity) or use API keys for Anthropic, OpenAI, Azure OpenAI, Google Gemini, Google Vertex, Amazon Bedrock, Mistral, Groq, Cerebras, xAI, OpenRouter, Vercel AI Gateway, ZAI, OpenCode Zen, OpenCode Go, Hugging Face, Kimi For Coding and MiniMax. See [providers](packages/coding-agent/docs/providers.md).
+- **Many providers and models:** log in with subscriptions (Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex), GitHub Copilot) or use API keys for Anthropic, OpenAI, Azure OpenAI, Google Gemini, Google Vertex, Amazon Bedrock, Mistral, Groq, Cerebras, xAI, OpenRouter, Vercel AI Gateway, ZAI, OpenCode Zen, OpenCode Go, Hugging Face, Kimi For Coding and MiniMax. See [providers](packages/coding-agent/docs/providers.md).
 - **Duet mode:** use two or more models in one session, either alternating turns or with a lead model that delegates read-only investigations. See [duet mode](packages/coding-agent/docs/duet.md).
 - **Polyphase:** live oversight of subagents and model-written multi-phase `workflow` scripts. See [Polyphase](packages/coding-agent/docs/polyphase.md).
 - **Session tree:** sessions are stored as trees, so you can branch and continue from any earlier point. See [sessions](packages/coding-agent/docs/sessions.md).
@@ -170,7 +170,7 @@ Run `npx @draht/coding-agent`, or `npm install -g @draht/coding-agent` and then 
 Models from the built-in providers listed under [Features](#features), plus custom providers through `~/.draht/agent/models.json`.
 
 ### Can I use my Claude or ChatGPT subscription instead of an API key?
-Yes. Run `/login` and choose Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex), GitHub Copilot, Google Gemini CLI or Google Antigravity.
+Yes. Run `/login` and choose Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex) or GitHub Copilot.
 
 ### Is draht a fork of pi?
 Yes. draht, including `@draht/router` and `@draht/chord`, is based on pi by Mario Zechner and keeps its MIT copyright notice.

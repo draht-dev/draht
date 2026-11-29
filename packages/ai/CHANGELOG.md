@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Removed the unused Google Gemini CLI and Google Antigravity OAuth flows (`loadGoogleGeminiCliOAuth`, `loadGoogleAntigravityOAuth`). No provider has used them since the Cloud Code Assist provider was removed.
+
 ## [2026.11.27-1] - 2026-11-27
 
 ### Changed

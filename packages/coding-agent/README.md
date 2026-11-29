@@ -81,8 +81,6 @@ For each built-in provider, draht maintains a list of tool-capable models, updat
 - Anthropic Claude Pro/Max
 - OpenAI ChatGPT Plus/Pro (Codex)
 - GitHub Copilot
-- Google Gemini CLI
-- Google Antigravity
 
 **API keys:**
 - Anthropic

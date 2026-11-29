@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Removed the `antigravity-image-gen.ts` example extension, which depended on the removed Google Antigravity login.
+- Removed Google Gemini CLI and Google Antigravity from the documented subscription logins.
+
 ## [2026.11.27-1] - 2026-11-27
 
 ### Changed

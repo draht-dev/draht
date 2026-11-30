@@ -28,7 +28,7 @@ describe("formatProgramResume", () => {
 	});
 
 	it("keeps empty arguments after the program", () => {
-		assert.match(formatProgramResume({ argv: ["pi", ""] }, sender) ?? "", /:argv=cGk=,:mac=/);
+		assert.match(formatProgramResume({ argv: ["draht", ""] }, sender) ?? "", /:argv=ZHJhaHQ=,:mac=/);
 	});
 
 	it("returns undefined for commands the protocol cannot carry", () => {
@@ -36,20 +36,20 @@ describe("formatProgramResume", () => {
 			{ argv: [] },
 			{ argv: [""] },
 			{ argv: ["./run.sh"] },
-			{ argv: ["bin/pi"] },
-			{ argv: ["-pi"] },
-			{ argv: ["pi", "line\nbreak"] },
-			{ argv: ["pi", "c1\u009bcontrol"] },
-			{ argv: ["pi", "lone \ud800 surrogate"] },
-			{ argv: ["pi"], cwd: "project" },
-			{ argv: ["pi"], cwd: "/tmp/\x1b" },
-			{ argv: ["pi", ...Array.from({ length: 64 }, () => "x")] },
-			{ argv: ["pi", "x".repeat(2048)] },
+			{ argv: ["bin/draht"] },
+			{ argv: ["-draht"] },
+			{ argv: ["draht", "line\nbreak"] },
+			{ argv: ["draht", "c1\u009bcontrol"] },
+			{ argv: ["draht", "lone \ud800 surrogate"] },
+			{ argv: ["draht"], cwd: "project" },
+			{ argv: ["draht"], cwd: "/tmp/\x1b" },
+			{ argv: ["draht", ...Array.from({ length: 64 }, () => "x")] },
+			{ argv: ["draht", "x".repeat(2048)] },
 		];
 		for (const command of unreportable) {
 			assert.equal(formatProgramResume(command, sender), undefined, JSON.stringify(command));
 		}
-		assert.notEqual(formatProgramResume({ argv: ["/usr/local/bin/pi"], cwd: "/" }, sender), undefined);
+		assert.notEqual(formatProgramResume({ argv: ["/usr/local/bin/draht"], cwd: "/" }, sender), undefined);
 	});
 });
 

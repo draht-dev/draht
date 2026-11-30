@@ -119,7 +119,7 @@ function queryStartupTerminalColors(ui: TUI, onColors: () => void): void {
 }
 
 /**
- * Show a startup dialog and report pi as blocked on it (OSC 7501). Interactive mode is not running yet, so its
+ * Show a startup dialog and report draht as blocked on it (OSC 7501). Interactive mode is not running yet, so its
  * status reporter cannot do this; stopping the startup TUI clears the report.
  */
 function showStartupDialog(

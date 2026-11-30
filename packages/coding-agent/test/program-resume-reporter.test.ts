@@ -42,7 +42,7 @@ function setup(initial?: ProgramResumeCommand) {
 	return { reporter, state, reports };
 }
 
-const session = (id: string): ProgramResumeCommand => ({ argv: ["pi", "--session", id], cwd: "/home/user/project" });
+const session = (id: string): ProgramResumeCommand => ({ argv: ["draht", "--session", id], cwd: "/home/user/project" });
 
 describe("ProgramResumeReporter", () => {
 	beforeEach(() => {
@@ -135,7 +135,7 @@ describe("ProgramResumeReporter", () => {
 	it("clears instead of reporting a command the protocol cannot carry", () => {
 		const { reporter, state, reports } = setup(session("a"));
 		reporter.report();
-		state.command = { argv: ["pi", "--session", "a"], cwd: "/home/user/line\nbreak" };
+		state.command = { argv: ["draht", "--session", "a"], cwd: "/home/user/line\nbreak" };
 		reporter.report();
 		expect(reports()).toEqual([{ kind: "resume", ...session("a") }, { kind: "clear" }]);
 	});

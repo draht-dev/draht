@@ -76,7 +76,7 @@ describe("startup dialog program status", () => {
 	const previousAgentDir = process.env[ENV_AGENT_DIR];
 
 	beforeEach(() => {
-		agentDir = mkdtempSync(join(tmpdir(), "pi-startup-status-"));
+		agentDir = mkdtempSync(join(tmpdir(), "draht-startup-status-"));
 		process.env[ENV_AGENT_DIR] = agentDir;
 		FakeTerminal.last = undefined;
 	});

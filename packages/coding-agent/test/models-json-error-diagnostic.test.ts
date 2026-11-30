@@ -20,7 +20,7 @@ afterEach(() => {
 
 /** Creates an agent dir whose models.json has a string contextWindow, and an empty project dir. */
 function createDirsWithInvalidModelsJson(): { agentDir: string; projectDir: string } {
-	const tempRoot = mkdtempSync(join(tmpdir(), "pi-models-json-error-"));
+	const tempRoot = mkdtempSync(join(tmpdir(), "draht-models-json-error-"));
 	tempDirs.push(tempRoot);
 	const agentDir = join(tempRoot, "agent");
 	const projectDir = join(tempRoot, "project");

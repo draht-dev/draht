@@ -5,7 +5,7 @@ import { InteractiveMode } from "../../../src/modes/interactive/interactive-mode
 //
 // On Windows, a console Ctrl+Break (the user's key, or a child process in the
 // same console calling GenerateConsoleCtrlEvent) ends a process that has no
-// SIGBREAK listener without running any JavaScript. pi then left the alternate
+// SIGBREAK listener without running any JavaScript. draht then left the alternate
 // screen, mouse reporting and keyboard modes on. InteractiveMode must handle
 // SIGBREAK like SIGTERM: a graceful shutdown that restores the terminal.
 

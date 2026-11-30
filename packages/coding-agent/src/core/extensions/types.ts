@@ -235,6 +235,11 @@ export interface ExtensionUIDialogOptions {
 	 * down cannot overwrite the answer that already won.
 	 */
 	reportOutcome?: (outcome: RelayOutcome) => void;
+	/**
+	 * What the dialog waits for, reported as blocked program status (OSC 7501) with the first line of the title.
+	 * Defaults to `"permission"` for `confirm()` and `"question"` for `select()` and `input()`.
+	 */
+	blockedKind?: NonNullable<ProgramStatus["kind"]>;
 }
 
 /** Placement for extension widgets. */

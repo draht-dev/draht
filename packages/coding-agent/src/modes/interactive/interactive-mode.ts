@@ -2954,7 +2954,6 @@ export class InteractiveMode {
 		options: string[],
 		opts?: ExtensionUIDialogOptions,
 		detailRows?: readonly string[],
-		blocked: BlockedStatus = dialogBlockedStatus("question", title),
 	): Promise<string | undefined> {
 		return new Promise((resolve) => {
 			if (opts?.signal?.aborted) {
@@ -3000,7 +2999,7 @@ export class InteractiveMode {
 			this.pushExtensionDialog({
 				component: selector,
 				kind: "selector",
-				blocked,
+				blocked: dialogBlockedStatus(opts?.blockedKind ?? "question", title),
 				failClosed: () => finish(undefined),
 			});
 		});
@@ -3069,9 +3068,8 @@ export class InteractiveMode {
 			const result = await this.showExtensionSelector(
 				safeTitle,
 				["Yes", "No"],
-				opts,
+				{ ...opts, blockedKind: opts?.blockedKind ?? "permission" },
 				rows,
-				dialogBlockedStatus("permission", safeTitle),
 			);
 			return result === "Yes";
 		}
@@ -3079,13 +3077,10 @@ export class InteractiveMode {
 		// spacer `ExtensionSelectorComponent` draws between the header and the option list when there
 		// are no detail rows. Both sit above `Yes`, so both have to come out of the same budget.
 		const safeMessage = boundDialogText(message, columns, MAX_DETAIL_ROWS - 2);
-		const result = await this.showExtensionSelector(
-			`${safeTitle}\n${safeMessage}`,
-			["Yes", "No"],
-			opts,
-			undefined,
-			dialogBlockedStatus("permission", safeTitle),
-		);
+		const result = await this.showExtensionSelector(`${safeTitle}\n${safeMessage}`, ["Yes", "No"], {
+			...opts,
+			blockedKind: opts?.blockedKind ?? "permission",
+		});
 		return result === "Yes";
 	}
 
@@ -3175,7 +3170,7 @@ export class InteractiveMode {
 			this.pushExtensionDialog({
 				component: input,
 				kind: "input",
-				blocked: dialogBlockedStatus("question", title),
+				blocked: dialogBlockedStatus(opts?.blockedKind ?? "question", title),
 				failClosed: () => finish(undefined),
 			});
 		});

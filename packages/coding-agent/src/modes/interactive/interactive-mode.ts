@@ -206,7 +206,7 @@ import { UserMessageSelectorComponent } from "./components/user-message-selector
 import { editInExternalEditor } from "./external-editor.ts";
 import { refreshModelCatalogs } from "./model-catalog-refresh.ts";
 import { getModelSearchText } from "./model-search.ts";
-import { type BlockedStatus, ProgramStatusReporter } from "./program-status-reporter.ts";
+import { type BlockedStatus, dialogBlockedStatus, ProgramStatusReporter } from "./program-status-reporter.ts";
 import { shareSession } from "./session-share.ts";
 import {
 	getAvailableThemes,
@@ -2954,7 +2954,7 @@ export class InteractiveMode {
 		options: string[],
 		opts?: ExtensionUIDialogOptions,
 		detailRows?: readonly string[],
-		blocked: BlockedStatus = { kind: "question", message: title },
+		blocked: BlockedStatus = dialogBlockedStatus("question", title),
 	): Promise<string | undefined> {
 		return new Promise((resolve) => {
 			if (opts?.signal?.aborted) {
@@ -3066,20 +3066,26 @@ export class InteractiveMode {
 			// it back into `${title}\n${message}` would hand the attacker-influenced command a way to
 			// forge rows, and the human would be deciding about a string rather than about a call.
 			const rows = this.buildPermissionDetailRows(detail);
-			const result = await this.showExtensionSelector(safeTitle, ["Yes", "No"], opts, rows, {
-				kind: "permission",
-				message: safeTitle,
-			});
+			const result = await this.showExtensionSelector(
+				safeTitle,
+				["Yes", "No"],
+				opts,
+				rows,
+				dialogBlockedStatus("permission", safeTitle),
+			);
 			return result === "Yes";
 		}
 		// Two rows of the header budget are already spoken for: the single-row title above, and the
 		// spacer `ExtensionSelectorComponent` draws between the header and the option list when there
 		// are no detail rows. Both sit above `Yes`, so both have to come out of the same budget.
 		const safeMessage = boundDialogText(message, columns, MAX_DETAIL_ROWS - 2);
-		const result = await this.showExtensionSelector(`${safeTitle}\n${safeMessage}`, ["Yes", "No"], opts, undefined, {
-			kind: "permission",
-			message: safeTitle,
-		});
+		const result = await this.showExtensionSelector(
+			`${safeTitle}\n${safeMessage}`,
+			["Yes", "No"],
+			opts,
+			undefined,
+			dialogBlockedStatus("permission", safeTitle),
+		);
 		return result === "Yes";
 	}
 
@@ -3169,7 +3175,7 @@ export class InteractiveMode {
 			this.pushExtensionDialog({
 				component: input,
 				kind: "input",
-				blocked: { kind: "question", message: title },
+				blocked: dialogBlockedStatus("question", title),
 				failClosed: () => finish(undefined),
 			});
 		});
@@ -3201,7 +3207,7 @@ export class InteractiveMode {
 			this.pushExtensionDialog({
 				component: editor,
 				kind: "editor",
-				blocked: { kind: "question", message: title },
+				blocked: dialogBlockedStatus("question", title),
 				failClosed: () => finish(undefined),
 			});
 		});

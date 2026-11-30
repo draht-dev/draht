@@ -1,5 +1,6 @@
 ---
 import AtelierPage from "./AtelierPage.astro";
+import { blogPostingSchema, breadcrumbSchema } from "../lib/seo";
 
 interface Props {
 	title: string;
@@ -11,14 +12,23 @@ interface Props {
 
 const { title, description, date, author, tags } = Astro.props;
 const pageTitle = `${title} — Draht Blog`;
+const path = Astro.url.pathname.endsWith("/") ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const schema = [
+	blogPostingSchema({ title, description, path, date, tags, image: "/og.png" }),
+	breadcrumbSchema([
+		{ name: "Draht", path: "/" },
+		{ name: "Blog", path: "/blog/" },
+		{ name: title, path },
+	]),
+];
 ---
 
-<AtelierPage title={pageTitle} description={description}>
+<AtelierPage title={pageTitle} description={description} article={{ publishedTime: date, author, tags }} schema={schema}>
 	<article class="post">
 		<header class="post-header">
 			<a href="/blog" class="back-link">← Back to journal</a>
 			<div class="post-meta-row">
-				<time class="post-date">{date}</time>
+				<time class="post-date" datetime={date}>{date}</time>
 				{author && <span class="post-author">· {author}</span>}
 			</div>
 			<h1 class="post-title">{title}</h1>

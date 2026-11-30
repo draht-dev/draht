@@ -1,0 +1,58 @@
+---
+// Search, social and answer-engine metadata shared by every layout.
+import OgVideo from "./OgVideo.astro";
+import { absoluteUrl, jsonLd, SITE_NAME, SITE_URL, siteGraph } from "../lib/seo";
+
+export interface ArticleHead {
+	/** ISO date, e.g. 2026-10-12. */
+	publishedTime: string;
+	author?: string;
+	tags?: readonly string[];
+}
+
+interface Props {
+	title: string;
+	description: string;
+	ogImage?: string;
+	/** Keep the page out of search results (404). Links are still followed. */
+	noindex?: boolean;
+	/** Set on blog posts: switches og:type to article and adds article:* tags. */
+	article?: ArticleHead;
+	/** Page-specific schema.org nodes, added to the site graph. */
+	schema?: readonly object[];
+}
+
+const { title, description, ogImage = "/og.png", noindex = false, article, schema = [] } = Astro.props;
+const canonicalUrl = absoluteUrl(Astro.url.pathname);
+const imageUrl = absoluteUrl(ogImage);
+---
+
+<meta name="description" content={description} />
+
+<title>{title}</title>
+<link rel="canonical" href={canonicalUrl} />
+<meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1"} />
+
+<meta property="og:type" content={article ? "article" : "website"} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:locale" content="en_US" />
+{article && <meta property="article:published_time" content={article.publishedTime} />}
+{article?.author && <meta property="article:author" content={article.author} />}
+{article?.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
+<OgVideo origin={SITE_URL} />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+
+<link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="alternate" type="application/rss+xml" title="Draht Blog" href="/rss.xml" />
+
+{!noindex && <script type="application/ld+json" is:inline set:html={jsonLd([...siteGraph(), ...schema])} />}

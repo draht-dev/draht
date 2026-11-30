@@ -26,6 +26,11 @@ const GUARD = "node scripts/check-draht-customizations.mjs";
 const CLASSIFY_CHUNK = 40;
 const PICK_BATCH = 10;
 const MAX_GATE_ROUNDS = 5;
+// One run cherry-picks at most this many commits; newer ones wait for the next run (reported as DEFERRED).
+const MAX_OPEN_PER_RUN = 80;
+// agent() rejects prompts over 200000 characters; the reconcile draft stays well below that.
+const RECONCILE_DRAFT_BUDGET = 120000;
+const REASON_MAX = 240;
 
 const PRE = [
   "CONTEXT (you have no other context; read it carefully)",
@@ -201,6 +206,23 @@ function fmtPick(c) {
   return c.hash + " " + c.subject + " — " + c.classification;
 }
 
+function clip(text, max) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max - 3) + "..." : t;
+}
+
+function countByDirs(list) {
+  const counts = new Map();
+  for (const e of list) {
+    const key = clip(e.dirs || "(unknown)", 80);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const shown = sorted.slice(0, 25).map((pair) => pair[0] + ": " + pair[1]);
+  if (sorted.length > 25) shown.push("other: " + sorted.slice(25).reduce((sum, pair) => sum + pair[1], 0));
+  return shown.join("; ");
+}
+
 function stopped(reason, extra) {
   return "STOPPED: " + reason + (extra ? "\n" + extra : "");
 }
@@ -236,8 +258,23 @@ if (candidates.length === 0) return "Already up to date with pi/main (sync point
 
 // ----------------------------------------------------------------- classify
 phase("Classify");
-const chunks = chunk(candidates, CLASSIFY_CHUNK);
-log("classifying " + candidates.length + " candidates in " + chunks.length + " parallel chunk(s)");
+// A commit confined to upstream's own apps (apps/* dirs that draht main does not have) is a skip by policy.
+// Settle those here: no agent needs to read them, and on a large backlog they are most of the list.
+const upstreamOnlyApps = new Set(
+  (recon.upstream_only_paths || []).map((p) => String(p).trim().replace(/\/+$/, "")).filter((p) => p.startsWith("apps/")),
+);
+function appOnlyDirs(c) {
+  const dirs = String(c.dirs || "").split(",").map((d) => d.trim().replace(/\/+$/, "")).filter(Boolean);
+  return dirs.length > 0 && dirs.every((d) => upstreamOnlyApps.has(d)) ? dirs.join(", ") : "";
+}
+const byHash = new Map();
+for (const c of candidates) {
+  const apps = appOnlyDirs(c);
+  byHash.set(c.hash, { ...c, classification: apps ? "skip" : "", reason: apps ? "upstream-only path: " + apps : "", provides: "", depends_on_new: "" });
+}
+const toClassify = candidates.filter((c) => byHash.get(c.hash).classification === "");
+const chunks = chunk(toClassify, CLASSIFY_CHUNK);
+log((candidates.length - toClassify.length) + " candidates settled as upstream-only app commits; classifying " + toClassify.length + " in " + chunks.length + " parallel chunk(s)");
 const classified = await parallel(
   chunks.map((part, i) => () =>
     agent(
@@ -266,8 +303,6 @@ const classified = await parallel(
   ),
 );
 
-const byHash = new Map();
-for (const c of candidates) byHash.set(c.hash, { ...c, classification: "", reason: "", provides: "", depends_on_new: "" });
 let classifiedCount = 0;
 classified.forEach((res, i) => {
   if (!res) {
@@ -284,45 +319,92 @@ classified.forEach((res, i) => {
     classifiedCount++;
   }
 });
-log(classifiedCount + "/" + candidates.length + " candidates classified");
+log(classifiedCount + "/" + toClassify.length + " candidates classified");
 
 // ---------------------------------------------------------------- reconcile
 phase("Reconcile");
-const draft = candidates.map((c) => {
-  const e = byHash.get(c.hash);
+// Only open entries go to the agent. A skip that provides nothing is final as classified, and listing hundreds
+// of them is what pushed this prompt past the agent() limit.
+const entries = candidates.map((c) => byHash.get(c.hash));
+const isSettled = (e) => e.classification === "skip" && !e.provides;
+function draftLine(e) {
   return (
-    e.hash + " | " + e.subject + " | " + e.dirs + " | " + (e.classification || "UNCLASSIFIED") + " | " + e.reason +
-    (e.provides ? " | provides: " + e.provides : "") +
-    (e.depends_on_new ? " | depends_on_new: " + e.depends_on_new : "")
+    e.hash + " | " + clip(e.subject, 160) + " | " + clip(e.dirs, 120) + " | " + (e.classification || "UNCLASSIFIED") + " | " + clip(e.reason, REASON_MAX) +
+    (e.provides ? " | provides: " + clip(e.provides, 160) : "") +
+    (e.depends_on_new ? " | depends_on_new: " + clip(e.depends_on_new, 160) : "")
   );
-});
-const reconcile = await agent(
-  [
-    PRE,
-    "",
-    "TASK: Reconcile the draft classification into the final cherry-pick list, then create the work branch.",
-    "",
-    "Draft (oldest first; columns: sha | subject | dirs | classification | reason | provides | depends_on_new):",
-    draft.join("\n"),
-    "",
-    "Do:",
-    "1. Classify any UNCLASSIFIED entry yourself using the rules in " + POLICY + " and the same upstream-only-path rule the classifiers used (upstream-only paths: " + (recon.upstream_only_paths || []).join(", ") + ").",
-    "2. Dependency consistency: a `skip` that `provides` something a later `take`/`adapt` `depends_on_new` is a contradiction. Resolve it deliberately: either take the provider (and every later commit to that provider that the dependents need) or downgrade the dependents to `skip`/`adapt` with a reason. Verify with `git show --stat`/`git show <sha> -- '**/package.json'` where the draft is vague. Upstream-only subsystems must be all-in or all-out per subsystem, and say which in skipped_groups.",
-    "3. Sanity: every draft sha appears exactly once in `final`, order unchanged, classification in {take, skip, adapt}.",
-    "4. If at least one commit is take/adapt: ensure `git status --porcelain` shows no staged or modified tracked files that would block a checkout, then create the work branch from main. Preferred name `upstream-sync`; if `git branch --list upstream-sync` or `git worktree list` shows it already exists (it is checked out in another worktree), use `upstream-sync-$(date +%Y%m%d)`, adding `-2`, `-3` ... until free. `git checkout -b <name> main`. Report the name in `branch`. If nothing is picked, create no branch and leave `branch` empty.",
-    "",
-    "End with `STATUS: OK` or `STATUS: FAIL <reason>`.",
-  ].join("\n"),
-  { label: "reconcile", phase: "Reconcile", model: FABLE, schema: RECONCILE_SCHEMA },
-);
+}
+const settled = entries.filter(isSettled);
+const openAll = entries.filter((e) => !isSettled(e));
+const open = [];
+const draft = [];
+let draftChars = 0;
+let openPicks = 0;
+for (const e of openAll) {
+  const line = draftLine(e);
+  const isPick = e.classification !== "skip";
+  if ((isPick && openPicks >= MAX_OPEN_PER_RUN) || draftChars + line.length + 1 > RECONCILE_DRAFT_BUDGET) break;
+  open.push(e);
+  draft.push(line);
+  draftChars += line.length + 1;
+  if (isPick) openPicks++;
+}
+const deferred = openAll.slice(open.length);
+const settledSummary = settled.length ? countByDirs(settled) : "";
+log("reconcile: " + open.length + " open, " + settled.length + " settled skips, " + deferred.length + " deferred to the next run");
+
+const reconcile =
+  open.length === 0
+    ? { final: [], branch: "", branch_created: false, skipped_groups: "", notes: "No open commits: every candidate is a settled skip." }
+    : await agent(
+        [
+          PRE,
+          "",
+          "TASK: Reconcile the draft classification into the final cherry-pick list, then create the work branch.",
+          "",
+          "Draft (" + open.length + " open commits, oldest first; columns: sha | subject | dirs | classification | reason | provides | depends_on_new):",
+          draft.join("\n"),
+          "",
+          "Not in the draft: " + settled.length + " commits already settled as `skip` because they provide nothing draht carries" + (settledSummary ? " (count by dirs: " + settledSummary + ")" : "") + "." + (deferred.length ? " " + deferred.length + " newer open commits wait for the next run." : "") + " Leave both groups out of `final`.",
+          "",
+          "Do:",
+          "1. Classify any UNCLASSIFIED entry yourself using the rules in " + POLICY + " and the same upstream-only-path rule the classifiers used (upstream-only paths: " + (recon.upstream_only_paths || []).join(", ") + ").",
+          "2. Dependency consistency: a `skip` that `provides` something a later `take`/`adapt` `depends_on_new` is a contradiction. Resolve it deliberately: either take the provider (and every later commit to that provider that the dependents need) or downgrade the dependents to `skip`/`adapt` with a reason. Verify with `git show --stat`/`git show <sha> -- '**/package.json'` where the draft is vague. A dependency that no draft entry provides may come from a settled skip: check with `git log --oneline " + recon.sync_point + "..pi/main -- <path>`, downgrade the dependent with a reason, and say so in notes. Upstream-only subsystems must be all-in or all-out per subsystem, and say which in skipped_groups.",
+          "3. Sanity: every draft sha appears exactly once in `final`, order unchanged, classification in {take, skip, adapt}.",
+          "4. If at least one commit is take/adapt: ensure `git status --porcelain` shows no staged or modified tracked files that would block a checkout, then create the work branch from main. Preferred name `upstream-sync`; if `git branch --list upstream-sync` or `git worktree list` shows it already exists (it is checked out in another worktree), use `upstream-sync-$(date +%Y%m%d)`, adding `-2`, `-3` ... until free. `git checkout -b <name> main`. Report the name in `branch`. If nothing is picked, create no branch and leave `branch` empty.",
+          "",
+          "End with `STATUS: OK` or `STATUS: FAIL <reason>`.",
+        ].join("\n"),
+        { label: "reconcile", phase: "Reconcile", model: FABLE, schema: RECONCILE_SCHEMA },
+      );
 
 if (!reconcile) return stopped("reconcile agent failed; no branch was created, nothing to clean up");
-const finalList = (reconcile.final || []).map((e) => ({ ...e, classification: normalizeClass(e.classification) }));
-const picks = finalList.filter((e) => e.classification !== "skip");
-const skips = finalList.filter((e) => e.classification === "skip");
-log("final: " + picks.length + " to cherry-pick (" + picks.filter((e) => e.classification === "adapt").length + " adapt), " + skips.length + " skipped");
+const reconciled = new Map();
+for (const r of reconcile.final || []) if (r && r.hash) reconciled.set(String(r.hash).trim(), r);
+function findReconciled(hash) {
+  if (reconciled.has(hash)) return reconciled.get(hash);
+  for (const [key, value] of reconciled) if (key.length >= 7 && hash.startsWith(key)) return value;
+  return undefined;
+}
+let unreturned = 0;
+const openFinal = open.map((e) => {
+  const r = findReconciled(e.hash);
+  if (!r) unreturned++;
+  // An entry the agent dropped keeps the classifier's verdict, so a take is not lost behind a later sync point.
+  return { hash: e.hash, subject: e.subject, classification: normalizeClass(r ? r.classification : e.classification), reason: (r && r.reason) || e.reason };
+});
+if (unreturned) log(unreturned + " open commit(s) missing from the reconcile result keep their draft classification");
+const picks = openFinal.filter((e) => e.classification !== "skip");
+const skips = openFinal.filter((e) => e.classification === "skip");
+const skippedTotal = skips.length + settled.length;
+const deferredNote = deferred.length
+  ? "DEFERRED: " + deferred.length + " newer open commit(s) wait for the next run (at most " + MAX_OPEN_PER_RUN + " cherry-picks per run)."
+  : "";
+log("final: " + picks.length + " to cherry-pick (" + picks.filter((e) => e.classification === "adapt").length + " adapt), " + skippedTotal + " skipped, " + deferred.length + " deferred");
 if (picks.length === 0) {
-  return "Nothing to cherry-pick: all " + finalList.length + " unapplied upstream commits were skipped.\n\n" + reconcile.skipped_groups + "\n\n" + reconcile.notes;
+  // Skips leave no ledger entry, so a run that picks nothing while newer commits wait would repeat forever.
+  if (deferred.length) return stopped("the " + open.length + " oldest open commits were all skipped and " + deferred.length + " newer ones were not looked at; raise MAX_OPEN_PER_RUN or RECONCILE_DRAFT_BUDGET for one run", reconcile.notes);
+  return "Nothing to cherry-pick: all " + (openFinal.length + settled.length) + " unapplied upstream commits were skipped.\n\n" + (settledSummary ? "Settled skips by dirs: " + settledSummary + "\n\n" : "") + reconcile.skipped_groups + "\n\n" + reconcile.notes;
 }
 if (!reconcile.branch_created || !reconcile.branch) return stopped("reconcile did not create a work branch", reconcile.notes);
 const BRANCH = reconcile.branch;
@@ -531,7 +613,8 @@ const lines = [];
 lines.push("Upstream sync complete: " + merge.commits_merged + " commit(s) merged into main at " + merge.head + ". Not pushed.");
 lines.push("");
 lines.push("Upstream: sync point " + recon.sync_point.slice(0, 10) + ", " + recon.total_since_sync + " commits since, " + recon.already_applied + " already applied, " + candidates.length + " candidates.");
-lines.push("Classified: " + picks.filter((e) => e.classification === "take").length + " take, " + picks.filter((e) => e.classification === "adapt").length + " adapt, " + skips.length + " skip.");
+lines.push("Classified: " + picks.filter((e) => e.classification === "take").length + " take, " + picks.filter((e) => e.classification === "adapt").length + " adapt, " + skippedTotal + " skip.");
+if (deferredNote) lines.push(deferredNote);
 lines.push("Cherry-pick: " + pickResults.filter((r) => r.status === "success").length + " success, " + pickResults.filter((r) => r.status === "adapted").length + " adapted, " + pickResults.filter((r) => r.status === "skipped").length + " skipped, " + failedPicks.length + " failed" + (repairs ? ", " + repairs + " repair(s)" : "") + ".");
 lines.push("Gates: branding sweep fixed " + sweep.files_changed.length + ", guard fixed " + guard1.fixes.length + ", " + round + " verify round(s); final round clean.");
 if (failedPicks.length) {
@@ -541,10 +624,11 @@ if (failedPicks.length) {
 }
 lines.push("");
 lines.push("Skipped groups: " + reconcile.skipped_groups);
+if (settledSummary) lines.push("Settled skips (" + settled.length + ") by dirs: " + settledSummary);
 if (skips.length) {
   lines.push("");
-  lines.push("Skipped commits:");
-  for (const s of skips) lines.push("- " + s.hash.slice(0, 10) + " " + s.subject + " — " + s.reason);
+  lines.push("Skipped after reconcile:");
+  for (const s of skips) lines.push("- " + s.hash.slice(0, 10) + " " + clip(s.subject, 160) + " — " + clip(s.reason, REASON_MAX));
 }
 lines.push("");
 lines.push("Branch " + BRANCH + " deleted: " + merge.branch_deleted + ". " + merge.notes);

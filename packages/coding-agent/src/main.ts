@@ -7,7 +7,7 @@
 
 import { createInterface } from "node:readline";
 import { type ImageContent, modelsAreEqual, supportsMax, supportsXhigh } from "@draht/ai";
-import { setCapabilityOverrides } from "@draht/tui";
+import { setCapabilityOverrides, takeProgramResumeToken } from "@draht/tui";
 import chalk from "chalk";
 import { type Args, type Mode, normalizeSessionName, parseArgs, printHelp } from "./cli/args.ts";
 import { runAttachMode } from "./cli/attach-mode.ts";
@@ -701,6 +701,10 @@ export async function main(args: string[], options?: MainOptions) {
 	// First, before anything is spawned: a polyphase child consumes its permission-bridge marker so
 	// no tool subprocess or extension child inherits a claim on its parent's IPC channel.
 	claimParentPermissionBridge();
+	// Taken in every mode, before anything starts a child process: draht reports its own resume command, and
+	// shells, editors and extension processes it starts must not replace it or register commands that later
+	// run with the user's rights (OSC 7577).
+	const programResumeToken = takeProgramResumeToken();
 	// Commands and startup selectors can load user-authored themes before runtime creation.
 	setThemeJsonValidator(validateThemeJson);
 	const extensionFactories = [...builtInExtensions, ...(options?.extensionFactories ?? [])];
@@ -1276,6 +1280,7 @@ export async function main(args: string[], options?: MainOptions) {
 				verbose: parsed.verbose,
 				tuiMode: parsed.tuiMode,
 				initialThemeSetting: parsed.useTheme,
+				programResumeToken,
 			});
 			if (startupBenchmark) {
 				await interactiveMode.init();

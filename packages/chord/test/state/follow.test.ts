@@ -120,7 +120,7 @@ describe("followValue", () => {
 		expect(applied).toEqual(["picked"]);
 	});
 
-	it("is on no package entry: neither the root nor `@earendil-works/chord/watch`", () => {
+	it("is on no package entry: neither the root nor `@draht/chord/watch`", () => {
 		expect(Object.keys(chord)).not.toContain("followValue");
 		expect(Object.keys(watchEntry)).not.toContain("followValue");
 	});

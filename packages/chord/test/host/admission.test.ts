@@ -8,7 +8,7 @@
 // factory's error at its activation, a decision change while its old attempt drains or its successor opens a native).
 
 import { performance } from "node:perf_hooks";
-import { NOOP_TELEMETRY_CONTEXT, NOOP_TELEMETRY_METRICS } from "@earendil-works/pi-telemetry";
+import { NOOP_TELEMETRY_CONTEXT, NOOP_TELEMETRY_METRICS } from "@draht/telemetry";
 import { describe, expect, it, vi } from "vitest";
 import {
 	awaitWithContext,

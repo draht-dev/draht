@@ -102,6 +102,8 @@ See [Sessions and Context](sessions.md) for resuming, forking, naming, and stori
   Forks a session, chosen by file path or full/partial ID, into a new session in the current directory.
 - `--session-dir <dir>`<br>
   Overrides storage and lookup. It takes precedence over `DRAHT_CODING_AGENT_SESSION_DIR` and the `sessionDir` setting.
+- `--agent-dir <dir>`<br>
+  Uses `<dir>` as the config directory (settings, auth, models, resources, and the default session storage) instead of `~/.draht/agent`. It takes precedence over `DRAHT_CODING_AGENT_DIR` and is passed on to processes draht starts. Works with subcommands too, such as `draht --agent-dir <dir> install <source>`.
 - `--no-session`<br>
   Uses an in-memory session that is not persisted.
 - `-n`, `--name <name>`<br>

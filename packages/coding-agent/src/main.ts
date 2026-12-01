@@ -9,6 +9,7 @@ import { createInterface } from "node:readline";
 import { type ImageContent, modelsAreEqual, supportsMax, supportsXhigh } from "@draht/ai";
 import { setCapabilityOverrides, takeProgramResumeToken } from "@draht/tui";
 import chalk from "chalk";
+import { applyAgentDirArg } from "./cli/agent-dir-arg.ts";
 import { type Args, type Mode, normalizeSessionName, parseArgs, printHelp } from "./cli/args.ts";
 import { runAttachMode } from "./cli/attach-mode.ts";
 import {
@@ -696,9 +697,17 @@ export interface MainOptions {
 	extensionFactories?: InlineExtension[];
 }
 
-export async function main(args: string[], options?: MainOptions) {
+export async function main(cliArgs: string[], options?: MainOptions) {
 	resetTimings();
-	// First, before anything is spawned: a polyphase child consumes its permission-bridge marker so
+	// First, before anything reads the agent dir, and before subcommands are recognized so the flag works with them.
+	// Modules have already loaded at this point: a value they cached from getAgentDir() at load ignores the flag.
+	const agentDirArg = applyAgentDirArg(cliArgs);
+	if (agentDirArg.kind === "error") {
+		console.error(chalk.red(`Error: ${agentDirArg.message}`));
+		process.exit(1);
+	}
+	const args = agentDirArg.args;
+	// Next, before anything is spawned: a polyphase child consumes its permission-bridge marker so
 	// no tool subprocess or extension child inherits a claim on its parent's IPC channel.
 	claimParentPermissionBridge();
 	// Taken in every mode, before anything starts a child process: draht reports its own resume command, and

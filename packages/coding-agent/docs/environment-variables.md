@@ -90,7 +90,7 @@ These variables are read by draht itself:
 
 | Variable | Description |
 |----------|-------------|
-| `DRAHT_CODING_AGENT_DIR` | Override the config directory; default is `~/.draht/agent` |
+| `DRAHT_CODING_AGENT_DIR` | Override the config directory; default is `~/.draht/agent`; overridden by `--agent-dir` |
 | `DRAHT_CODING_AGENT_SESSION_DIR` | Override session storage; overridden by `--session-dir` |
 | `DRAHT_PACKAGE_DIR` | Override the package directory, useful for Nix/Guix store paths |
 | `DRAHT_OFFLINE` | Disable automatic network activity, including version checks, package updates, and model catalog refreshes |

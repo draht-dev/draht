@@ -341,11 +341,6 @@
       "description": "Show the condensed changelog after update; use /changelog for the full changelog.",
       "default": false
     },
-    "enableInstallTelemetry": {
-      "type": "boolean",
-      "description": "Send provider attribution headers to OpenRouter, NVIDIA NIM, and Cloudflare.",
-      "default": true
-    },
     "enableAnalytics": {
       "type": "boolean",
       "description": "Opt in to analytics data sharing.",

@@ -218,9 +218,7 @@ server.accept(webSocketLink(ws), { principal, limits: { part: 16 * MiB, decoded:
   refused here for a name, in the unbound index, and a registry value waited for while it has none, one wait per
   value; one timer per host, `unbound-clock.ts`), `transaction_cancelled` (`object`, `error`: the abort reason of the
   context a document change or transaction was started with, which ended before it committed: a root whose `fn`
-  returned, a caller that cancelled (a caller object's end included); besides the rejection; not when its own
-  object's end cancelled it: the abort came from a signal its attempt aborted to end its own work and the failure is
-  that cancellation, ERNDL-1190), `registry_undeclared` (`registry`,
+  returned, a caller that cancelled, its object's end; besides the rejection), `registry_undeclared` (`registry`,
   `plugins`: at a publication, or when a host-lifetime object's contributions enter, a registry with contributions and
   no provider here; again only once its contributing plugins change) (decision "Mistakes that wait are reported at
   once"), and
@@ -414,15 +412,11 @@ server.accept(webSocketLink(ws), { principal, limits: { part: 16 * MiB, decoded:
   none); a first run that fails parks the object `failed { waiting }` until a later run succeeds; refused arguments and a throwing builder fail it `broken`. A
   provider's restart does not restart its readers: they read the successor's query and give one frame, none when
   the rows are equal. `self.query` given a named query, and `self.liveQuery` given a table, throw naming the other.
-- Lists (slice 14, decision "A list is its query's rows through one end"; `list.ts`, `list-window.ts`,
-  `store/window.ts`): `self.list(name, [[namedQuery, args]], { first })` returns `{ value, more }` for a state
-  member of `{ rows, moreAfter }` and a method. A list is the query's rows from the start of its order through one
-  end position (all of them while it has none; `moreAfter` is "it has an end"): one read of the store, a window,
-  which follows each commit by the rows it wrote (the query's statement restricted to what a written row pairs
-  with) and changes only those rows, as splices its frame sends as ops (`store/window-rows.ts`, D61), or runs through
-  its end for a write it cannot follow. `more` moves the end `first` rows on. The object keeps
-  a list's end by its name across attempts (`ChordObject.listMemory`): the same query, order and arguments open
-  through it, other arguments a first page. One source for now.
+- Lists (slice 14; `list.ts`, `tiling.ts`): `self.list(name, [[namedQuery, args]], { first })` returns `{ value, more }` for a
+  state member of `{ rows, moreAfter }` and a method. Pages tile the query's order between fixed bookmarks, one
+  read of the store each; the last page is open at its end while no row is known behind it. Pages split and merge
+  in the adoption of their runs; a run belongs to the interval it read. The object keeps a list's bookmarks by its
+  name across attempts (`ChordObject.listMemory`), so a reload opens the pages the list had. One source for now.
 - Admission (slice 14; `admission.ts`, `route-admission.ts`): a remote contract may declare `admission: schema`;
   its type is served with `host.serve(Type, (params, principal, admitted, self) => …, { admit })`. `admit(params,
   principal, self)` runs first in every attempt, declares what it reads (`self.get` with `at(key)`,

@@ -131,6 +131,7 @@ describe("samePlainJson and copyPlainJson", () => {
 			new Date(0),
 			new Point(),
 			new (class extends Array {})(),
+			// biome-ignore lint/suspicious/noSparseArray: a hole is the case under test
 			[, 1],
 			// Canonical JSON calls a list's `entries`: an own one is no plain list.
 			Object.assign([1], { entries: 0 }),

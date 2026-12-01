@@ -10,7 +10,7 @@ let lastTimestamp = -1;
 let sequence: number | undefined;
 
 /**
- * A time-ordered UUIDv7. Its bits are pi-ai's: 48 of milliseconds, version 7, the 41-bit sequence (its first value
+ * A time-ordered UUIDv7. Its bits are @draht/ai's: 48 of milliseconds, version 7, the 41-bit sequence (its first value
  * random), variant 10, one random bit and 32 random bits. Made with numbers, random bytes taken from a pool and the
  * text made from one list of char codes: with bigints, a fresh random buffer and a list of char codes an id cost 1.7 KiB and
  * 1.4 µs (one per object instance).

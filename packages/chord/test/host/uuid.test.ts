@@ -1,4 +1,4 @@
-// Tests of UUIDv7 ids (§3): the layout pi-ai's generator writes (48 bits of milliseconds, version 7, a 41-bit
+// Tests of UUIDv7 ids (§3): the layout @draht/ai's generator writes (48 bits of milliseconds, version 7, a 41-bit
 // sequence, variant 10, random bits), ordered within a millisecond and when the clock goes back, and the cost of one.
 
 import { GCProfiler, getHeapStatistics } from "node:v8";
@@ -11,7 +11,7 @@ function bytesOf(id: string): number[] {
 	return Array.from({ length: 16 }, (_, index) => Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16));
 }
 
-/** The timestamp and sequence an id carries, read back with bigints as pi-ai's generator writes them. */
+/** The timestamp and sequence an id carries, read back with bigints as @draht/ai's generator writes them. */
 function fieldsOf(id: string): { readonly timestamp: number; readonly sequence: bigint } {
 	const bytes = bytesOf(id).map(BigInt);
 	let timestamp = 0n;
@@ -26,7 +26,7 @@ function fieldsOf(id: string): { readonly timestamp: number; readonly sequence: 
 	return { timestamp: Number(timestamp), sequence };
 }
 
-/** Bytes 0 to 11 as pi-ai's generator (bigints) writes them for `timestamp` and `sequence`, byte 11's low bit apart. */
+/** Bytes 0 to 11 as @draht/ai's generator (bigints) writes them for `timestamp` and `sequence`, byte 11's low bit apart. */
 function written(timestamp: number, sequence: bigint): number[] {
 	const time = BigInt(timestamp);
 	const bytes: number[] = [];
@@ -45,7 +45,7 @@ describe("uuidv7", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("writes pi-ai's layout: the milliseconds, version 7, the sequence, variant 10", () => {
+	it("writes @draht/ai's layout: the milliseconds, version 7, the sequence, variant 10", () => {
 		const before = Date.now();
 		const id = uuidv7();
 		expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);

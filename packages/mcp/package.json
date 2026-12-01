@@ -51,7 +51,7 @@
 		"node": "^22.23.4 || ^24.22.1 || ^26.12.1"
 	},
 	"dependencies": {
-		"cross-spawn": "7.0.6"
+		"cross-spawn": "7.1.2"
 	},
 	"devDependencies": {
 		"@types/cross-spawn": "6.0.6",

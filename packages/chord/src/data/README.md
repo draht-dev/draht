@@ -46,7 +46,6 @@ try {
   `check(validator, value, reason, context)` runs it (counted) and throws `invalid/<reason>` naming the path (a job's
   args, `jobs/`).
 - `principalKey(principal, context, customKey?)`, `canonicalJson(value, context)`.
-- `isMessageData(value)`: whether plugin code handed a message as data (declared in `contracts/message.ts`).
 - `invalid`, `asChordError`, `chordErrorFromJson`, `PROTOCOL_VERSION`, `CHORD_ERROR_REASONS`;
   `openFailure(thrown, label)`.
 

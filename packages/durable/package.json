@@ -188,6 +188,7 @@
 		"@draht/codemode": "workspace:*",
 		"@draht/schema": "workspace:*",
 		"@draht/telemetry": "workspace:*",
+		"@earendil-works/pi-images": "0.1.1",
 		"@silvia-odwyer/photon": "0.3.3",
 		"diff": "8.0.4"
 	},

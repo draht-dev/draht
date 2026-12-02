@@ -45,7 +45,7 @@ else {
 
 /** The run: the heap per observer after each mark, printed as JSON. */
 async function run(): Promise<void> {
-	const directory = mkdtempSync(join(tmpdir(), "pi-durable-observer-heap-"));
+	const directory = mkdtempSync(join(tmpdir(), "draht-durable-observer-heap-"));
 	try {
 		const storage = await openNodeSqliteStorage(join(directory, "session.sqlite"));
 		const harness = await Harness.open(storage, { models: createModels(), registry: createRegistry() }, context);

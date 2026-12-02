@@ -66,6 +66,24 @@
 			"import": "./dist/images/cloudflare.js",
 			"default": "./dist/images/cloudflare.js"
 		},
+		"./images/pi-images": {
+			"source": "./src/images/pi-images/index.ts",
+			"types": "./dist/images/pi-images/index.d.ts",
+			"import": "./dist/images/pi-images/index.js",
+			"default": "./dist/images/pi-images/index.js"
+		},
+		"./images/pi-images/node": {
+			"source": "./src/images/pi-images/node.ts",
+			"types": "./dist/images/pi-images/node.d.ts",
+			"import": "./dist/images/pi-images/node.js",
+			"default": "./dist/images/pi-images/node.js"
+		},
+		"./images/pi-images/cloudflare": {
+			"source": "./src/images/pi-images/cloudflare.ts",
+			"types": "./dist/images/pi-images/cloudflare.d.ts",
+			"import": "./dist/images/pi-images/cloudflare.js",
+			"default": "./dist/images/pi-images/cloudflare.js"
+		},
 		"./storage/memory": {
 			"source": "./src/storage/memory.ts",
 			"types": "./dist/storage/memory.d.ts",

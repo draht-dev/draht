@@ -1,8 +1,8 @@
 /**
  * Runs a workflow script's prelude plus body in a `CodemodeSandbox` (DESIGN.md §13.4).
  *
- * The sandbox evaluates `(async (tools, console) => {<prelude><body>\n})` as `codemode.js`
- * (packages/codemode/src/runtime/worker.ts). Since the prelude is one line, a script error on
+ * The sandbox evaluates `(async () => {<prelude><body>\n})` as `codemode.js`
+ * (`startVm` in packages/codemode/src/runtime/vm.ts). Since the prelude is one line, a script error on
  * body line 1 is reported at `codemode.js:1:C` with `C` past the wrapper prefix and the prelude;
  * errors on later body lines report their real line number unchanged.
  */
@@ -85,8 +85,8 @@ const DEFAULT_MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
  */
 const DEFAULT_MAX_OUTPUT_CHARS = 1_000_000;
 
-/** Prefix the worker wraps the full source in; see worker.ts:146. */
-const WRAPPER_PREFIX_LENGTH = "(async (tools, console) => {".length;
+/** Prefix the sandbox wraps the full source in; see `startVm` in packages/codemode/src/runtime/vm.ts. */
+const WRAPPER_PREFIX_LENGTH = "(async () => {".length;
 /**
  * Anchored to frame lines (`    at ... (codemode.js:L:C)`, see sandbox.test.ts) rather than
  * matching anywhere in the stack: the stack's first line is `Name: message`, and a script or

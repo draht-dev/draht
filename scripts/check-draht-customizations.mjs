@@ -1080,7 +1080,9 @@ console.log("\nImport paths (no @mariozechner/pi* or @earendil-works/pi* imports
 
 const sourceExtensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
 const sourceDirs = ["packages", "scripts"];
-const importPattern = /@(mariozechner|earendil-works)\/pi[a-z0-9-]*/gi;
+// `@earendil-works/pi-images` is a published third-party dependency of @draht/durable (its WebAssembly image
+// library), not a rebrandable workspace package: its name stays, as `@silvia-odwyer/photon` does.
+const importPattern = /@(mariozechner|earendil-works)\/pi(?!-images(?![a-z0-9-]))[a-z0-9-]*/gi;
 
 // Files that intentionally reference upstream patterns (documentation, verification)
 const selfReferencingFiles = new Set([

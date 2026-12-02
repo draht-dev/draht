@@ -152,7 +152,7 @@ const DECLARATIONS = {
 
 const EVERY_MEMBER_KIND = `
 import * as chord from "@draht/chord";
-const { arr, bool, bytes, event, grantable, hostKind, int, keyed, listOf, lit, local, map, method, nul, num, obj, oneOf, opt, queries, remote, str, union, unknown, whileFollowed } = chord;
+const { arr, bool, bytes, event, hostKind, int, keyed, listOf, lit, local, map, method, nul, num, obj, oneOf, opt, queries, remote, str, union, unknown, whileFollowed } = chord;
 
 export const Home = hostKind("home", { id: str() });
 const item = obj({ id: str(), kind: oneOf("a", "b"), size: opt(int()), tags: arr(str()), blob: bytes() });
@@ -176,9 +176,12 @@ export const Served = remote("fixture.served", {
 	params: { id: str() },
 	hostAddress: (params) => Home(params),
 	admission: obj({ role: oneOf("editor", "reader") }),
-	state: { ...state, rows: listOf(obj({ id: str() })), shown: grantable(whileFollowed(str())) },
-	methods: { plain: methods.plain, put: grantable(methods.put) },
-	events: { changed: grantable(item) },
-	flags: { export: { namespace: "fixture", key: "flagExport", params: [] } },
+	state: { ...state, rows: listOf(obj({ id: str() })), shown: whileFollowed(str()) },
+	methods: { plain: methods.plain, put: methods.put },
+	events: { changed: item },
+	ticks: {
+		edit: { label: { namespace: "fixture", key: "tickEdit", params: [] }, gives: ["put", "changed", "shown", "export"] },
+		export: {},
+	},
 });
 `;

@@ -142,6 +142,7 @@
         "@draht/mcp": "workspace:*",
         "@draht/rlm": "workspace:*",
         "@draht/router": "workspace:*",
+        "@draht/schema": "workspace:*",
         "@draht/tools": "workspace:*",
         "@draht/tui": "workspace:*",
         "@mariozechner/jiti": "^2.6.2",
@@ -443,6 +444,7 @@
       "name": "@draht/mcp",
       "version": "2026.11.27-1",
       "dependencies": {
+        "@draht/schema": "workspace:*",
         "cross-spawn": "7.0.6",
       },
       "devDependencies": {

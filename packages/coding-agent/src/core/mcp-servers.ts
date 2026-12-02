@@ -3,20 +3,17 @@
  *
  * The core only validates and stores registrations. The MCP extension (built in, or another
  * extension that handles `mcp_servers_change`) connects them next to the servers from `mcp.json`.
- * The `mcpServers` shape itself (stdio and HTTP fields, `oauth`, `enabled`, `description`, `timeout`)
- * is @draht/mcp's; this file adds draht's fields to it.
+ * The configuration types are those of the published `mcp.json` schema (`mcp-config-schema.ts`:
+ * @draht/mcp's shared `mcpServers` fields and draht's own), as validated here.
  */
 
-import {
-	type McpHttpServerConfig as McpHttpServerFields,
-	type McpOAuthConfig as McpOAuthFields,
-	type McpStdioServerConfig as McpStdioServerFields,
-	validateMcpServerConfig as validateMcpServerFields,
-} from "@draht/mcp";
+import { validateMcpServerConfig as validateMcpServerFields } from "@draht/mcp";
+import type { McpHttpServerEntry, McpStdioServerEntry } from "./mcp-config-schema.ts";
 import type { SourceScope } from "./source-info.ts";
 
 /** Namespace of a server's tools, shared with other `@draht/mcp` applications. */
 export { mcpNamespace } from "@draht/mcp";
+export type { McpOAuthConfig } from "./mcp-config-schema.ts";
 
 /**
  * Regular expression for a tool name pattern where `*` matches any characters, as `toolExposure`,
@@ -53,6 +50,9 @@ export function isMcpToolName(name: string): boolean {
 	return name.startsWith("mcp__") || MCP_RESOURCE_TOOLS.has(name);
 }
 
+/** The exposures a server or tool may have, as validated configs name them. */
+export const MCP_EXPOSURES = ["codemode", "deferred", "direct", "hidden"] as const;
+
 /**
  * - `codemode`: tools are callable from codemode scripts but neither declared to the model nor
  *   listed in the codemode description, which lists only the server's namespace. Scripts find them
@@ -62,68 +62,19 @@ export function isMcpToolName(name: string): boolean {
  * - `direct`: tools are declared to the model like any other tool (and callable from codemode).
  * - `hidden`: tools are registered but unreachable.
  */
-export type McpExposure = "codemode" | "deferred" | "direct" | "hidden";
-
-const MCP_EXPOSURES: readonly string[] = ["codemode", "deferred", "direct", "hidden"] satisfies McpExposure[];
+export type McpExposure = (typeof MCP_EXPOSURES)[number];
 
 /** Older exposure names, accepted in configs and replaced by their current name when validated. */
-const MCP_EXPOSURE_ALIASES: Readonly<Record<string, McpExposure>> = { "codemode-deferred": "codemode" };
+export const MCP_EXPOSURE_ALIASES: Readonly<Record<string, McpExposure>> = { "codemode-deferred": "codemode" };
 
 /**
- * draht's fields of every server entry, beside the shared `mcpServers` fields of @draht/mcp. `description`,
- * `timeout` and `protocol` are shared fields, declared again for draht's documentation.
+ * A server entry as validated: the schema's types with exposure aliases resolved to their current
+ * names, which the published schema still accepts.
  */
-interface McpServerConfigBase {
-	/** Default: `codemode`. */
+type Validated<Entry> = Omit<Entry, "exposure" | "toolExposure"> & {
 	exposure?: McpExposure;
-	/**
-	 * What the server offers, in a sentence. The `mcp_servers` system prompt section lists the server
-	 * with it, tool search ranks the server's tools by it, and codemode's `describeNamespace()` returns it.
-	 */
-	description?: string;
-	/**
-	 * Exposure of single tools, overriding `exposure`. Keys are tool names as the server offers them,
-	 * or patterns where `*` matches any characters. An exact name wins over patterns; among patterns
-	 * the first match in the object wins. `hidden` removes tools, so `"exposure": "hidden"` with
-	 * overrides for a few tools exposes only those.
-	 */
 	toolExposure?: Record<string, McpExposure>;
-	/** Per-request timeout in seconds. Progress notifications from the server reset it. Default: 60. */
-	timeout?: number;
-	/**
-	 * `auto` (default): `initialize`, and MCP 2026-07-28 (stateless) only for servers that reject it.
-	 * `2026-07-28`: only the stateless revision, also for servers that speak both.
-	 */
-	protocol?: "auto" | "2026-07-28";
-}
-
-export interface McpStdioServerConfig extends McpStdioServerFields, McpServerConfigBase {
-	// Shared fields, declared again for draht's documentation.
-	/** Values may reference environment variables (`${NAME}`) or commands (`!cmd`). */
-	env?: Record<string, string>;
-	/** Relative paths resolve against the session working directory. */
-	cwd?: string;
-}
-
-/** OAuth client settings for servers that do not support dynamic client registration. */
-export interface McpOAuthConfig extends McpOAuthFields {
-	// Shared fields, declared again for draht's documentation.
-	/** May reference environment variables (`${NAME}`) or commands (`!cmd`). */
-	clientSecret?: string;
-	/**
-	 * `client_name` sent with dynamic client registration, for servers that only accept known clients.
-	 * Default: `APP_NAME` (`draht`).
-	 */
-	clientName?: string;
-	/**
-	 * How draht identifies itself without `clientId`. `dcr` (default): dynamic client registration.
-	 * `cimd`: an operator-hosted Client ID Metadata Document under `clientMetadataBaseUrl`. The server
-	 * must support it for public clients, and the callback must use the default path `/callback`.
-	 */
-	clientRegistration?: "dcr" | "cimd";
-	/** Required for `cimd`: HTTPS metadata service base, without userinfo, query, or fragment. No default. */
-	clientMetadataBaseUrl?: string;
-}
+};
 
 const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -133,6 +84,15 @@ function isLoopbackRedirectUri(value: string): boolean {
 	const url = new URL(value);
 	return url.protocol === "http:" && LOOPBACK_HOSTS.includes(url.hostname) && url.search === "" && url.hash === "";
 }
+
+/** A server started as a local program that speaks MCP over stdin and stdout. */
+export type McpStdioServerConfig = Validated<McpStdioServerEntry>;
+
+/** A server reached over Streamable HTTP. */
+export type McpHttpServerConfig = Validated<McpHttpServerEntry>;
+
+/** One validated server entry: a stdio or a Streamable HTTP server. */
+export type McpServerConfig = McpStdioServerConfig | McpHttpServerConfig;
 
 /**
  * Whether the operator's Client ID Metadata Documents list a redirect URI for the loopback `callbackUrl`:
@@ -146,26 +106,14 @@ export function isClientMetadataDocumentCallback(callbackUrl: string | undefined
 	return url.hostname !== "[::1]" && url.pathname === "/callback";
 }
 
-export interface McpHttpServerConfig extends McpHttpServerFields, McpServerConfigBase {
-	// `headers` is shared, declared again for draht's documentation; `oauth` narrows to draht's documented type.
-	/** Values may reference environment variables (`${NAME}`) or commands (`!cmd`). */
-	headers?: Record<string, string>;
-	oauth?: McpOAuthConfig;
-	/**
-	 * Send the token of a pi provider (`/login <provider>`) instead of using OAuth. Not allowed in project
-	 * `mcp.json` files, and requires https except on loopback hosts, since it sends the credential to `url`.
-	 */
-	auth?: { provider: string };
-}
-
-export type McpServerConfig = McpStdioServerConfig | McpHttpServerConfig;
-
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const EXPOSURE_VALUES: ReadonlySet<string> = new Set(MCP_EXPOSURES);
+
 function isExposure(value: unknown): value is McpExposure {
-	return typeof value === "string" && MCP_EXPOSURES.includes(value);
+	return typeof value === "string" && EXPOSURE_VALUES.has(value);
 }
 
 /** The exposure an alias stands for; other values are returned unchanged. */

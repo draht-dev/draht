@@ -139,6 +139,9 @@
 			"@draht/mcp": [
 				"../../../packages/mcp/src/index.ts"
 			],
+			"@draht/mcp/config-schema": [
+				"../../../packages/mcp/src/config-schema.ts"
+			],
 			"@draht/mcp/oauth": [
 				"../../../packages/mcp/src/oauth/index.ts"
 			],

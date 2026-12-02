@@ -59,6 +59,7 @@
 		"@draht/mcp": "workspace:*",
 		"@draht/rlm": "workspace:*",
 		"@draht/router": "workspace:*",
+		"@draht/schema": "workspace:*",
 		"@draht/tools": "workspace:*",
 		"@draht/tui": "workspace:*",
 		"@silvia-odwyer/photon-node": "^0.3.4",

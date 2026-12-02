@@ -55,7 +55,7 @@ function createSessionManager(options: {
 		isPersisted: () => options.persisted ?? true,
 		getSessionFile: () => options.sessionFile,
 		getSessionId: () => options.sessionId ?? "0197f6e4-4cf9-7f44-a2d8-f8f7f49ee9d3",
-		// By default the session file is in the session directory, as for sessions pi created.
+		// By default the session file is in the session directory, as for sessions draht created.
 		getSessionDir: () => options.sessionDir ?? (options.sessionFile && dirname(options.sessionFile)),
 		getCustomSessionDir: () => options.customSessionDir,
 		getCwd: () => options.cwd ?? process.cwd(),

@@ -1890,7 +1890,7 @@ export class SessionManager {
 	 * Open a specific session file.
 	 * @param path Path to session file
 	 * @param sessionDir Optional session directory for /new, /fork and /clone. If omitted, uses the default of the
-	 *   session's cwd (~/.pi/agent/sessions/<encoded-cwd>/), wherever the file itself is.
+	 *   session's cwd (~/.draht/agent/sessions/<encoded-cwd>/), wherever the file itself is.
 	 * @param cwdOverride Optional cwd override instead of the session header cwd.
 	 */
 	static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {

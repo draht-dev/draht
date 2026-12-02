@@ -193,11 +193,12 @@ export function withRemoteCatalog(
 }
 
 /**
- * Rewrite a saved OpenRouter list from pi 1.7.0 or older, where `openrouter-images` meant the chat
- * completions image API, to `openrouter-chat-images`. `openrouter-images` now means `POST /images`,
- * so a stale list would send chat-only image models there until the next network refresh, which
- * print mode never runs. A list saved after the rename always holds `openrouter-chat-images` models,
- * so a list with image models but none of those is old. Remove once `MINIMUM_PI_VERSION` passes 1.7.x.
+ * Rewrite a saved OpenRouter list from a draht release before the rename, where `openrouter-images`
+ * meant the chat completions image API, to `openrouter-chat-images`. `openrouter-images` now means
+ * `POST /images`, so a stale list would send chat-only image models there until the next network
+ * refresh, which print mode never runs. A list saved after the rename always holds
+ * `openrouter-chat-images` models, so a list with image models but none of those is old. Remove once
+ * no supported draht release saves lists from before the rename.
  */
 function migrateOpenRouterChatImageApi(models: readonly AnyModel[]): readonly AnyModel[] {
 	if (!models.some((model) => model.api === "openrouter-images")) return models;

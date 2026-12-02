@@ -428,8 +428,8 @@ describe("personalized catalog provider", () => {
 		expect(provider.getAllModels?.().map((entry) => entry.id)).toEqual(["image"]);
 	});
 
-	it("restores image models saved by pi 1.7.0 with the chat completions image API", async () => {
-		// pi 1.7.0 saved chat completions image models as openrouter-images, which now means POST /images.
+	it("restores image models saved before the rename with the chat completions image API", async () => {
+		// Releases before the rename saved chat image models as openrouter-images, which now means POST /images.
 		const personalize: PersonalizeCatalog = async () => {
 			throw new Error("not used offline");
 		};

@@ -412,11 +412,35 @@ server.accept(webSocketLink(ws), { principal, limits: { part: 16 * MiB, decoded:
   none); a first run that fails parks the object `failed { waiting }` until a later run succeeds; refused arguments and a throwing builder fail it `broken`. A
   provider's restart does not restart its readers: they read the successor's query and give one frame, none when
   the rows are equal. `self.query` given a named query, and `self.liveQuery` given a table, throw naming the other.
-- Lists (slice 14; `list.ts`, `tiling.ts`): `self.list(name, [[namedQuery, args]], { first })` returns `{ value, more }` for a
-  state member of `{ rows, moreAfter }` and a method. Pages tile the query's order between fixed bookmarks, one
-  read of the store each; the last page is open at its end while no row is known behind it. Pages split and merge
-  in the adoption of their runs; a run belongs to the interval it read. The object keeps a list's bookmarks by its
-  name across attempts (`ChordObject.listMemory`), so a reload opens the pages the list had. One source for now.
+  **A facade** (decision "A facade re-exposes a reference's named queries", ERNDL-1290, D115; `query-facade.ts`):
+  a `queries` member may be a reference's (`persons: store.persons`), its contract listing a subset with the owner's
+  argument and item schemas (checked at the member check); its readers read the owner's declaration through every
+  facade and share the owner's reads. Readers are told `instance`, `moved { members }` or `gone { members }` and
+  take only their member's: a facade's attempt follows the reference of each member it re-exposes (not per reader)
+  and passes its source's changes on to its holders as changes of that member; when it ends it tells `gone`, and
+  its readers keep their last values (a list lets go of its windows; its `more` is the successor's) until the
+  successor's path is told. A gap in the path (resolving it answers `loading` by the states on it while a reader
+  reads again, D125) is no failure: the reader waits for the next move; a failed provider or reference on the path
+  and a builder's own error fail it, and a failure ends the gap.
+- Lists (slice 14, decision "A list is its query's rows through one end"; `list.ts`, `list-window.ts`,
+  `store/window.ts`): `self.list(name, [[namedQuery, args]], { first })` returns `{ value, more }` for a state
+  member of `{ rows, moreAfter }` and a method. A list is the query's rows from the start of its order through one
+  end position (all of them while it has none; `moreAfter` is "it has an end"): one read of the store, a window,
+  which follows each commit by the rows it wrote (the query's statement restricted to what a written row pairs
+  with) and changes only those rows, as splices its frame sends as ops (`store/window-rows.ts`, D61), or runs through
+  its end for a write it cannot follow. `more` moves the end `first` rows on. The object keeps
+  a list's end by its name across attempts (`ChordObject.listMemory`): the same query, order and arguments open
+  through it, other arguments a first page. One source for now. The ops of a splice (rows of a key put back sending
+  their own diff) are `list-ops.ts`, shared with lists over an ordered source.
+- Lists over an ordered source (ERNDL-1317, D231, D232; `ordered-source.ts`, `ordered-member.ts`, `ordered-window.ts`,
+  `ordered-list.ts`, `sorted-splices.ts`): a local contract's `ordered(Row, { key, order, direction })` member is
+  implemented by `self.ordered(attach)`, another runtime's rows in the member's order (its value the whole array, each
+  change a call with ops on it), attached only while a list reads it; `self.list(name, ref.rows, { first })` over a
+  reference's ordered member (`ReferenceOrdered`, resolved through the binding as a named query is) keeps a window per
+  list: the rows through one end, top-level splices in ascending order clipped to it (anything else taken whole),
+  `more` read from the source's rows at its call, `moreAfter` exact. Screens of one provider object share its source.
+  `sortedSplices(before, after, ordered)` gives a provider that recomputes whole its ops. A facade re-exposing an
+  ordered member, and a list over the object's own source, are refused (D232 6).
 - Admission (slice 14; `admission.ts`, `route-admission.ts`): a remote contract may declare `admission: schema`;
   its type is served with `host.serve(Type, (params, principal, admitted, self) => …, { admit })`. `admit(params,
   principal, self)` runs first in every attempt, declares what it reads (`self.get` with `at(key)`,

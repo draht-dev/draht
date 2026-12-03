@@ -20,6 +20,7 @@ import type {
 	WorkingIndicatorOptions,
 } from "../../core/extensions/index.ts";
 import type { PermissionAskDetail } from "../../core/extensions/types.ts";
+import { allowsModel, parseModelAllowlist } from "../../core/model-policy.ts";
 import {
 	flushRawStdout,
 	takeOverStdout,
@@ -27,7 +28,6 @@ import {
 	writeRawStdout,
 } from "../../core/output-guard.ts";
 import type { RelayOutcome } from "../../core/permission-relay/types.ts";
-import { allowsModel, parseModelAllowlist } from "../../core/model-policy.ts";
 import { killTrackedDetachedChildren } from "../../utils/shell.ts";
 import { writeDiagnosticsToStderr } from "../diagnostics-stderr.ts";
 import { type Theme, theme } from "../interactive/theme/theme.ts";
@@ -561,7 +561,11 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 
 			case "set_model": {
 				if (!allowsModel(modelAllowlist, command.provider, command.modelId)) {
-					return error(id, "set_model", `Model denied by DRAHT_ALLOWED_MODELS: ${command.provider}/${command.modelId}`);
+					return error(
+						id,
+						"set_model",
+						`Model denied by DRAHT_ALLOWED_MODELS: ${command.provider}/${command.modelId}`,
+					);
 				}
 				const models = session.modelRuntime.getAvailableSnapshot();
 				const model = models.find((m) => m.provider === command.provider && m.id === command.modelId);
@@ -574,7 +578,11 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 
 			case "cycle_model": {
 				if (modelAllowlist !== undefined) {
-					return error(id, "cycle_model", "Model cycling is disabled while DRAHT_ALLOWED_MODELS is configured; use set_model");
+					return error(
+						id,
+						"cycle_model",
+						"Model cycling is disabled while DRAHT_ALLOWED_MODELS is configured; use set_model",
+					);
 				}
 				const result = await session.cycleModel();
 				if (!result) {

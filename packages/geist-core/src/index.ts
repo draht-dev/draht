@@ -24,9 +24,18 @@ export {
 	FleetObserver,
 	MAX_FLEET_DELTA_CHANGES,
 } from "./attach/fleet-observer.js";
-export type { HistoryPage, HistoryPageQuery, HistoryScanCounters, HistorySession } from "./attach/history-sessions.js";
+export type {
+	HistoryIndexOptions,
+	HistoryPage,
+	HistoryPageQuery,
+	HistoryScanCounters,
+	HistorySession,
+} from "./attach/history-sessions.js";
 export {
 	DEFAULT_HISTORY_LIMIT,
+	DURABLE_HARNESS_ID,
+	DURABLE_HEADER_SUFFIX,
+	DURABLE_SESSIONS_DIR_NAME,
 	HISTORY_HEADER_READ_BYTES,
 	HistoryCursorError,
 	HistoryIndex,

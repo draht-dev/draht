@@ -1,4 +1,5 @@
-import { type FleetObserver, resolveSessionsDir, resolveSocketDir } from "@draht/geist-core";
+import { dirname, join } from "node:path";
+import { DURABLE_SESSIONS_DIR_NAME, type FleetObserver, resolveSessionsDir, resolveSocketDir } from "@draht/geist-core";
 import { Hono } from "hono";
 import { websocket } from "hono/bun";
 import { except } from "hono/combine";
@@ -70,6 +71,14 @@ export interface GatewayConfig {
 	 * developer's real store is never read by a test daemon.
 	 */
 	sessionsDir?: string;
+	/**
+	 * Directory Durable sessions live in, listed in `GET /history` and the fleet
+	 * and resumable through the registry's `draht-durable` harness.
+	 *
+	 * Defaults to `durable` beside {@link sessionsDir}, so the one agent
+	 * directory a test points the daemon at holds both kinds of session.
+	 */
+	durableSessionsDir?: string;
 	/**
 	 * The per-device credential store `/attach` authenticates against
 	 * (R33-REACH.5).
@@ -333,13 +342,15 @@ export function createServer(config: GatewayConfig): ServerHandle {
 	// The console the daemon serves. Mounted before the protected sub-apps so its
 	// public carve-out reads next to the middleware that grants it.
 	app.route("/", createConsoleRoutes());
+	const sessionsDir = config.sessionsDir ?? resolveSessionsDir();
 	// Mounted at the root: the fleet is a property of the machine, not of one
 	// session, and `/attach` fronts the whole fleet over one wire.
 	app.route(
 		"/",
 		createFleetRoutes({
 			socketDir: config.socketDir ?? resolveSocketDir(),
-			sessionsDir: config.sessionsDir ?? resolveSessionsDir(),
+			sessionsDir,
+			durableSessionsDir: config.durableSessionsDir ?? join(dirname(sessionsDir), DURABLE_SESSIONS_DIR_NAME),
 			authToken: config.authToken,
 			devices: deviceProvider(config.devices),
 			userRegistry: config.userRegistry,

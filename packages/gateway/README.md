@@ -37,7 +37,9 @@ token and dropping the opt-in.
 
 `--registry <absolute path>` names the registry file; without it the daemon reads
 `~/.geist/config.yaml` and never the current directory. In v1 only the `draht`
-and `draht-durable` harnesses are spawnable. The contract is `docs/geist/spec.md` §15.2 and §15.3, and
+and `draht-durable` harnesses are spawnable. A Durable session stays in `GET /history`
+after its host stops, and `session_resume` starts it again through the same
+`draht-durable` entry, so resuming one needs the registry too. The contract is `docs/geist/spec.md` §15.2 and §15.3, and
 [`geist.yaml.example`](../../geist.yaml.example) is a starting point.
 
 ### Configuration

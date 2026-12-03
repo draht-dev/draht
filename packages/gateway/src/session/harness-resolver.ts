@@ -12,7 +12,7 @@ import {
 	resolveUserRegistryPath,
 	type UserRegistryPathOptions,
 } from "@draht/geist-protocol";
-import { canonicalize, type ExecutableRoots, SpawnRefusedError } from "./spawn-primitive.js";
+import { canonicalize, type ExecutableRoots, type HarnessResumePort, SpawnRefusedError } from "./spawn-primitive.js";
 
 /** A strict subset of the wire's spawn codes; the caller maps it with an exhaustive switch, so drift is a compile error there. */
 export type HarnessResolutionCode = "unknown_harness" | "unknown_project" | "refused";
@@ -92,35 +92,15 @@ export function resolveHarnessLaunch(
 ): ResolvedHarnessLaunch {
 	const config = options.registry();
 	const uid = options.uid ?? process.getuid?.() ?? 0;
-
-	const spec = declared(config.harness.agents, harnessId);
-	if (spec === undefined) {
-		throw new HarnessResolutionError("unknown_harness", `no harness "${harnessId}" is declared in the registry`);
-	}
-	if (!isSpawnable(harnessId, options.spawnableHarnessIds)) {
-		throw new HarnessResolutionError(
-			"unknown_harness",
-			`the harness "${harnessId}" is declared but not spawnable: it does not publish an attachable socket, so a spawn would produce no session to join`,
-		);
-	}
+	const spec = spawnableHarness(config, harnessId, options);
 
 	const project = declared(config.projects, projectId);
 	if (project === undefined) {
 		throw new HarnessResolutionError("unknown_project", `no project "${projectId}" is declared in the registry`);
 	}
 
-	const roots: ExecutableRoots = {
-		// Absent is unconstrained, and passed through anyway so the constraint exists the moment an operator writes one.
-		approvedRoots: config.approvedRoots ?? [],
-		forbiddenRoots: options.forbiddenRoots ?? [],
-	};
-	// Any declared project, not only the requested one: a binary in project A is A's code in every spawn, B's included.
-	// Relative roots are dropped here (the project-root check below refuses the one that is asked for) so one bad
-	// entry cannot refuse every harness.
-	const declaredProjects = Object.entries(config.projects ?? {}).flatMap(([id, entry]) =>
-		isAbsolute(entry.root) ? [{ id, root: entry.root }] : [],
-	);
-	const { executable, leadingArgs } = resolveHarnessExecutable(harnessId, spec, uid, roots, declaredProjects);
+	const roots = containmentRoots(config, options);
+	const { executable, leadingArgs } = resolveHarnessExecutable(harnessId, spec, uid, roots, declaredProjects(config));
 	const projectRoot = canonicalDirectory(project.root, `the "${projectId}" project root`, roots);
 
 	return {
@@ -133,6 +113,83 @@ export function resolveHarnessLaunch(
 		// Copied, never aliased: a provider that memoises its parse would otherwise hand callers the registry itself.
 		credentialEnv: [...(spec.credentialEnv ?? [])],
 	};
+}
+
+/** A registry harness started again for a session it recorded: the session's own directory in place of a project. */
+export interface ResolvedHarnessResume {
+	harnessId: string;
+	/** Canonical absolute executable, resolved exactly as for a launch. */
+	executable: string;
+	leadingArgs: string[];
+	/** Canonical absolute directory the session ran in; the spawn's cwd AND its `--context-root`. */
+	projectRoot: string;
+	credentialEnv: readonly string[];
+}
+
+/**
+ * The launch of `harnessId` for a recorded session that ran in `cwd` (a Durable session, say).
+ *
+ * The same harness checks as {@link resolveHarnessLaunch}. The directory need not be a declared project — the
+ * history index is the id space a resume resolves in, as for a draht session — but the registry's containment
+ * roots still bound it: a directory the operator forbids is not re-entered because a session once ran there.
+ */
+export function resolveHarnessResume(
+	harnessId: string,
+	cwd: string,
+	options: HarnessResolverOptions,
+): ResolvedHarnessResume {
+	const config = options.registry();
+	const uid = options.uid ?? process.getuid?.() ?? 0;
+	const spec = spawnableHarness(config, harnessId, options);
+	const roots = containmentRoots(config, options);
+	const { executable, leadingArgs } = resolveHarnessExecutable(harnessId, spec, uid, roots, declaredProjects(config));
+	const projectRoot = canonicalDirectory(cwd, "the session's directory", roots);
+	return { harnessId, executable, leadingArgs, projectRoot, credentialEnv: [...(spec.credentialEnv ?? [])] };
+}
+
+/** {@link resolveHarnessResume} as the resumer's port: a resolution refusal becomes the spawn refusal the wire reports. */
+export function harnessResumePort(options: HarnessResolverOptions): HarnessResumePort {
+	return (harnessId, cwd) => {
+		try {
+			return resolveHarnessResume(harnessId, cwd, options);
+		} catch (error) {
+			if (error instanceof HarnessResolutionError) throw new SpawnRefusedError("refused", error.message);
+			throw error;
+		}
+	};
+}
+
+function spawnableHarness(config: GeistConfig, harnessId: string, options: HarnessResolverOptions): AgentLaunchSpec {
+	const spec = declared(config.harness.agents, harnessId);
+	if (spec === undefined) {
+		throw new HarnessResolutionError("unknown_harness", `no harness "${harnessId}" is declared in the registry`);
+	}
+	if (!isSpawnable(harnessId, options.spawnableHarnessIds)) {
+		throw new HarnessResolutionError(
+			"unknown_harness",
+			`the harness "${harnessId}" is declared but not spawnable: it does not publish an attachable socket, so a spawn would produce no session to join`,
+		);
+	}
+	return spec;
+}
+
+function containmentRoots(config: GeistConfig, options: HarnessResolverOptions): ExecutableRoots {
+	return {
+		// Absent is unconstrained, and passed through anyway so the constraint exists the moment an operator writes one.
+		approvedRoots: config.approvedRoots ?? [],
+		forbiddenRoots: options.forbiddenRoots ?? [],
+	};
+}
+
+/**
+ * Any declared project, not only a requested one: a binary in project A is A's code in every spawn, B's included.
+ * Relative roots are dropped here (a launch's project-root check refuses the one that is asked for) so one bad entry
+ * cannot refuse every harness.
+ */
+function declaredProjects(config: GeistConfig): DeclaredProject[] {
+	return Object.entries(config.projects ?? {}).flatMap(([id, entry]) =>
+		isAbsolute(entry.root) ? [{ id, root: entry.root }] : [],
+	);
 }
 
 /** `spawnable` is {@link HarnessResolverOptions}'s list: a phone may not be offered an id its own resolver refuses. */

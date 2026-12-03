@@ -75,6 +75,27 @@ import { AGENT_DIR_ENV } from "./socket-sessions.js";
 export const SESSIONS_DIR_NAME = "sessions";
 
 /**
+ * Directory name the agent directory holds Durable sessions in: `<id>.sqlite`
+ * stores, each beside a one-line header `<id>.session.json`.
+ *
+ * Written by `packages/durable-host` (`session-header.ts`), which this package
+ * may not import; the gateway's durable resume e2e is what holds the two
+ * spellings together.
+ */
+export const DURABLE_SESSIONS_DIR_NAME = "durable";
+
+/** The suffix of a Durable session's header file, after its id. */
+export const DURABLE_HEADER_SUFFIX = ".session.json";
+
+/**
+ * The registry harness a Durable session row is resumed with.
+ *
+ * A row's harness is implied by the directory it was found in, never read from
+ * the file: what a header may name is an id, a cwd and a time, not a program.
+ */
+export const DURABLE_HARNESS_ID = "draht-durable";
+
+/**
  * The one page a header is allowed to occupy.
  *
  * The largest header ever written to the real store is 433 bytes; 4,096 is the
@@ -132,12 +153,18 @@ export interface HistorySession {
 	cwd: string;
 	/** The header's `timestamp`, ISO-8601, as written. */
 	startedAt: string;
-	/** Absolute path of the JSONL. */
+	/** Absolute path of the file the header was read from: the JSONL, or a Durable session's header file. */
 	path: string;
 	/** File mtime in milliseconds — the sort key, not the header's timestamp. */
 	mtimeMs: number;
 	/** File mtime in nanoseconds. The sort key at full resolution. */
 	mtimeNs: bigint;
+	/**
+	 * The registry harness that resumes this session: {@link DURABLE_HARNESS_ID}
+	 * for a Durable session, absent for a draht session JSONL (which the daemon's
+	 * own draht resumes by path).
+	 */
+	harness?: string;
 }
 
 /**
@@ -153,13 +180,17 @@ export interface HistorySession {
  * {@link directoriesRead} and {@link headerReads} on a single request.
  */
 export interface HistoryScanCounters {
-	/** Slug directories seen in the store. */
+	/** Slug directories seen in the store, plus the Durable directory when it exists. */
 	directoriesScanned: number;
 	/** Slug directories whose contents were actually listed (a cache miss). */
 	directoriesRead: number;
 	/** Candidate `*.jsonl` files considered, sidecars included. */
 	filesSeen: number;
-	/** `stat(2)` calls on files. The per-file budget allows 2; this uses 1. */
+	/**
+	 * `stat(2)` calls on files. The per-file budget allows 2. A JSONL uses 1; a
+	 * Durable header uses 2, the second on its store, which is the sort key and
+	 * the proof there is still something to resume.
+	 */
 	fileStats: number;
 	/** `stat(2)` calls on directories. */
 	directoryStats: number;
@@ -171,7 +202,10 @@ export interface HistoryScanCounters {
 	maxFileBytesRead: number;
 	/** Files whose first line parsed as a session header. */
 	headersParsed: number;
-	/** Files rejected because line 1 was not a session header (the sidecars). */
+	/**
+	 * Files rejected because line 1 was not a session header (the sidecars), or,
+	 * in the Durable directory, a header that does not sit beside its own store.
+	 */
 	nonSessionFiles: number;
 }
 
@@ -200,6 +234,16 @@ export interface HistoryPageQuery {
 	limit?: number | undefined;
 	/** A `nextCursor` from a previous page. */
 	cursor?: string | undefined;
+}
+
+/** Where a {@link HistoryIndex} looks besides the session JSONLs. */
+export interface HistoryIndexOptions {
+	/**
+	 * The Durable sessions directory, `<agent dir>/durable`
+	 * ({@link DURABLE_SESSIONS_DIR_NAME}). Absent: Durable sessions are not
+	 * history, and only draht's own session files are enumerated.
+	 */
+	durableDir?: string | undefined;
 }
 
 /** Raised when a caller hands back a cursor this index did not issue. */
@@ -331,14 +375,21 @@ function after(row: HistorySession, cursor: { mtimeNs: bigint; path: string }): 
  * directory's, and mtime is the sort key, so every known file is stat'd on
  * every enumeration. That is one stat per file — inside the ≤2 budget — and it
  * is what keeps a live session at the top of the list.
+ *
+ * **Durable sessions** ({@link HistoryIndexOptions.durableDir}) go through the
+ * same two levels: their directory is one more level-1 entry, their header
+ * files level-2 entries. Each also costs a stat of its store, the second of
+ * the two the budget allows.
  */
 export class HistoryIndex {
 	private readonly sessionsDir: string;
+	private readonly durableDir: string | undefined;
 	private directories = new Map<string, DirectoryEntry>();
 	private headers = new Map<string, HeaderMemo>();
 
-	constructor(sessionsDir: string) {
+	constructor(sessionsDir: string, options: HistoryIndexOptions = {}) {
 		this.sessionsDir = sessionsDir;
+		this.durableDir = options.durableDir;
 	}
 
 	/** One page of history, matching {@link HistoryPageQuery}. */
@@ -375,7 +426,29 @@ export class HistoryIndex {
 	enumerate(): { rows: HistorySession[]; counters: HistoryScanCounters } {
 		const counters = emptyCounters();
 		const rows: HistorySession[] = [];
-		if (!existsSync(this.sessionsDir)) return { rows, counters };
+		// Rebuilt rather than mutated, so a slug directory or a session file that
+		// has been deleted falls out of both caches instead of accumulating for
+		// the life of the daemon.
+		const directories = new Map<string, DirectoryEntry>();
+		const headers = new Map<string, HeaderMemo>();
+
+		this.enumerateSessionFiles(rows, counters, directories, headers);
+		this.enumerateDurableSessions(rows, counters, directories, headers);
+
+		this.directories = directories;
+		this.headers = headers;
+		rows.sort(newestFirst);
+		return { rows, counters };
+	}
+
+	/** The draht session JSONLs, one slug directory deep. */
+	private enumerateSessionFiles(
+		rows: HistorySession[],
+		counters: HistoryScanCounters,
+		directories: Map<string, DirectoryEntry>,
+		headers: Map<string, HeaderMemo>,
+	): void {
+		if (!existsSync(this.sessionsDir)) return;
 
 		let entries: Dirent[];
 		try {
@@ -383,85 +456,152 @@ export class HistoryIndex {
 		} catch {
 			// Unreadable store: report no history rather than failing the request
 			// that asked for it, exactly as the socket projection next door does.
-			return { rows, counters };
+			return;
 		}
-
-		// Rebuilt rather than mutated, so a slug directory or a session file that
-		// has been deleted falls out of both caches instead of accumulating for
-		// the life of the daemon.
-		const directories = new Map<string, DirectoryEntry>();
-		const headers = new Map<string, HeaderMemo>();
 
 		for (const entry of entries) {
 			if (!entry.isDirectory()) continue;
 			const dirPath = join(this.sessionsDir, entry.name);
 			counters.directoriesScanned++;
 
-			let dirMtimeNs: string;
-			try {
-				dirMtimeNs = String(statSync(dirPath, { bigint: true }).mtimeNs);
-				counters.directoryStats++;
-			} catch {
-				continue;
-			}
-
-			const cached = this.directories.get(dirPath);
-			let names: string[];
-			if (cached !== undefined && cached.mtimeNs === dirMtimeNs) {
-				names = cached.names;
-			} else {
-				counters.directoriesRead++;
-				try {
-					names = readdirSync(dirPath).filter((name) => name.endsWith(".jsonl"));
-				} catch {
-					names = [];
-				}
-			}
-			directories.set(dirPath, { mtimeNs: dirMtimeNs, names });
-
-			for (const name of names) {
+			const names = this.listDirectory(dirPath, ".jsonl", counters, directories);
+			for (const name of names ?? []) {
 				const filePath = join(dirPath, name);
-				counters.filesSeen++;
-
-				let stats: BigIntStats;
-				try {
-					stats = statSync(filePath, { bigint: true });
-					counters.fileStats++;
-				} catch {
-					// Deleted between the listing and the stat.
-					continue;
-				}
-
-				const ino = String(stats.ino);
-				const memo = this.headers.get(filePath);
-				let header: SessionHeader | null;
-				if (memo !== undefined && memo.ino === ino) {
-					header = memo.header;
-				} else {
-					header = this.readHeader(filePath, counters);
-				}
-				headers.set(filePath, { ino, header });
-				if (header === null) {
+				const read = this.headerOf(filePath, counters, headers);
+				if (read === null) continue;
+				if (read.header === null) {
 					counters.nonSessionFiles++;
 					continue;
 				}
 				counters.headersParsed++;
 
 				rows.push({
-					id: header.id,
-					cwd: header.cwd,
-					startedAt: header.startedAt,
+					id: read.header.id,
+					cwd: read.header.cwd,
+					startedAt: read.header.startedAt,
 					path: filePath,
-					mtimeMs: Number(stats.mtimeMs),
-					mtimeNs: stats.mtimeNs,
+					mtimeMs: Number(read.stats.mtimeMs),
+					mtimeNs: read.stats.mtimeNs,
 				});
 			}
 		}
+	}
 
-		this.directories = directories;
-		this.headers = headers;
-		rows.sort(newestFirst);
-		return { rows, counters };
+	/**
+	 * The Durable sessions: one flat directory of `<id>.sqlite` stores, each
+	 * with a header `<id>.session.json` the host wrote when it first served it.
+	 *
+	 * A header counts only beside its own store. One whose id is not its file
+	 * name would resume a different store from the one it describes, and one
+	 * whose store is gone would resume nothing but an empty session under an old
+	 * id; both are `nonSessionFiles`. The sort key is the later of the two
+	 * mtimes. Durable writes its store in WAL mode, so the store's mtime moves
+	 * when the log is checkpointed (at the latest when the host closes the
+	 * store), not on every commit.
+	 */
+	private enumerateDurableSessions(
+		rows: HistorySession[],
+		counters: HistoryScanCounters,
+		directories: Map<string, DirectoryEntry>,
+		headers: Map<string, HeaderMemo>,
+	): void {
+		const durableDir = this.durableDir;
+		if (durableDir === undefined || !existsSync(durableDir)) return;
+		counters.directoriesScanned++;
+
+		const names = this.listDirectory(durableDir, DURABLE_HEADER_SUFFIX, counters, directories);
+		for (const name of names ?? []) {
+			const filePath = join(durableDir, name);
+			const read = this.headerOf(filePath, counters, headers);
+			if (read === null) continue;
+			const header = read.header;
+			if (header === null || header.id !== name.slice(0, -DURABLE_HEADER_SUFFIX.length)) {
+				counters.nonSessionFiles++;
+				continue;
+			}
+
+			let store: BigIntStats;
+			try {
+				store = statSync(join(durableDir, `${header.id}.sqlite`), { bigint: true });
+				counters.fileStats++;
+			} catch {
+				counters.nonSessionFiles++;
+				continue;
+			}
+			counters.headersParsed++;
+
+			const newest = store.mtimeNs > read.stats.mtimeNs ? store : read.stats;
+			rows.push({
+				id: header.id,
+				cwd: header.cwd,
+				startedAt: header.startedAt,
+				path: filePath,
+				mtimeMs: Number(newest.mtimeMs),
+				mtimeNs: newest.mtimeNs,
+				harness: DURABLE_HARNESS_ID,
+			});
+		}
+	}
+
+	/**
+	 * The names in one directory ending in `suffix`, from the level-1 cache when
+	 * the directory's mtime has not moved, or `null` when it cannot be stat'd.
+	 */
+	private listDirectory(
+		dirPath: string,
+		suffix: string,
+		counters: HistoryScanCounters,
+		directories: Map<string, DirectoryEntry>,
+	): string[] | null {
+		let dirMtimeNs: string;
+		try {
+			dirMtimeNs = String(statSync(dirPath, { bigint: true }).mtimeNs);
+			counters.directoryStats++;
+		} catch {
+			return null;
+		}
+
+		const cached = this.directories.get(dirPath);
+		let names: string[];
+		if (cached !== undefined && cached.mtimeNs === dirMtimeNs) {
+			names = cached.names;
+		} else {
+			counters.directoriesRead++;
+			try {
+				names = readdirSync(dirPath).filter((name) => name.endsWith(suffix));
+			} catch {
+				names = [];
+			}
+		}
+		directories.set(dirPath, { mtimeNs: dirMtimeNs, names });
+		return names;
+	}
+
+	/**
+	 * One file's stat and its header (from the level-2 memo when its inode is
+	 * known), or `null` when the file was deleted between the listing and the
+	 * stat. A `header` of `null` is a file whose line 1 is not a session header.
+	 */
+	private headerOf(
+		filePath: string,
+		counters: HistoryScanCounters,
+		headers: Map<string, HeaderMemo>,
+	): { stats: BigIntStats; header: SessionHeader | null } | null {
+		counters.filesSeen++;
+
+		let stats: BigIntStats;
+		try {
+			stats = statSync(filePath, { bigint: true });
+			counters.fileStats++;
+		} catch {
+			return null;
+		}
+
+		const ino = String(stats.ino);
+		const memo = this.headers.get(filePath);
+		const header = memo !== undefined && memo.ino === ino ? memo.header : this.readHeader(filePath, counters);
+		headers.set(filePath, { ino, header });
+		return { stats, header };
 	}
 
 	/**

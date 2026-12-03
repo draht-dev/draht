@@ -20,6 +20,10 @@ import type { ModelRef } from "@draht/durable";
 import { serveAttachable } from "./attach.ts";
 import { StoreBusyError, stopStoreHolder } from "./lock.ts";
 import { type RunJsonLine, runSession, SessionInterrupted } from "./run.ts";
+import { writeSessionHeader } from "./session-header.ts";
+
+/** The ids the gateway mints and resumes; the id also names the store and its header, so nothing path-like passes. */
+const SESSION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,127}$/;
 
 const USAGE = `Usage: draht-durable run --store <file> [options] [input | -]
        draht-durable stop --store <file>
@@ -47,7 +51,9 @@ stop: ends the process holding the store (SIGTERM, then SIGKILL). The session's 
 --attachable: serves the session on draht's attach socket, <agent dir>/sockets/<id>.sock, the way the gateway
 spawns "draht --attachable": attached clients send input and see the transcript stream, and a tool call that
 needs approval is asked on the socket and waits there, across restarts. The session lives in
-<agent dir>/durable/<id>.sqlite (or the file --session <file> names), in the current directory. Runs until
+<agent dir>/durable/<id>.sqlite (or the file --session <file> names), in the current directory. Beside that
+default store the host writes <id>.session.json, which lists the session in the gateway's history so the phone
+can resume it; a --session <file> store is not listed. Runs until
 SIGTERM or SIGINT. --mode only takes rpc here, for the gateway's argv; the permission mode comes from
 DRAHT_PERMISSION_MODE. The project's own permissions.yml never applies.
 
@@ -193,13 +199,18 @@ async function serve(options: {
 	contextRoot?: string;
 }): Promise<number> {
 	const agentDir = getAgentDir();
+	if (options.sessionId !== undefined && !SESSION_ID_PATTERN.test(options.sessionId)) {
+		throw new Error(`--session-id takes letters, digits and dashes, got "${options.sessionId}"`);
+	}
 	const sessionId = options.sessionId ?? basename(options.session ?? "", ".sqlite");
 	let store: string;
+	// Set for the default store only, which is history: its header lets the gateway list the session and resume it.
+	let historyDir: string | undefined;
 	if (options.session !== undefined) store = resolve(options.session);
 	else {
-		const dir = join(agentDir, "durable");
-		mkdirSync(dir, { recursive: true, mode: 0o700 });
-		store = join(dir, `${sessionId}.sqlite`);
+		historyDir = join(agentDir, "durable");
+		mkdirSync(historyDir, { recursive: true, mode: 0o700 });
+		store = join(historyDir, `${sessionId}.sqlite`);
 	}
 	const cwd = process.cwd();
 	const session = await serveAttachable({
@@ -217,6 +228,8 @@ async function serve(options: {
 		projectTrusted: false,
 		onReport: (report) => console.error(`draht-durable: ${report.kind}:`, report.error),
 	});
+	// After the store lock and the socket: a host that was refused either writes nothing.
+	if (historyDir !== undefined) writeSessionHeader({ dir: historyDir, sessionId, cwd });
 	console.error(`draht-durable: serving session ${sessionId} on ${session.socketPath}`);
 	await new Promise<void>((done) => {
 		process.once("SIGINT", done);

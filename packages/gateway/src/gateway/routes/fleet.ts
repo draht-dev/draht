@@ -17,7 +17,7 @@ import { Hono } from "hono";
 import { upgradeWebSocket } from "hono/bun";
 import type { WSContext } from "hono/ws";
 import pkg from "../../../package.json" with { type: "json" };
-import type { UserRegistry } from "../../session/harness-resolver.js";
+import { harnessResumePort, type UserRegistry } from "../../session/harness-resolver.js";
 import { SessionLauncher, V1_SPAWNABLE_HARNESS_IDS } from "../../session/session-launcher.js";
 import { SessionResumer, SessionSpawner } from "../../session/spawn-primitive.js";
 import { logger } from "../logger";
@@ -101,6 +101,12 @@ export interface FleetRoutesOptions {
 	 * variable that relocates it.
 	 */
 	sessionsDir: string;
+	/**
+	 * Directory Durable sessions live in (`<agent dir>/durable`): their stores and
+	 * the header files that make them history. Absent: no Durable session is
+	 * listed or resumable.
+	 */
+	durableSessionsDir?: string;
 	/** Transport caps to advertise and enforce. Defaults to the protocol's. */
 	limits?: TransportLimits;
 	/**
@@ -502,7 +508,7 @@ export function createFleetRoutes(options: FleetRoutesOptions): Hono {
 	 * needing its own ownership and hygiene story, to save a rebuild that costs
 	 * roughly 0.5–2 s once, at daemon start.
 	 */
-	const history = new HistoryIndex(options.sessionsDir);
+	const history = new HistoryIndex(options.sessionsDir, { durableDir: options.durableSessionsDir });
 
 	/**
 	 * The status cache, owned here so it lives exactly as long as this surface.
@@ -583,8 +589,15 @@ export function createFleetRoutes(options: FleetRoutesOptions): Hono {
 	// Constructed unconditionally, even when a test injects its own port: the
 	// constructor stores thunks and nothing else — no directory is read, no
 	// process is started — so an unused resumer costs an object.
+	const { userRegistry } = options;
 	const resumer = new SessionResumer({
 		spawner,
+		// A history row a registry harness recorded (a Durable session) is started by that harness again, which needs the
+		// registry; without one such a row is refused rather than handed to draht.
+		resolveHarness:
+			userRegistry === undefined
+				? undefined
+				: harnessResumePort({ registry: userRegistry.load, spawnableHarnessIds: V1_SPAWNABLE_HARNESS_IDS }),
 		socketDir: options.socketDir,
 		agentDir: dirname(options.socketDir),
 		history: () => history.enumerate().rows,
@@ -600,7 +613,6 @@ export function createFleetRoutes(options: FleetRoutesOptions): Hono {
 	const resumeSession: ResumeSessionPort = options.resumeSession ?? ((sessionId: string) => resumer.resume(sessionId));
 
 	// One launcher per daemon, for the resumer's reason: built in `onOpen`, each connection would get its own empty in-flight set.
-	const { userRegistry } = options;
 	const launcher =
 		userRegistry === undefined
 			? undefined
@@ -696,6 +708,8 @@ export function createFleetRoutes(options: FleetRoutesOptions): Hono {
 					cwd: session.cwd,
 					startedAt: session.startedAt,
 					path: session.path,
+					// Only on a row a registry harness resumes (a Durable session); JSON drops it from a draht row.
+					harness: session.harness,
 				})),
 				counters: page.counters,
 			});

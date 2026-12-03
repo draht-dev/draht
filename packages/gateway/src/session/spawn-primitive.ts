@@ -765,7 +765,7 @@ export interface SpawnOutcome {
 
 /** Structural, not `harness-resolver.ts`'s `ResolvedHarnessLaunch`: that file already imports from this one. */
 export interface SessionLaunchRequest {
-	/** Minted by the daemon. Never supplied by a client. */
+	/** Minted by the daemon, or a recorded session's id from the daemon's own history index. Never supplied by a client. */
 	sessionId: string;
 	/** Canonical absolute, already ownership-walked and root-contained by the resolver. */
 	executable: string;
@@ -1154,8 +1154,26 @@ export interface SessionResumerOptions extends SessionSpawnerOptions {
 	/** The ids the fleet currently holds a live socket for. */
 	liveIds: () => Iterable<string>;
 	/** Spawn seam. Tests inject one; nothing else should. */
-	spawner?: SessionSpawner;
+	spawner?: Pick<SessionSpawner, "resume" | "launch">;
+	/**
+	 * How a session a registry harness recorded (a history row with a `harness`, such as a Durable session) is
+	 * started again. Throws {@link SpawnRefusedError} to refuse. Absent when the daemon has no registry: such a row
+	 * is then refused, never started as draht.
+	 */
+	resolveHarness?: HarnessResumePort;
 }
+
+/** Structural, not `harness-resolver.ts`'s `ResolvedHarnessResume`: that file already imports from this one. */
+export interface HarnessResumeLaunch {
+	executable: string;
+	leadingArgs: readonly string[];
+	/** Canonical absolute. The spawn's cwd AND its `--context-root`. */
+	projectRoot: string;
+	credentialEnv: readonly string[];
+}
+
+/** A harness id and the directory its session ran in, to the launch that resumes it. */
+export type HarnessResumePort = (harnessId: string, cwd: string) => HarnessResumeLaunch;
 
 /**
  * The port the attach bridge is given: session id in, typed outcome out.
@@ -1168,7 +1186,8 @@ export interface SessionResumerOptions extends SessionSpawnerOptions {
 export class SessionResumer {
 	readonly #history: () => readonly HistorySession[];
 	readonly #liveIds: () => Iterable<string>;
-	readonly #spawner: SessionSpawner;
+	readonly #spawner: Pick<SessionSpawner, "resume" | "launch">;
+	readonly #resolveHarness: HarnessResumePort | undefined;
 	readonly #socketDir: string;
 	readonly #uid: number;
 	/**
@@ -1200,6 +1219,7 @@ export class SessionResumer {
 		this.#history = options.history;
 		this.#liveIds = options.liveIds;
 		this.#spawner = options.spawner ?? new SessionSpawner(options);
+		this.#resolveHarness = options.resolveHarness;
 		this.#socketDir = options.socketDir;
 		this.#uid = process.getuid?.() ?? 0;
 	}
@@ -1259,12 +1279,40 @@ export class SessionResumer {
 		}
 
 		try {
-			await this.#spawner.resume({ id: row.id, path: row.path, cwd: row.cwd });
+			if (row.harness === undefined) await this.#spawner.resume({ id: row.id, path: row.path, cwd: row.cwd });
+			else await this.#launchRecorded(row, row.harness);
 			return { code: "resumed", message: "the session is live again" };
 		} catch (error) {
 			if (error instanceof SpawnRefusedError) return { code: error.code, message: error.message };
 			return { code: "spawn_failed", message: error instanceof Error ? error.message : String(error) };
 		}
+	}
+
+	/**
+	 * A session a registry harness recorded, started again by that harness under its own id.
+	 *
+	 * The harness and the directory come from the daemon's history row, and the program from the registry: nothing
+	 * from the wire but the id, which was already resolved against that history.
+	 */
+	async #launchRecorded(row: HistorySession, harnessId: string): Promise<void> {
+		if (this.#resolveHarness === undefined) {
+			throw new SpawnRefusedError(
+				"refused",
+				`this session runs on the "${harnessId}" harness, and this daemon has no registry to start it from`,
+			);
+		}
+		// Before the registry is read, so a moved project answers cwd_missing as a draht session does, not a refusal.
+		if (!existsSync(row.cwd)) {
+			throw new SpawnRefusedError("cwd_missing", `the directory this session ran in no longer exists: ${row.cwd}`);
+		}
+		const launch = this.#resolveHarness(harnessId, row.cwd);
+		await this.#spawner.launch({
+			sessionId: row.id,
+			executable: launch.executable,
+			leadingArgs: launch.leadingArgs,
+			projectRoot: launch.projectRoot,
+			credentialEnv: launch.credentialEnv,
+		});
 	}
 
 	/** The uid of a `<id>.sock` owned by somebody else, or null. */

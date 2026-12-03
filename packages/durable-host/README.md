@@ -39,7 +39,8 @@ This is the argv the gateway gives a spawned `draht`, so a registry entry `draht
 - **Permission:** a tool call that needs approval parks and is sent as a `permission_request` (options `allow`, `deny`) to clients that declared `permission-relay`, and to each such client that attaches later. The answer resumes the call; the deadline is `DRAHT_PERMISSION_EXPIRY_MS` or draht's default. A host that stops takes its prompts down as `cancelled`, and the parked call stays in the store: the next host for the session asks again with the same request id.
 - **Store:** `<agent dir>/durable/<id>.sqlite`, or the file `--session <file>` names. Starting the host again with the same id continues the session, including work a killed host left.
 - **Permission mode** comes from `DRAHT_PERMISSION_MODE` (`--mode` only takes `rpc`, for the gateway's argv). The project's own `permissions.yml` never applies.
-- **Not wired:** resuming such a session from the phone. The gateway resumes from the draht session files it enumerates, and a Durable session has none; start a host for the same id by hand (the gateway mints a new id for every spawn).
+- **History:** beside the store the host writes `<id>.session.json`, one line naming the id, the directory and the start time. The gateway lists the session in its fleet and `GET /history` from that file, and a `session_resume` from the phone starts this host again for the same id through the registry's `draht-durable` entry. A session in a `--session <file>` store gets no header and is not listed.
+- **Session id:** letters, digits and dashes, as the gateway mints them; the id names the store and its header.
 
 Exit codes: 0 answered or nothing left to do, 1 unanswered or failed, 2 usage, 3 the store is in use, 130 interrupted (SIGINT or SIGTERM close the session with its work kept).
 

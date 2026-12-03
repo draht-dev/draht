@@ -1,5 +1,7 @@
 # Changelog
 
+## [Unreleased]
+
 ## [2026.12.3-2] - 2026-12-03
 
 ### Fixed

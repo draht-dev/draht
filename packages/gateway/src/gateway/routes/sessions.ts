@@ -138,7 +138,7 @@ export function createSessionRoutes(manager: SessionManager, config?: GatewaySet
 		console.log(`[SESSION CREATE] Received session creation request`);
 
 		const contentType = c.req.header("Content-Type") ?? "";
-		console.log(`[SESSION CREATE] Content-Type: ${contentType}`);
+		console.log(`[SESSION CREATE] JSON body: ${contentType.includes("application/json")}`);
 
 		if (contentType.includes("application/json")) {
 			// Check if body is actually present (Content-Length > 0 or body not empty)
@@ -213,25 +213,26 @@ export function createSessionRoutes(manager: SessionManager, config?: GatewaySet
 	// POST /:id/input — validate the request, then refuse: a session has no stdin
 	app.post("/:id/input", async (c): Promise<Response> => {
 		const sessionId = c.req.param("id");
-		console.log(`[INPUT] Received input request for session ${sessionId}`);
+		console.log(`[INPUT] Received input request`);
 
 		const session = manager.get(sessionId);
 
 		if (!session) {
-			console.log(`[INPUT] Session ${sessionId} not found`);
+			console.log(`[INPUT] Session not found`);
 			return c.json({ error: "Session not found" }, 404);
 		}
 
 		let body: unknown;
 		try {
 			body = await c.req.json();
-		} catch (err) {
-			console.log(`[INPUT] Invalid JSON body:`, err);
+		} catch {
+			// Parser errors may quote request contents; log only the failure category.
+			console.log(`[INPUT] Invalid JSON body`);
 			return c.json({ error: "Invalid JSON body" }, 400);
 		}
 
 		if (!body || typeof body !== "object" || !("text" in body)) {
-			console.log(`[INPUT] Missing text field in body:`, body);
+			console.log(`[INPUT] Missing text field in body`);
 			return c.json({ error: "Missing 'text' field in request body" }, 400);
 		}
 
@@ -241,10 +242,10 @@ export function createSessionRoutes(manager: SessionManager, config?: GatewaySet
 			return c.json({ error: "'text' must be a string" }, 400);
 		}
 
-		console.log(`[INPUT] Received text for session ${sessionId}:`, text.slice(0, 50));
+		console.log(`[INPUT] Received input for session ${session.id}, characters: ${text.length}`);
 
 		// NO LAZY SPAWN. See NO_PROCESS above.
-		console.log(`[INPUT] Session ${sessionId} has no process; refusing rather than spawning`);
+		console.log(`[INPUT] Session ${session.id} has no process; refusing rather than spawning`);
 		return c.json({ error: NO_PROCESS }, 409);
 	});
 

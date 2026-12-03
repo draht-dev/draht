@@ -2,6 +2,7 @@
 	"name": "@draht/knowledge",
 	"version": "2026.12.3-2",
 	"description": "Client knowledge base — per-client vector DB for knowledge persistence across projects",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

@@ -2,6 +2,7 @@
 	"name": "@draht/schema",
 	"version": "2026.12.3-2",
 	"description": "JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

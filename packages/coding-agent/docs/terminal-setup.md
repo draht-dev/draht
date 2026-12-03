@@ -16,6 +16,7 @@ draht uses extended-key protocols so terminals can distinguish combinations such
 | An IME candidate window appears in the wrong place | [WezTerm](#wezterm) or [IntelliJ IDEA](#intellij-idea-integrated-terminal) |
 | Modified keys fail only inside tmux | [Run draht in tmux](tmux.md) |
 | `Alt+M` types `µ`, or another `Alt` shortcut types a character, on macOS | [Use Option as Alt on macOS](#use-option-as-alt-on-macos) |
+| After draht exits, moving the mouse or typing puts text such as `[<35;12;5M` or `[;;;129:3u` into the shell prompt | [Recover the terminal after draht was killed](#recover-the-terminal-after-draht-was-killed) |
 
 Use `/hotkeys` to inspect draht's active shortcuts. See [Keybindings](keybindings.md) to change them.
 
@@ -237,7 +238,33 @@ draht automatically detects OSC 8 hyperlinks, inline image protocols, and trueco
 
 Settings take precedence over environment variables. An unset value or `auto` preserves automatic detection.
 
+GNU screen forwards truecolor only with `truecolor on` in `~/.screenrc` (screen 4.7 or later), so draht uses 256 colors when `TERM` starts with `screen`. If you enabled it, set `DRAHT_TRUE_COLOR=1`.
+
 Only force a capability supported by the complete terminal path. Unsupported escape sequences can corrupt rendering. See [Environment Variables](environment-variables.md#draht-process-configuration) and [Settings](settings.md) for the canonical value definitions.
+
+## Recover the terminal after draht was killed
+
+draht turns on key, mouse, and paste reporting while it runs, and the alternate screen in fullscreen mode. It turns them off when it exits. If draht is killed (`kill -9`, Task Manager, out of memory), they stay on and the shell types the reports into the prompt.
+
+The real fix is to find what kills draht and stop it. Look for `JavaScript heap out of memory` in the terminal, or a script or IDE that ends the process, and [open an issue](https://github.com/draht-dev/draht/issues) with what you find.
+
+To reset the terminal, run this in the affected pane. Starting and quitting draht again is not enough.
+
+bash or zsh:
+
+```bash
+printf '\e[<16u\e[=0;1u\e[>4;0m\e[?2004;1000;1002;1003;1004;1006l\e[?7;25h'
+```
+
+PowerShell:
+
+```powershell
+$e = [char]27; [Console]::Write("$e[<16u$e[=0;1u$e[>4;0m$e[?2004;1000;1002;1003;1004;1006l$e[?7;25h")
+```
+
+If the prompt still shows draht's last screen, also run `printf '\e[?1049l'` or `[Console]::Write("$([char]27)[?1049l")`. Only in that case: otherwise it confuses the shell's line editor.
+
+If you cannot type in the pane, start draht in another tab and ask it: "Reset my other terminal tab with the reset sequence from draht's terminal-setup docs." Then press `Ctrl+C` in the fixed tab to clear the line.
 
 ## Program status
 
@@ -252,3 +279,31 @@ draht reports its state with the [Program Status Protocol (OSC 7501)](https://ww
 | `idle` | draht started, or you cancelled the run. |
 
 Reports never contain prompts or model output. draht sends them only after the terminal answers the protocol's support query; tmux and screen do not forward them. Set `DRAHT_PROGRAM_STATUS=1` to send reports without asking, or `DRAHT_PROGRAM_STATUS=0` to turn them off.
+
+## Program resume
+
+draht tells the terminal how to bring the session back after the terminal restarts, with the [Program Resume Protocol (OSC 7577)](https://www.superlogical.com/rex/docs/build/program-resume). Terminals that support it set `OSC7577_TOKEN` in the environment; draht reports only when it is set.
+
+The command contains everything needed to resume the session, because the terminal runs it without draht's environment: the session ID (or the file path for a session opened from outside the session directory), `--agent-dir` and `--session-dir` when those folders are not the default, and the restriction and resource flags draht was started with, as typed (tools, extensions, skills, prompt templates, themes, context files, system prompts, project trust, `--models`). For example, `draht --session <id> -t read,grep`. The terminal runs it in the session's directory. Other flags are left out, because the session keeps its model, thinking level, and name. The command draht prints when you quit is the same without the repeated flags.
+
+draht updates the command when you start, resume, or fork a session, and once a new session has its first message. It removes the command while a new session has no messages, when you quit (`Ctrl+D`, `Ctrl+C` twice, `/quit`), and, if draht was started with flags, when you open a session from another directory, because relative paths in the flags would point elsewhere. When the terminal closes or restarts and ends draht, draht leaves the command in place, so the terminal can resume it.
+
+The terminal resumes a command only if a rule trusts it. Rex rules with a `flags` table do not work for draht yet (Node overwrites the command line Rex checks them against), so add one rule per flag combination you use, with the flags in the order you type them. In Rex's `init.lua`:
+
+```lua
+-- One rule per command: the words after `draht`, as draht reports them.
+local function trust_draht(name, ...)
+	rex.set("resume.trust.draht_" .. name, { command = { "draht", ... } })
+end
+
+local id = rex.match.uuid
+trust_draht("plain", "--session", id)
+trust_draht("readonly", "--session", id, "-t", "read,grep,find,ls")
+trust_draht("readonly_noext", "--session", id, "-t", "read,grep,find,ls", "--no-extensions")
+-- A separate profile set with DRAHT_CODING_AGENT_DIR and DRAHT_CODING_AGENT_SESSION_DIR: absolute paths, before --session
+trust_draht("work", "--agent-dir", "/home/you/.draht/work/agent", "--session-dir", "/home/you/.draht/work/agent/sessions", "--session", id)
+```
+
+A draht started with a combination no rule lists comes back as a plain shell, not without its flags.
+
+draht removes `OSC7577_TOKEN` from its own environment at startup, so shells, editors, and extension processes it starts cannot replace its command or register commands of their own. Whether and when the terminal resumes a command is up to the terminal.

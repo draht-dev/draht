@@ -21,7 +21,5 @@ export function registerLazyOAuthFlows(): void {
 		radius: async (options) => (await import("./auth/oauth/radius.ts")).createRadiusOAuth(options),
 		opencodeGo: async () => (await import("./auth/oauth/opencode-go.ts")).opencodeGoOAuth,
 		opencode: async () => (await import("./auth/oauth/opencode-go.ts")).opencodeOAuth,
-		googleAntigravity: async () => (await import("./auth/oauth/google-antigravity.ts")).antigravityOAuth,
-		googleGeminiCli: async () => (await import("./auth/oauth/google-gemini-cli.ts")).geminiCliOAuth,
 	});
 }

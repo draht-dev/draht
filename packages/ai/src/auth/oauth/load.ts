@@ -26,8 +26,6 @@ type OAuthFlowLoaders = {
 	radius: (options: { name: string; gateway: string }) => OAuthAuth | Promise<OAuthAuth>;
 	opencodeGo: () => OAuthAuth | Promise<OAuthAuth>;
 	opencode: () => OAuthAuth | Promise<OAuthAuth>;
-	googleAntigravity: () => OAuthAuth | Promise<OAuthAuth>;
-	googleGeminiCli: () => OAuthAuth | Promise<OAuthAuth>;
 };
 
 let bundledLoaders: OAuthFlowLoaders | undefined;
@@ -94,14 +92,4 @@ export const loadOpenCodeGoOAuth = async (): Promise<OAuthAuth> => {
 export const loadOpenCodeOAuth = async (): Promise<OAuthAuth> => {
 	if (bundledLoaders) return bundledLoaders.opencode();
 	return ((await importOAuthModule("./opencode-go.ts")) as { opencodeOAuth: OAuthAuth }).opencodeOAuth;
-};
-
-export const loadGoogleAntigravityOAuth = async (): Promise<OAuthAuth> => {
-	if (bundledLoaders) return bundledLoaders.googleAntigravity();
-	return ((await importOAuthModule("./google-antigravity.ts")) as { antigravityOAuth: OAuthAuth }).antigravityOAuth;
-};
-
-export const loadGoogleGeminiCliOAuth = async (): Promise<OAuthAuth> => {
-	if (bundledLoaders) return bundledLoaders.googleGeminiCli();
-	return ((await importOAuthModule("./google-gemini-cli.ts")) as { geminiCliOAuth: OAuthAuth }).geminiCliOAuth;
 };

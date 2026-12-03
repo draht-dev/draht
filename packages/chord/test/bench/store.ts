@@ -17,7 +17,7 @@ import { SqliteStorage } from "../../../durable/src/storage/sqlite/storage.ts";
 import { commitWrites } from "../../../durable/src/testing/commit-writes.ts";
 import { BACKGROUND_CONTEXT as context } from "../../src/context/index.ts";
 import { int, local, method, obj, str } from "../../src/contracts/index.ts";
-import { defineState, type SingletonHandle } from "../../src/documents/index.ts";
+import { defineDocument, type SingletonHandle } from "../../src/documents/index.ts";
 import { createHost, defineFacet } from "../../src/host/index.ts";
 import { openNodeSqliteDatabase } from "../../src/sqlite/node.ts";
 import { sqliteBackend } from "../../src/store/backend.ts";
@@ -26,7 +26,7 @@ import { lt } from "../../src/store/expression.ts";
 import { query } from "../../src/store/query.ts";
 import { TableSql, tableSqlName } from "../../src/store/sql.ts";
 import type { StagedWrite } from "../../src/store/step.ts";
-import { type ChordStore, openStore } from "../../src/store/store.ts";
+import { openStore } from "../../src/store/store.ts";
 import { defineTable } from "../../src/store/table.ts";
 import { TableChanges } from "../../src/store/table-changes.ts";
 import { evolveTable } from "../../src/store/table-evolve.ts";
@@ -76,9 +76,9 @@ const VALUE = { title: "a note", body: "x".repeat(200), n: 0 };
 function chordDeltas(outbox: boolean) {
 	return async () => {
 		const { path, remove } = await file();
-		const store = (await openStore(sqliteBackend(await openNodeSqliteDatabase(path)), context, {
+		const store = await openStore(sqliteBackend(await openNodeSqliteDatabase(path)), context, {
 			outbox,
-		})) as ChordStore;
+		});
 		const address = { namespace: "chord", owner: "bench.store", kind: "note", key: "" };
 		const base = { version: 1, fingerprint: "0123456789abcdef", value: VALUE };
 		let id = 0;
@@ -147,9 +147,9 @@ const IndexedEdits = defineTable("edits", {
 function chordPuts(outbox: boolean) {
 	return async () => {
 		const { path, remove } = await file();
-		const store = (await openStore(sqliteBackend(await openNodeSqliteDatabase(path)), context, {
+		const store = await openStore(sqliteBackend(await openNodeSqliteDatabase(path)), context, {
 			outbox,
-		})) as ChordStore;
+		});
 		const table = tableSqlName("bench.store", Edits.name);
 		const sql = new TableSql(table, Edits.columns, Edits.rows.physical, Edits.key);
 		const fence = { admit: () => true, adopt: () => {} };
@@ -200,9 +200,9 @@ async function durableEntries() {
 /** The heap after GC, in KiB. */
 const NoteSchema = obj({ title: str(), body: str(), n: int() });
 
-const InMemoryNote = defineState("bench.note", { schema: NoteSchema, version: 1, initial: () => ({ ...VALUE }) });
+const InMemoryNote = defineDocument("bench.note", { schema: NoteSchema, version: 1, initial: () => ({ ...VALUE }) });
 
-const PersistedNote = defineState("bench.note", {
+const PersistedNote = defineDocument("bench.note", {
 	schema: NoteSchema,
 	version: 1,
 	initial: () => ({ ...VALUE }),
@@ -227,7 +227,7 @@ function chordTransactions(options: {
 		const host = createHost({ store, onError: () => {} });
 		const facet = defineFacet((h) =>
 			h.serve(Counter, (_, self) => {
-				note = self.state(options.persist ? PersistedNote : InMemoryNote);
+				note = self.document(options.persist ? PersistedNote : InMemoryNote);
 				return { touch: async () => null };
 			}),
 		);
@@ -329,7 +329,7 @@ console.log(`heap after GC: ${heap() - before} KiB above the start`);
 /** A file store with `count` rows of `Edits` at version 1 (one commit), as a table handle. */
 async function filledEdits(count: number, body = VALUE.body, definition: typeof Edits = Edits) {
 	const { path, remove } = await file();
-	const store = (await openStore(sqliteBackend(await openNodeSqliteDatabase(path)), context)) as ChordStore;
+	const store = await openStore(sqliteBackend(await openNodeSqliteDatabase(path)), context);
 	const table = tableSqlName("bench.store", Edits.name);
 	const fence = { admit: () => true, adopt: () => {} };
 	await prepareTables([{ definition, table }], store, fence, "bench", context);

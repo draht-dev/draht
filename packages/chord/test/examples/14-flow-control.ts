@@ -6,7 +6,7 @@
 //   node --conditions=source --experimental-strip-types test/examples/14-flow-control.ts
 import { BACKGROUND_CONTEXT } from "../../src/context/index.ts";
 import { hostKind, local, method, obj, remote, str } from "../../src/contracts/index.ts";
-import { defineState } from "../../src/documents/index.ts";
+import { defineDocument } from "../../src/documents/index.ts";
 import { createHost, defineFacet, type Host } from "../../src/host/index.ts";
 import { binaryCodec, describeMessage, type Link, memoryLinkPair } from "../../src/link/index.ts";
 
@@ -29,14 +29,14 @@ const View = remote("example.view", {
 	version: 1,
 	params: { session: str() },
 	hostAddress: ({ session }) => Session({ id: session }),
-	variants: { owner: { state: { reply: obj({ text: str() }) } } },
+	state: { reply: obj({ text: str() }) },
 });
 
-const ReplyDoc = defineState("reply", { schema: obj({ text: str() }), version: 1, initial: () => ({ text: "" }) });
+const ReplyDoc = defineDocument("reply", { schema: obj({ text: str() }), version: 1, initial: () => ({ text: "" }) });
 
 const workerFacet = defineFacet<P>((host) => {
 	host.serve(Reply, (_, self) => {
-		const doc = self.state(ReplyDoc);
+		const doc = self.document(ReplyDoc);
 		return {
 			reply: doc,
 			append: async (token, ctx) => {
@@ -47,10 +47,7 @@ const workerFacet = defineFacet<P>((host) => {
 			},
 		};
 	});
-	host.serve(View, (_params, _principal, self) => ({
-		variant: "owner",
-		members: { reply: self.get(Reply, {}).reply },
-	}));
+	host.serve(View, (_params, _principal, self) => ({ reply: self.get(Reply, {}).reply }));
 });
 
 /** A worker for `id`, loaded. */

@@ -699,7 +699,7 @@ describe("default model selection", () => {
 		expect(defaultModelPerProvider.minimax).toBe("MiniMax-M3");
 		expect(defaultModelPerProvider["minimax-cn"]).toBe("MiniMax-M3");
 		expect(defaultModelPerProvider.cerebras).toBe("gpt-oss-120b");
-		expect(defaultModelPerProvider["ant-ling"]).toBe("Ring-2.6-1T");
+		expect(defaultModelPerProvider["ant-ling"]).toBe("Ling-3.1-flash");
 	});
 
 	test("built-in chat providers have defaults in their generated catalogs", () => {
@@ -803,7 +803,7 @@ describe("default model selection", () => {
 
 	describe("persisted default model scoping", () => {
 		const tempDirs: string[] = [];
-		const sonnet = getModel("anthropic", "claude-sonnet-4-5")!;
+		const sonnet = getModel("anthropic", "claude-sonnet-4-6")!;
 		const opus = getModel("anthropic", "claude-opus-4-8")!;
 
 		afterEach(() => {

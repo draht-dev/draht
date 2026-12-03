@@ -38,6 +38,7 @@ function createFakeSession(sessionId: string, onPrompt?: (text: string) => void 
 			getHeader: () => ({ id: sessionId }),
 			getCwd: () => process.cwd(),
 			getSessionDir: () => process.cwd(),
+			getCustomSessionDir: () => undefined,
 			isPersisted: () => false,
 		},
 		sessionFile: undefined,

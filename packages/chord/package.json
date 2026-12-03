@@ -1,6 +1,6 @@
 {
 	"name": "@draht/chord",
-	"version": "2026.11.27-1",
+	"version": "2026.12.3-2",
 	"description": "Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, workers, web and terminal clients",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -176,7 +176,7 @@
 	"peerDependencies": {
 		"esbuild": "^0.28.2",
 		"react": "^19.2.7",
-		"ws": "^8.21.0"
+		"ws": "^8.23.0"
 	},
 	"peerDependenciesMeta": {
 		"esbuild": {
@@ -197,6 +197,6 @@
 		"react": "^19.2.7",
 		"react-dom": "^19.2.7",
 		"vitest": "4.1.12",
-		"ws": "^8.21.0"
+		"ws": "^8.23.0"
 	}
 }

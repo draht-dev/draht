@@ -16,6 +16,7 @@ const chordSrcContext = fileURLToPath(new URL("../chord/src/context/index.ts", i
 const chordSrcDelta = fileURLToPath(new URL("../chord/src/delta/index.ts", import.meta.url));
 const tuiSrcIndex = fileURLToPath(new URL("../tui/src/index.ts", import.meta.url));
 const mcpSrcIndex = fileURLToPath(new URL("../mcp/src/index.ts", import.meta.url));
+const mcpSrcConfigSchema = fileURLToPath(new URL("../mcp/src/config-schema.ts", import.meta.url));
 const mcpSrcOAuth = fileURLToPath(new URL("../mcp/src/oauth/index.ts", import.meta.url));
 const mcpSrcTesting = fileURLToPath(new URL("../mcp/src/testing/index.ts", import.meta.url));
 const rlmSrcIndex = fileURLToPath(new URL("../rlm/src/index.ts", import.meta.url));
@@ -67,6 +68,7 @@ export default defineConfig({
 			{ find: /^@draht\/chord\/delta$/, replacement: chordSrcDelta },
 			{ find: /^@draht\/tui$/, replacement: tuiSrcIndex },
 			{ find: /^@draht\/mcp$/, replacement: mcpSrcIndex },
+			{ find: /^@draht\/mcp\/config-schema$/, replacement: mcpSrcConfigSchema },
 			{ find: /^@draht\/mcp\/oauth$/, replacement: mcpSrcOAuth },
 			{ find: /^@draht\/mcp\/testing$/, replacement: mcpSrcTesting },
 			{ find: /^@draht\/rlm$/, replacement: rlmSrcIndex },

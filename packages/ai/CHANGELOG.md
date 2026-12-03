@@ -2,6 +2,68 @@
 
 ## [Unreleased]
 
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(ai,mcp,p2): close browser connections left open when loopback servers close (badlogic/pi-mono#12744)
+- test(ai): replace retired google/gemini-2.5-flash in OpenRouter tests
+- feat(ai): add openrouter-images API for POST /images
+- feat(ai): rename chat image API to openrouter-chat-images
+- refactor(ai): extract shared OpenRouter image helpers
+- refactor(ai): use postJsonRequest in openrouter-images
+- fix(ai): retry Bedrock "Too many tokens" throttling (badlogic/pi-mono#12574)
+- fix(ai): detect OpenCode Go body size limit as context overflow (badlogic/pi-mono#12700)
+- fix(ai): narrow OpenRouter empty-stop retries to MALFORMED_RESPONSE
+- fix(ai): retry native Google MALFORMED_RESPONSE stops
+- fix(ai): keep URL-safe base64 Google thought signatures on replay (badlogic/pi-mono#12689)
+- fix(ai): retry "upstream SSE stream failed" gateway errors (badlogic/pi-mono#12688)
+- refactor(ai): simplify reasoning_details merging
+- fix(ai): preserve reasoning_details signatures
+- fix(codemode): pass sessionId to classifier and image model calls
+- fix(ai): keep Codex WebSocket continuation when max output tokens change
+- fix(ai): image models test allows image models of other providers (Radius) beside OpenRouter's
+- fix(ai): preserve the deprecated Ant Ling thinking format
+- fix(ai): price image output tokens at the image rate
+- feat(ai): add Radius decision and image models to static catalog
+- feat(ai): report image output tokens in usage
+- fix(ai): report reasoning tokens in image and decision usage
+- fix(ai): check finish_reason and cost in openrouter-images
+- feat(ai): add image model support to Radius provider
+- feat(ai): add pi-image API (badlogic/pi-mono#12535)
+- fix(ai): replay GitHub Copilot reasoning_opaque in openai-completions (badlogic/pi-mono#12505)
+- feat(ai,coding-agent): add image generation options
+- fix(ai,coding-agent): update tests and defaults for removed catalog models
+- fix(ai): Together models removed from the upstream catalog
+- fix(ai): Qwen Token Plan test expects low effort on DeepSeek V4 Flash 0731 and V4 Pro 0813
+- fix(ai): Baseten test no longer names GLM-5.2-Fast, which the live model listing dropped
+- refresh the model catalog from live sources
+- docs(ai): record why OpenAI models have no prompt cache warming (badlogic/pi-mono#12558)
+- fix(ai): stop sending earlier reasoning to Bedrock Kimi K3 models (badlogic/pi-mono#12555)
+- feat(ai): keep the prompt cache across effort and tool changes on GitHub Copilot (badlogic/pi-mono#12539)
+- fix(ai): send models.dev reasoning effort for Bedrock flat reasoning_effort models (badlogic/pi-mono#12551)
+- feat(ai,coding-agent): load Ant Ling models from models.dev
+- fix(ai,coding-agent): replace models removed from the upstream catalog (badlogic/pi-mono#12552)
+- docs(ai): explain which OpenRouter stops are retried
+- feat(ai): post pi-decision requests to /decision
+- feat(ai): rename pi-classifier API to pi-decision
+- fix(ai): retry OpenRouter empty stops with a failing native_finish_reason
+- fix(ai): avoid overflow matches inside longer identifiers (badlogic/pi-mono#12438)
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- fix(ai,coding-agent): report HTTP error responses to onResponse (badlogic/pi-mono#12502)
+- fix(ai): take Claude thinking off support from Anthropic's models.dev entry (badlogic/pi-mono#12489)
+- fix(ai,coding-agent): add Copilot gpt-6-luna-decisions and filter classifiers by account (badlogic/pi-mono#12495)
+- fix(ai): replace models removed from the upstream catalog in tests (badlogic/pi-mono#12492)
+- feat(ai): expose OpenRouter classifier responseId and reported cost
+- fix(ai): record OpenRouter native_finish_reason
+- fix(ai): support xhigh thinking on Gemini 4 Hydrogen and Neon
+- remove leftover Google Gemini CLI and Antigravity login support
+
+### Fixed
+
+- OpenRouter chat image models use the openrouter-chat-images API in the committed catalog
+- remove pi references leaked by upstream sync
+
 ## [2026.11.27-1] - 2026-11-27
 
 ### Changed

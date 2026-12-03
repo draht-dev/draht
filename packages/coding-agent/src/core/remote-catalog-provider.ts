@@ -193,6 +193,22 @@ export function withRemoteCatalog(
 }
 
 /**
+ * Rewrite a saved OpenRouter list from a draht release before the rename, where `openrouter-images`
+ * meant the chat completions image API, to `openrouter-chat-images`. `openrouter-images` now means
+ * `POST /images`, so a stale list would send chat-only image models there until the next network
+ * refresh, which print mode never runs. A list saved after the rename always holds
+ * `openrouter-chat-images` models, so a list with image models but none of those is old. Remove once
+ * no supported draht release saves lists from before the rename.
+ */
+function migrateOpenRouterChatImageApi(models: readonly AnyModel[]): readonly AnyModel[] {
+	if (!models.some((model) => model.api === "openrouter-images")) return models;
+	if (models.some((model) => model.api === "openrouter-chat-images")) return models;
+	return models.map((model) =>
+		model.api === "openrouter-images" ? { ...model, api: "openrouter-chat-images" } : model,
+	);
+}
+
+/**
  * Like `withRemoteCatalog`, but on each network refresh the catalog (built-in models plus a newer
  * remote catalog) is passed through `personalize` and the result is saved. The saved entry holds
  * the personalized list, not the remote catalog, and replaces the catalog, including offline.
@@ -215,7 +231,9 @@ export function withPersonalizedCatalog(
 		getModels: () => getAllModels().filter((model) => isModelType(model, "chat")),
 		getAllModels,
 		refreshModels: async (context) => {
-			const restored = (context.stored?.models ?? []).filter((model) => model.provider === provider.id);
+			const restored = migrateOpenRouterChatImageApi(
+				(context.stored?.models ?? []).filter((model) => model.provider === provider.id),
+			);
 			if (
 				!(await context.publish({
 					update: () => {
@@ -234,7 +252,8 @@ export function withPersonalizedCatalog(
 				if (response.status !== 404 && response.status !== 501) {
 					if (!response.ok) throw new Error(`Model catalog request failed for ${provider.id}: ${response.status}`);
 					const catalog = await readCatalog(provider.id, response);
-					if (isNewer(catalog.lastModified, localGeneratedAt)) remote = catalog.models;
+					if (isNewer(catalog.lastModified, localGeneratedAt))
+						remote = migrateOpenRouterChatImageApi(catalog.models);
 				}
 			}
 			const personalized = await personalize(mergeModels(builtinModels(), remote), context);

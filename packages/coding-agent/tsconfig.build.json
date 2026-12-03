@@ -8,6 +8,7 @@
 			"@draht/codemode/source": ["../codemode/dist/source.d.ts"],
 			"@draht/codemode/worker": ["../codemode/dist/runtime/worker.d.ts"],
 			"@draht/mcp": ["../mcp/dist/index.d.ts"],
+			"@draht/mcp/config-schema": ["../mcp/dist/config-schema.d.ts"],
 			"@draht/mcp/oauth": ["../mcp/dist/oauth/index.d.ts"],
 			"@draht/mcp/testing": ["../mcp/dist/testing/index.d.ts"],
 			"@draht/agent-core": ["../agent/dist/index.d.ts"],

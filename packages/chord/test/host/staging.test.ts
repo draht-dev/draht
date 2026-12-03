@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { BACKGROUND_CONTEXT as context } from "../../src/context/index.ts";
 import { event, hostKind, int, local, method, obj, remote, str } from "../../src/contracts/index.ts";
-import { defineState } from "../../src/documents/index.ts";
+import { defineDocument } from "../../src/documents/index.ts";
 import {
 	createHost,
 	defineFacet,
@@ -60,15 +60,15 @@ describe("staging: a throw keeps the plugin on its old code, reported", () => {
 		[
 			"a declaration error",
 			serveStore("v2", (self) => {
-				self.state(defineState("d", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) }));
-				self.state(defineState("d", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) }));
+				self.document(defineDocument("d", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) }));
+				self.document(defineDocument("d", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) }));
 			}),
-			'state "d" is declared twice',
+			'document "d" is declared twice',
 		],
 		[
 			"a document at an older version than the object's",
 			serveStore("v2", (self) =>
-				self.state(defineState("doc", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) })),
+				self.document(defineDocument("doc", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) })),
 			),
 			"version 1 is older than its documents' (2)",
 		],
@@ -85,13 +85,13 @@ describe("staging: a throw keeps the plugin on its old code, reported", () => {
 	for (const [what, facet, message] of throwing) {
 		it(`${what}: the reload reports it, the plugin unchanged`, async () => {
 			const host = createHost({ onError: () => {} });
-			const v2 = defineState("doc", {
+			const v2 = defineDocument("doc", {
 				schema: obj({ n: int() }),
 				version: 2,
 				initial: () => ({ n: 0 }),
 				migrate: () => ({ n: 0 }),
 			});
-			await host.load([{ name: "@test/app", facet: serveStore("v1", (self) => self.state(v2)) }], context);
+			await host.load([{ name: "@test/app", facet: serveStore("v1", (self) => self.document(v2)) }], context);
 			const store = await host.get(Store, {}, context);
 			expect((await failedReload(host, [{ name: "@test/app", facet }])).message).toContain(message);
 			expect(store.label.value).toBe("v1");
@@ -106,11 +106,11 @@ describe("staging: a throw keeps the plugin on its old code, reported", () => {
 			version: 1,
 			params: {},
 			hostAddress: () => Server(),
-			variants: { v: { state: { n: int() } } },
+			state: { n: int() },
 		});
 		const host = createHost({ principal: { kind: "server" }, onError: () => {} });
 		await host.load([], context);
-		const facet = defineFacet((h) => h.serve(Remote, () => ({ variant: "v", members: { n: constant(1) } })));
+		const facet = defineFacet((h) => h.serve(Remote, () => ({ n: constant(1) })));
 		expect((await failedReload(host, [{ name: "@test/app", facet }])).message).toContain(
 			"a host without an address serves only local types",
 		);
@@ -131,7 +131,7 @@ describe("staging: recorded declarations decide the fate", () => {
 				() => {},
 			);
 			self.get(Dep, {});
-			self.state(defineState("fresh", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) }));
+			self.document(defineDocument("fresh", { schema: obj({ n: int() }), version: 1, initial: () => ({ n: 0 }) }));
 		});
 		const report = await host.reload([{ name: "@test/app", facet }], context);
 		// Its readiness binds the recorded request: `Dep` is missing, so the restart is reported parked.
@@ -422,7 +422,7 @@ describe("staging per plugin (slice 7c §4)", () => {
 				version: 1,
 				params: { id: int() },
 				hostAddress: ({ id }) => (only && id !== 1 ? Elsewhere() : Here()),
-				variants: { main: { state: { n: int() } } },
+				state: { n: int() },
 			});
 		const Consumer = local("app.consumer", { version: 1, params: {}, members: { n: int() } });
 		const consumer = (id: number) =>
@@ -435,9 +435,7 @@ describe("staging per plugin (slice 7c §4)", () => {
 				// The provider's own code places every id but 1 on another host.
 				{
 					name: "@test/provider",
-					facet: defineFacet((h) =>
-						h.serve(placed(true), ({ id }) => ({ variant: "main", members: { n: constant(id) } })),
-					),
+					facet: defineFacet((h) => h.serve(placed(true), ({ id }) => ({ n: constant(id) }))),
 				},
 				{ name: "@test/consumer", facet: consumer(1) },
 			],

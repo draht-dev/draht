@@ -1,6 +1,6 @@
 {
 	"name": "@draht/coding-agent",
-	"version": "2026.11.27-1",
+	"version": "2026.12.3-2",
 	"description": "Coding agent CLI with read, bash, edit, write tools and session management",
 	"type": "module",
 	"drahtConfig": {
@@ -59,13 +59,14 @@
 		"@draht/mcp": "workspace:*",
 		"@draht/rlm": "workspace:*",
 		"@draht/router": "workspace:*",
+		"@draht/schema": "workspace:*",
 		"@draht/tools": "workspace:*",
 		"@draht/tui": "workspace:*",
 		"@silvia-odwyer/photon-node": "^0.3.4",
 		"@sinclair/typebox": "^0.34.41",
 		"brace-expansion": "5.0.12",
 		"chalk": "^5.6.2",
-		"cross-spawn": "7.0.6",
+		"cross-spawn": "7.1.2",
 		"diff": "^8.0.2",
 		"extract-zip": "^2.0.1",
 		"file-type": "^21.1.1",

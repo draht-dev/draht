@@ -776,6 +776,15 @@ describe("buildChildInvocation", () => {
 		expect(args[index + 1]).toBe("workflow,duet_delegate,subagent");
 	});
 
+	it("passes --approve only to a child in the directory the parent trusts", () => {
+		const approves = (cwd: string, trustedProjectCwd?: string) =>
+			buildChildInvocation(spec({ cwd, run: { trustedProjectCwd } }), {}).args.includes("--approve");
+		expect(approves("/work/p", "/work/p/")).toBe(true);
+		expect(approves("/work/p")).toBe(false);
+		expect(approves("/work/other", "/work/p")).toBe(false);
+		expect(approves("/work/p/sub", "/work/p")).toBe(false);
+	});
+
 	it("includes --append-system-prompt only when a system prompt file is given", () => {
 		expect(buildChildInvocation(spec(), {}).args).not.toContain("--append-system-prompt");
 		const { args } = buildChildInvocation(spec(), { systemPromptFile: "/tmp/prompt.md" });

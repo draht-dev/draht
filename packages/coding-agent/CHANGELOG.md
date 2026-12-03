@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Subagents, workflow agents and duet agents now hold their parent's session-only project trust (`--approve`, "Trust (this session only)") when spawned in the same directory, so the project's permission rules apply to them too; before, a subagent could write files the parent's deny rules block ([#58](https://github.com/draht-dev/draht/pull/58))
+
 ## [2026.12.3-2] - 2026-12-03
 
 ### Fixed

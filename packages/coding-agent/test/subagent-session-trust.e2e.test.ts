@@ -1,30 +1,26 @@
 /**
- * A subagent does not inherit its parent's session-only project trust, and so
- * runs without the project's permission rules.
+ * A subagent holds its parent's session-only project trust, and so runs under
+ * the project's permission rules.
  *
  * `--approve` (like the interactive "Trust (this session only)") trusts the
  * project for one session without storing the decision, so the parent loads
  * `.draht/permissions.yml`. The parent spawns a subagent as
- * `--mode json -p --no-session` with no trust flag
- * (`buildChildInvocation` in src/core/polyphase/child-process.ts). The child
- * then resolves trust on its own: it has no UI and finds no stored decision, so
- * the project is untrusted and only global rules load (`loadPermissionRules`
- * in src/core/builtins/subagent.ts). A write inside the project matches no
- * global rule and is allowed by default, so the child writes a file the
- * parent's rules deny.
- *
- * KNOWN GAP: the final assertions pin today's behavior so the gap stays visible
- * in CI. Once children hold their parent's trust, the target must not exist:
- * invert them.
+ * `--mode json -p --no-session`. A child left to resolve trust on its own has
+ * no UI and finds no stored decision, so it would run untrusted with only the
+ * global rules (`loadPermissionRules` in src/core/builtins/subagent.ts). A write
+ * inside the project matches no global rule and is allowed by default, so that
+ * child could write a file the parent's rules deny. `buildChildInvocation`
+ * (src/core/polyphase/child-process.ts) therefore passes `--approve` to a child
+ * spawned in the directory the parent trusts.
  *
  * Drives the emitted binary with the keyless stub provider, like
  * stub-provider-scripted-tool-calls.e2e.test.ts. The permission mode is pinned
- * to `ask`; the gap holds there too, since `subagent` is allowed in every mode
- * and in-project writes are allowed by default in both `ask` and `auto`.
+ * to `ask`; the rule matters there too, since `subagent` is allowed in every
+ * mode and in-project writes are allowed by default in both `ask` and `auto`.
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -125,7 +121,7 @@ afterAll(async () => {
 });
 
 describe("subagents under session-only project trust", () => {
-	test("a subagent writes a file the parent's project rules deny (known gap)", async () => {
+	test("a subagent cannot write a file the parent's project rules deny", async () => {
 		const root = await createTempDir("dsst-");
 		const project = path.join(root, "project");
 		const agentDir = path.join(root, "ad");
@@ -199,8 +195,7 @@ describe("subagents under session-only project trust", () => {
 		expect(parentWrite?.isError, detail).toBe(true);
 		expect(resultText(parentWrite), detail).toBe('matched rule (tool=write, paths=["infra/**"]) -> deny');
 
-		// Its subagent does not hold it, and wrote the file. Invert once children inherit the parent's trust.
-		expect(existsSync(target), detail).toBe(true);
-		expect(readFileSync(target, "utf-8")).toBe("resource {}\n");
+		// Its subagent holds the same rule, so the file was never written.
+		expect(existsSync(target), detail).toBe(false);
 	}, 240_000);
 });

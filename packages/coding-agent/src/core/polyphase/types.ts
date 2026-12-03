@@ -140,6 +140,11 @@ export interface AgentRunContext {
 	 * is spawned with an IPC channel and `DRAHT_POLYPHASE_PERMISSION_BRIDGE=1`; when absent, the
 	 * child blocks such calls as before. */
 	onPermissionAsk?: ChildPermissionAsker;
+	/** The directory whose project the parent session trusts. A child spawned in exactly this
+	 * directory gets `--approve`, so it holds the parent's trust even when that trust was granted
+	 * for this session only (no stored decision for the child to find) and loads the same project
+	 * permission rules. A child in any other directory resolves its own trust. */
+	trustedProjectCwd?: string;
 	/** Object JSON Schema for polyphase_result. The runner writes it to a 0600 temp file. */
 	schema?: JsonObject;
 	/** Live state sink. When absent the runner uses a private reducer. */

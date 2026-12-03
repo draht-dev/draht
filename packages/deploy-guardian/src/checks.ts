@@ -2,9 +2,10 @@
  * Pre-deployment check runners.
  */
 
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { resolveLighthouseCommand } from "./lighthouse-command.js";
 
 export type CheckSeverity = "pass" | "warning" | "fail";
 
@@ -121,9 +122,21 @@ function checkEnvFiles(cwd: string): CheckResult {
  */
 export async function runLighthouse(url: string): Promise<CheckResult> {
 	try {
-		const output = execSync(
-			`lighthouse "${url}" --output=json --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo 2>/dev/null`,
-			{ encoding: "utf-8", timeout: 120000 },
+		const target = new URL(url);
+		if (target.protocol !== "http:" && target.protocol !== "https:") {
+			throw new Error("Lighthouse requires an HTTP or HTTPS URL");
+		}
+		const command = resolveLighthouseCommand();
+		const output = execFileSync(
+			command.file,
+			[
+				...command.args,
+				url,
+				"--output=json",
+				"--chrome-flags=--headless --no-sandbox",
+				"--only-categories=performance,accessibility,best-practices,seo",
+			],
+			{ encoding: "utf-8", timeout: 120000, stdio: ["ignore", "pipe", "ignore"] },
 		);
 		const report = JSON.parse(output);
 		const scores = report.categories;
@@ -152,7 +165,7 @@ export async function runLighthouse(url: string): Promise<CheckResult> {
  */
 export function tagDeployment(cwd: string, tag?: string): string {
 	const deployTag = tag ?? `deploy-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-	execSync(`git tag ${deployTag}`, { cwd });
+	execFileSync("git", ["tag", "--", deployTag], { cwd });
 	return deployTag;
 }
 
@@ -160,7 +173,12 @@ export function tagDeployment(cwd: string, tag?: string): string {
  * Rollback to a tagged deployment.
  */
 export function rollbackTo(cwd: string, tag: string): void {
-	execSync(`git checkout ${tag}`, { cwd });
+	// `checkout -- <value>` selects a path, so its revision must precede the
+	// separator. Refuse options while preserving Git's previous-branch alias.
+	if (tag.length === 0 || (tag.startsWith("-") && tag !== "-")) {
+		throw new Error("Rollback requires a Git reference, not a command-line option");
+	}
+	execFileSync("git", ["checkout", tag, "--"], { cwd });
 }
 
 /**

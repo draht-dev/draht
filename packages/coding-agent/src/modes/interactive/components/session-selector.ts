@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { unlink } from "node:fs/promises";
-import * as os from "node:os";
 import {
 	type Component,
 	Container,
@@ -16,21 +15,13 @@ import {
 import { KeybindingsManager } from "../../../core/keybindings.js";
 import type { SessionInfo, SessionListProgress } from "../../../core/session-manager.js";
 import { comparablePath } from "../../../utils/canonical-path.js";
+import { getPathComparisonKey, shortenHomePath } from "../../../utils/paths.js";
 import { theme } from "../theme/theme.js";
 import { DynamicBorder } from "./dynamic-border.js";
 import { keyHint, keyText } from "./keybinding-hints.js";
 import { filterAndSortSessions, hasSessionName, type NameFilter, type SortMode } from "./session-selector-search.js";
 
 type SessionScope = "current" | "all";
-
-function shortenPath(path: string): string {
-	const home = os.homedir();
-	if (!path) return path;
-	if (path.startsWith(home)) {
-		return `~${path.slice(home.length)}`;
-	}
-	return path;
-}
 
 function formatSessionDate(date: Date): string {
 	const now = new Date();
@@ -50,15 +41,15 @@ function formatSessionDate(date: Date): string {
 
 // Called per row per render, and the walk costs a syscall per segment. Session files are
 // append-only, so a path's identity does not change under us.
-const comparablePathCache = new Map<string, string>();
+const sessionPathKeyCache = new Map<string, string>();
 
-function canonicalizePath(path: string | undefined): string | undefined {
-	if (!path) return path;
-	const cached = comparablePathCache.get(path);
+/** Comparison key for a session file path; follows symlinks and ignores case on Windows. */
+function getSessionPathKey(path: string): string {
+	const cached = sessionPathKeyCache.get(path);
 	if (cached !== undefined) return cached;
-	const resolved = comparablePath(path);
-	comparablePathCache.set(path, resolved);
-	return resolved;
+	const key = getPathComparisonKey(comparablePath(path));
+	sessionPathKeyCache.set(path, key);
+	return key;
 }
 
 class SessionSelectorHeader implements Component {
@@ -218,16 +209,16 @@ function buildSessionTree(sessions: SessionInfo[]): SessionTreeNode[] {
 	const byPath = new Map<string, SessionTreeNode>();
 
 	for (const session of sessions) {
-		const sessionPath = canonicalizePath(session.path) ?? session.path;
+		const sessionPath = getSessionPathKey(session.path);
 		byPath.set(sessionPath, { session, children: [], latestActivity: session.modified.getTime() });
 	}
 
 	const roots: SessionTreeNode[] = [];
 
 	for (const session of sessions) {
-		const sessionPath = canonicalizePath(session.path) ?? session.path;
+		const sessionPath = getSessionPathKey(session.path);
 		const node = byPath.get(sessionPath)!;
-		const parentPath = canonicalizePath(session.parentSessionPath);
+		const parentPath = session.parentSessionPath ? getSessionPathKey(session.parentSessionPath) : undefined;
 
 		if (parentPath && byPath.has(parentPath)) {
 			byPath.get(parentPath)!.children.push(node);
@@ -297,6 +288,8 @@ class SessionList implements Component, Focusable {
 	private filteredSessions: FlatSessionNode[] = [];
 	private selectedIndex: number = 0;
 	private selectionTouched = false;
+	// Session to select once it appears, while a progressive reload has not yet delivered it
+	private pendingSelectedPath?: string;
 	private searchInput: Input;
 	private showCwd = false;
 	private sortMode: SortMode = "threaded";
@@ -304,7 +297,7 @@ class SessionList implements Component, Focusable {
 	private keybindings: KeybindingsManager;
 	private showPath = false;
 	private confirmingDeletePath: string | null = null;
-	private currentSessionCanonicalPath?: string;
+	private currentSessionPathKey?: string;
 	public onSelect?: (sessionPath: string) => void;
 	public onCancel?: () => void;
 	public onExit: () => void = () => {};
@@ -343,7 +336,7 @@ class SessionList implements Component, Focusable {
 		this.sortMode = sortMode;
 		this.nameFilter = nameFilter;
 		this.keybindings = keybindings;
-		this.currentSessionCanonicalPath = canonicalizePath(currentSessionFilePath);
+		this.currentSessionPathKey = currentSessionFilePath ? getSessionPathKey(currentSessionFilePath) : undefined;
 		this.filterSessions("");
 
 		// Handle Enter in search input - select current item
@@ -367,8 +360,13 @@ class SessionList implements Component, Focusable {
 		this.filterSessions(this.searchInput.getValue());
 	}
 
-	setSessions(sessions: SessionInfo[], showCwd: boolean): void {
-		const selectedPath = this.selectionTouched ? this.getSelectedSessionPath() : undefined;
+	/**
+	 * @param partial true when more sessions are still loading; a selected session missing from a
+	 * partial list stays the selection target until it arrives
+	 */
+	setSessions(sessions: SessionInfo[], showCwd: boolean, partial = false): void {
+		const pendingPath = this.selectionTouched ? this.pendingSelectedPath : undefined;
+		const selectedPath = this.selectionTouched ? (pendingPath ?? this.getSelectedSessionPath()) : undefined;
 		this.allSessions = sessions;
 		this.showCwd = showCwd;
 		this.filterSessions(this.searchInput.getValue());
@@ -376,7 +374,16 @@ class SessionList implements Component, Focusable {
 			this.selectedIndex = 0;
 		} else if (selectedPath) {
 			const selectedIndex = this.filteredSessions.findIndex((node) => node.session.path === selectedPath);
-			if (selectedIndex >= 0) this.selectedIndex = selectedIndex;
+			if (selectedIndex >= 0) {
+				this.selectedIndex = selectedIndex;
+				this.pendingSelectedPath = undefined;
+			} else if (partial) {
+				// The selected session may not have loaded yet: keep it as the target instead of
+				// adopting whichever session the index now points to.
+				this.pendingSelectedPath = selectedPath;
+			} else {
+				this.pendingSelectedPath = undefined;
+			}
 		}
 	}
 
@@ -421,8 +428,8 @@ class SessionList implements Component, Focusable {
 	}
 
 	private isCurrentSessionPath(path: string): boolean {
-		if (!this.currentSessionCanonicalPath) return false;
-		return (canonicalizePath(path) ?? path) === this.currentSessionCanonicalPath;
+		if (!this.currentSessionPathKey) return false;
+		return getSessionPathKey(path) === this.currentSessionPathKey;
 	}
 
 	invalidate(): void {}
@@ -441,14 +448,14 @@ class SessionList implements Component, Focusable {
 				if (this.showCwd) {
 					emptyMessage = `  No named sessions found. Press ${toggleKey} to show all.`;
 				} else {
-					emptyMessage = `  No named sessions in current folder. Press ${toggleKey} to show all, or Tab to view all.`;
+					emptyMessage = `  No named sessions in current folder. Press ${toggleKey} to show all, or ${keyText("tui.input.tab")} to view all.`;
 				}
 			} else if (this.showCwd) {
 				// "All" scope - no sessions anywhere that match filter
 				emptyMessage = "  No sessions found";
 			} else {
 				// "Current folder" scope - hint to try "all"
-				emptyMessage = "  No sessions in current folder. Press Tab to view all.";
+				emptyMessage = `  No sessions in current folder. Press ${keyText("tui.input.tab")} to view all.`;
 			}
 			lines.push(theme.fg("muted", truncateToWidth(emptyMessage, width, "…")));
 			return lines;
@@ -482,10 +489,10 @@ class SessionList implements Component, Focusable {
 			const msgCount = String(session.messageCount);
 			let rightPart = `${msgCount} ${age}`;
 			if (this.showCwd && session.cwd) {
-				rightPart = `${shortenPath(session.cwd)} ${rightPart}`;
+				rightPart = `${shortenHomePath(session.cwd)} ${rightPart}`;
 			}
 			if (this.showPath) {
-				rightPart = `${shortenPath(session.path)} ${rightPart}`;
+				rightPart = `${shortenHomePath(session.path)} ${rightPart}`;
 			}
 
 			// Cursor
@@ -607,8 +614,7 @@ class SessionList implements Component, Focusable {
 		// Only triggers deletion when the query is empty; otherwise it is forwarded to the input
 		if (kb.matches(keyData, "app.session.deleteNoninvasive")) {
 			if (this.searchInput.getValue().length > 0) {
-				this.searchInput.handleInput(keyData);
-				this.filterSessions(this.searchInput.getValue());
+				this.handleSearchInput(keyData);
 				return;
 			}
 
@@ -617,6 +623,7 @@ class SessionList implements Component, Focusable {
 		}
 
 		this.selectionTouched = true;
+		this.pendingSelectedPath = undefined;
 		// Up arrow
 		if (kb.matches(keyData, "tui.select.up")) {
 			this.selectedIndex = Math.max(0, this.selectedIndex - 1);
@@ -648,9 +655,23 @@ class SessionList implements Component, Focusable {
 		}
 		// Pass everything else to search input
 		else {
-			this.searchInput.handleInput(keyData);
-			this.filterSessions(this.searchInput.getValue());
+			this.handleSearchInput(keyData);
 		}
+	}
+
+	/** Applies a key to the search query; a changed, non-empty query selects the top row, the best match. */
+	private handleSearchInput(keyData: string): void {
+		const previousQuery = this.searchInput.getValue();
+		this.searchInput.handleInput(keyData);
+		const query = this.searchInput.getValue();
+		// Cursor keys leave the query as it is and must not move the selection.
+		if (query === previousQuery) return;
+		this.filterSessions(query);
+		if (!query.trim()) return;
+		this.selectedIndex = 0;
+		// Untouched, sessions that are still loading keep the selection on the top row instead of on this session.
+		this.selectionTouched = false;
+		this.pendingSelectedPath = undefined;
 	}
 }
 
@@ -700,6 +721,10 @@ async function deleteSessionFile(
  * Component that renders a session selector
  */
 export class SessionSelectorComponent extends Container implements Focusable {
+	get capturesViewportInput(): boolean {
+		return this.mode !== "rename";
+	}
+
 	handleInput(data: string): void {
 		if (this.mode === "rename") {
 			const kb = getKeybindings();
@@ -903,7 +928,7 @@ export class SessionSelectorComponent extends Container implements Focusable {
 		panel.addChild(new Spacer(1));
 		panel.addChild(
 			new Text(
-				theme.fg("muted", `${keyText("tui.select.confirm")} to save · ${keyText("tui.select.cancel")} to cancel`),
+				theme.fg("muted", `${keyText("tui.input.submit")} to save · ${keyText("tui.select.cancel")} to cancel`),
 				1,
 				0,
 			),
@@ -970,7 +995,7 @@ export class SessionSelectorComponent extends Container implements Focusable {
 				} else {
 					this.allSessions = sessions;
 				}
-				if (scope === this.scope) this.sessionList.setSessions(sessions, showCwd);
+				if (scope === this.scope) this.sessionList.setSessions(sessions, showCwd, true);
 			}
 			if (scope !== this.scope) return;
 			this.header.setProgress(loaded, total);
@@ -1042,7 +1067,7 @@ export class SessionSelectorComponent extends Container implements Focusable {
 		const loading = (this.scope === "current" ? this.currentLoad : this.allLoad) !== null;
 		this.header.setScope(this.scope);
 		this.header.setLoading(loading);
-		this.sessionList.setSessions(sessions ?? [], this.scope === "all");
+		this.sessionList.setSessions(sessions ?? [], this.scope === "all", loading || sessions === null);
 		this.requestRender();
 		if (sessions === null && !loading) void this.loadScope(this.scope);
 	}

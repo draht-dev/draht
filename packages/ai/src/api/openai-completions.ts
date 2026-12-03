@@ -40,10 +40,20 @@ import { AssistantMessageEventStream } from "../utils/event-stream.ts";
 import { shortHash } from "../utils/hash.ts";
 import { headersToRecord } from "../utils/headers.ts";
 import { type ClientIdentity, getIdentityHeaders } from "../utils/identity.ts";
-import { parseStreamingJson, parseToolCallArguments } from "../utils/json-parse.ts";
+import {
+	applyOpenRouterReportedCost,
+	isOpenRouterModel,
+	type OpenRouterUsageAccounting,
+} from "../utils/openrouter-cost.ts";
+import {
+	applyOpenRouterNativeFinishReason,
+	flagOpenRouterEmptyStop,
+	readOpenRouterNativeFinishReason,
+} from "../utils/openrouter-finish-reason.ts";
 import { getProviderEnvValue } from "../utils/provider-env.ts";
 import { retryProviderRequest } from "../utils/provider-retry.ts";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.ts";
+import { ToolCallArgumentsStream } from "../utils/streaming-json.ts";
 import { getSystemMessageText, renderSystemMessageUpdate } from "../utils/text.ts";
 import {
 	getDeclaredTools,
@@ -53,6 +63,7 @@ import {
 } from "../utils/transcript.ts";
 import {
 	appendGrammarToolInputJsonDelta,
+	closeGrammarToolInputJson,
 	createGrammarToolInputProperties,
 	type GrammarToolInputJsonBuffer,
 	getGrammarToolInput,
@@ -61,6 +72,17 @@ import {
 	resolveJsonSchemaStrictSampling,
 } from "./constrained-sampling.ts";
 import { buildCopilotDynamicHeaders, hasCopilotVisionInput } from "./github-copilot-headers.ts";
+import {
+	appendOpenAIReasoningDetail,
+	type CompletionsThinkingSignature,
+	decodeLegacyToolCallReasoningDetail,
+	decodeThinkingSignature,
+	encodeThinkingSignature,
+	OPENAI_COMPLETIONS_REASONING_FIELDS,
+	type OpenAICompletionsReasoningField,
+	type OpenAIReasoningDetail,
+	parseOpenAIReasoningDetail,
+} from "./openai-completions-reasoning.ts";
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
 import {
 	buildBaseOptions,
@@ -120,37 +142,6 @@ function isImageContentBlock(block: { type: string }): block is ImageContent {
 	return block.type === "image";
 }
 
-function isReasoningDetailObject(detail: unknown): detail is Record<string, unknown> {
-	return typeof detail === "object" && detail !== null && !Array.isArray(detail);
-}
-
-function hasValidCommonReasoningDetailFields(candidate: Record<string, unknown>): boolean {
-	return (
-		(candidate.id === undefined || candidate.id === null || typeof candidate.id === "string") &&
-		(candidate.format === undefined || typeof candidate.format === "string") &&
-		(candidate.index === undefined || typeof candidate.index === "number")
-	);
-}
-
-function isOpenAIReasoningDetail(detail: unknown): detail is OpenAIReasoningDetail {
-	if (!isReasoningDetailObject(detail) || !hasValidCommonReasoningDetailFields(detail)) {
-		return false;
-	}
-	switch (detail.type) {
-		case "reasoning.summary":
-			return typeof detail.summary === "string";
-		case "reasoning.encrypted":
-			return typeof detail.data === "string";
-		case "reasoning.text":
-			return (
-				typeof detail.text === "string" &&
-				(detail.signature === undefined || detail.signature === null || typeof detail.signature === "string")
-			);
-		default:
-			return false;
-	}
-}
-
 export interface OpenAICompletionsOptions extends StreamOptions {
 	toolChoice?: OpenAI.Chat.Completions.ChatCompletionToolChoiceOption;
 	reasoningEffort?: "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
@@ -171,12 +162,14 @@ type ResolvedOpenAICompletionsCompat = Omit<
 	Required<OpenAICompletionsCompat>,
 	| "cacheControlFormat"
 	| "supportsThinkingTokenBudget"
+	| "promptCacheKeyMode"
 	| "thinkingTokenBudgetField"
 	| "supportsMidConvoSystemMessages"
 	| "supportsMidConvoToolAdditions"
 	| "vllmPriority"
 > & {
 	cacheControlFormat?: OpenAICompletionsCompat["cacheControlFormat"];
+	promptCacheKeyMode?: OpenAICompletionsCompat["promptCacheKeyMode"];
 	supportsThinkingTokenBudget?: OpenAICompletionsCompat["supportsThinkingTokenBudget"];
 	thinkingTokenBudgetField?: OpenAICompletionsCompat["thinkingTokenBudgetField"];
 	supportsMidConvoSystemMessages?: OpenAICompletionsCompat["supportsMidConvoSystemMessages"];
@@ -193,94 +186,10 @@ type KimiToolSystemMessageParam = {
 	tools: OpenAI.Chat.Completions.ChatCompletionTool[];
 };
 
-type OpenAIReasoningDetailBase = Record<string, JsonValue> & {
-	id?: string | null;
-	format?: string;
-	index?: number;
-};
-
-type OpenAIReasoningSummaryDetail = OpenAIReasoningDetailBase & {
-	type: "reasoning.summary";
-	summary: string;
-};
-
-type OpenAIEncryptedReasoningDetail = OpenAIReasoningDetailBase & {
-	type: "reasoning.encrypted";
-	data: string;
-};
-
-type OpenAIReasoningTextDetail = OpenAIReasoningDetailBase & {
-	type: "reasoning.text";
-	text: string;
-	signature?: string | null;
-};
-
-type OpenAIReasoningDetail = OpenAIReasoningSummaryDetail | OpenAIEncryptedReasoningDetail | OpenAIReasoningTextDetail;
-
-function parseOpenAIReasoningDetails(signature: string | undefined): OpenAIReasoningDetail[] | undefined {
-	if (!signature) return undefined;
-	try {
-		const parsed = JSON.parse(signature) as unknown;
-		return Array.isArray(parsed) && parsed.length > 0 && parsed.every(isOpenAIReasoningDetail) ? parsed : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-function parseLegacyEncryptedReasoningDetail(
-	signature: string | undefined,
-): OpenAIEncryptedReasoningDetail | undefined {
-	if (!signature) return undefined;
-	try {
-		const parsed = JSON.parse(signature) as unknown;
-		return isOpenAIReasoningDetail(parsed) &&
-			parsed.type === "reasoning.encrypted" &&
-			typeof parsed.id === "string" &&
-			parsed.id.length > 0 &&
-			parsed.data.length > 0
-			? parsed
-			: undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-function fillMissingCommonReasoningDetailFields(
-	target: OpenAIReasoningDetailBase,
-	source: OpenAIReasoningDetail,
-): void {
-	target.id ??= source.id;
-	target.format ||= source.format;
-	target.index ??= source.index;
-}
-
-function appendOpenAIReasoningDetail(details: OpenAIReasoningDetail[], detail: OpenAIReasoningDetail): void {
-	const lastDetail = details[details.length - 1];
-	if (detail.type === "reasoning.text" && lastDetail?.type === "reasoning.text") {
-		lastDetail.text += detail.text;
-		lastDetail.signature ||= detail.signature;
-		fillMissingCommonReasoningDetailFields(lastDetail, detail);
-		return;
-	}
-	if (detail.type === "reasoning.summary" && lastDetail?.type === "reasoning.summary") {
-		lastDetail.summary += detail.summary;
-		fillMissingCommonReasoningDetailFields(lastDetail, detail);
-		return;
-	}
-	details.push({ ...detail });
-}
-
-const OPENAI_COMPLETIONS_REASONING_FIELDS = ["reasoning", "reasoning_content", "reasoning_text"] as const;
-
-type OpenAICompletionsReasoningField = (typeof OPENAI_COMPLETIONS_REASONING_FIELDS)[number];
-
-function isOpenAICompletionsReasoningField(field: string): field is OpenAICompletionsReasoningField {
-	return OPENAI_COMPLETIONS_REASONING_FIELDS.includes(field as OpenAICompletionsReasoningField);
-}
-
 type ChatCompletionAssistantMessageParamWithReasoning = ChatCompletionAssistantMessageParam &
 	Partial<Record<OpenAICompletionsReasoningField, string>> & {
 		reasoning_details?: JsonValue[];
+		reasoning_opaque?: string;
 	};
 
 type ChatCompletionTextPartWithCacheControl = ChatCompletionContentPartText & {
@@ -328,12 +237,23 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 			timestamp: Date.now(),
 		};
 
-		// `reasoning_details` are replay metadata, not user-visible stream deltas.
+		// `reasoning_details` and `reasoning_opaque` are replay metadata, not user-visible stream deltas.
 		// Keep them in memory during streaming and serialize once when the block is finalized.
 		let streamedReasoningDetails: OpenAIReasoningDetail[] | undefined;
-		const applyStreamedReasoningDetails = (block: ThinkingContent): void => {
+		let streamedReasoningField: OpenAICompletionsReasoningField | undefined;
+		// Copilot sends one opaque value per reasoning segment; like its VS Code client, the latest one is
+		// replayed with the concatenated reasoning text.
+		let streamedReasoningOpaque: string | undefined;
+		// Without either, the block keeps the reasoning field name it was created with.
+		const applyStreamedReplayData = (block: ThinkingContent): void => {
 			if (streamedReasoningDetails !== undefined) {
-				block.thinkingSignature = JSON.stringify(streamedReasoningDetails);
+				block.thinkingSignature = encodeThinkingSignature({ kind: "details", details: streamedReasoningDetails });
+			} else if (streamedReasoningOpaque !== undefined) {
+				block.thinkingSignature = encodeThinkingSignature({
+					kind: "opaque",
+					field: streamedReasoningField,
+					opaque: streamedReasoningOpaque,
+				});
 			}
 		};
 
@@ -379,20 +299,19 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 					maxRetries: options?.maxRetries,
 					maxRetryDelayMs: options?.maxRetryDelayMs,
 					signal: options?.signal,
+					onErrorResponse: (errorResponse) => options?.onResponse?.(errorResponse, model),
 				},
 			);
 			await options?.onResponse?.({ status: response.status, headers: headersToRecord(response.headers) }, model);
 			stream.push({ type: "start", partial: output });
 
-			interface StreamingToolCallBlock extends ToolCall {
-				partialArgs?: string;
-				customInput?: {
-					property: string;
-					jsonBuffer: GrammarToolInputJsonBuffer;
-				};
-				streamIndex?: number;
-			}
-			type StreamingBlock = TextContent | ThinkingContent | StreamingToolCallBlock;
+			// Stream state of a tool call, kept off the content block so it never reaches partials: JSON arguments, or
+			// the input of a grammar (custom) tool.
+			type ToolCallInput =
+				| { readonly kind: "json"; readonly arguments: ToolCallArgumentsStream }
+				| { readonly kind: "custom"; readonly property: string; readonly buffer: GrammarToolInputJsonBuffer };
+			type ToolCallState = { streamIndex: number | undefined; input: ToolCallInput };
+			type StreamingBlock = TextContent | ThinkingContent | ToolCall;
 			type StreamingToolCallDelta = {
 				index?: number;
 				id?: string;
@@ -404,32 +323,21 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 			let textBlock: TextContent | null = null;
 			let thinkingBlock: ThinkingContent | null = null;
 			let hasFinishReason = false;
-			const toolCallBlocksByIndex = new Map<number, StreamingToolCallBlock>();
-			const toolCallBlocksById = new Map<string, StreamingToolCallBlock>();
+			const isOpenRouter = isOpenRouterModel(model);
+			// OpenRouter's native_finish_reason, only ever set for OpenRouter models, so the checks on it below
+			// are OpenRouter-only. Kept across chunks so a trailing chunk that repeats finish_reason without it
+			// does not drop it.
+			let nativeFinishReason: string | undefined;
+			const toolCallBlocksByIndex = new Map<number, ToolCall>();
+			const toolCallBlocksById = new Map<string, ToolCall>();
+			const toolCallStates = new Map<ToolCall, ToolCallState>();
 			const blocks = output.content as StreamingBlock[];
 			const getContentIndex = (block: StreamingBlock) => blocks.indexOf(block);
-			const getCustomToolCallInput = (block: StreamingToolCallBlock): string => {
-				const property = block.customInput?.property;
-				if (property === undefined) return "";
-				const value = block.arguments[property];
-				return typeof value === "string" ? value : "";
-			};
-			const appendCustomToolCallInput = (
-				block: StreamingToolCallBlock,
-				nextInput: string,
-				close: boolean,
-			): string | undefined => {
-				const customInput = block.customInput;
-				if (!customInput) return undefined;
-				const delta = appendGrammarToolInputJsonDelta(
-					customInput.jsonBuffer,
-					customInput.property,
-					nextInput,
-					close,
-				);
-				block.arguments = { [customInput.property]: nextInput };
-				return delta;
-			};
+			const customInput = (property: string): ToolCallInput => ({
+				kind: "custom",
+				property,
+				buffer: { input: "", started: false, closed: false },
+			});
 			const finishBlock = (block: StreamingBlock) => {
 				const contentIndex = getContentIndex(block);
 				if (contentIndex === -1) {
@@ -443,7 +351,7 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 						partial: output,
 					});
 				} else if (block.type === "thinking") {
-					applyStreamedReasoningDetails(block);
+					applyStreamedReplayData(block);
 					stream.push({
 						type: "thinking_end",
 						contentIndex,
@@ -451,8 +359,10 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 						partial: output,
 					});
 				} else if (block.type === "toolCall") {
-					if (block.customInput) {
-						const delta = appendCustomToolCallInput(block, getCustomToolCallInput(block), true);
+					const input = toolCallStates.get(block)!.input;
+					toolCallStates.delete(block);
+					if (input.kind === "custom") {
+						const delta = closeGrammarToolInputJson(input.buffer, input.property, undefined);
 						if (delta !== undefined) {
 							stream.push({
 								type: "toolcall_delta",
@@ -462,13 +372,8 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 							});
 						}
 					} else {
-						Object.assign(block, parseToolCallArguments(block.partialArgs));
+						Object.assign(block, input.arguments.finish());
 					}
-					// Finalize in-place and strip the scratch buffers so replay only
-					// carries parsed arguments.
-					delete block.partialArgs;
-					delete block.customInput;
-					delete block.streamIndex;
 					stream.push({
 						type: "toolcall_end",
 						contentIndex,
@@ -509,18 +414,19 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 					// a tool we don't knwo about, we at least have a place to stash our stuff.
 					const customInputProperty =
 						toolCall.custom && !toolCall.function ? (grammarToolInputProperties.get(name) ?? "input") : undefined;
-					const hasCustomInput = customInputProperty !== undefined;
 					block = {
 						type: "toolCall",
 						id: toolCall.id || "",
 						name,
-						arguments: hasCustomInput ? { [customInputProperty]: "" } : {},
-						partialArgs: hasCustomInput ? undefined : "",
-						customInput: hasCustomInput
-							? { property: customInputProperty, jsonBuffer: { input: "", started: false, closed: false } }
-							: undefined,
-						streamIndex,
+						arguments: customInputProperty !== undefined ? { [customInputProperty]: "" } : {},
 					};
+					toolCallStates.set(block, {
+						streamIndex,
+						input:
+							customInputProperty !== undefined
+								? customInput(customInputProperty)
+								: { kind: "json", arguments: new ToolCallArgumentsStream() },
+					});
 					if (streamIndex !== undefined) {
 						toolCallBlocksByIndex.set(streamIndex, block);
 					}
@@ -534,8 +440,9 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 						partial: output,
 					});
 				}
-				if (streamIndex !== undefined && block.streamIndex === undefined) {
-					block.streamIndex = streamIndex;
+				const state = toolCallStates.get(block)!;
+				if (streamIndex !== undefined && state.streamIndex === undefined) {
+					state.streamIndex = streamIndex;
 					toolCallBlocksByIndex.set(streamIndex, block);
 				}
 				if (toolCall.id) {
@@ -544,16 +451,12 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 				if (!block.name && name) {
 					block.name = name;
 				}
-				if (toolCall.custom && !toolCall.function && !block.customInput) {
+				if (toolCall.custom && !toolCall.function && state.input.kind !== "custom") {
 					const customInputProperty = grammarToolInputProperties.get(block.name) ?? "input";
 					block.arguments = { [customInputProperty]: "" };
-					block.customInput = {
-						property: customInputProperty,
-						jsonBuffer: { input: "", started: false, closed: false },
-					};
-					delete block.partialArgs;
+					state.input = customInput(customInputProperty);
 				}
-				return block;
+				return { block, state };
 			};
 
 			for await (const chunk of openaiStream) {
@@ -579,12 +482,19 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 					output.usage = parseChunkUsage((choice as any).usage, model);
 				}
 
+				if (isOpenRouter) {
+					nativeFinishReason = readOpenRouterNativeFinishReason(choice) ?? nativeFinishReason;
+				}
+
 				if (choice.finish_reason) {
 					output.rawStopReason = choice.finish_reason;
 					const finishReasonResult = mapStopReason(choice.finish_reason);
 					output.stopReason = finishReasonResult.stopReason;
 					if (finishReasonResult.errorMessage) {
 						output.errorMessage = finishReasonResult.errorMessage;
+					}
+					if (nativeFinishReason) {
+						applyOpenRouterNativeFinishReason(output, choice.finish_reason, nativeFinishReason);
 					}
 					hasFinishReason = true;
 				}
@@ -596,10 +506,9 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 					// or reasoning (other openai compatible endpoints)
 					// Use the first non-empty reasoning field to avoid duplication
 					// (e.g., chutes.ai returns both reasoning_content and reasoning with same content)
-					const reasoningFields = ["reasoning_content", "reasoning", "reasoning_text"];
 					const deltaFields = choice.delta as Record<string, unknown>;
-					let foundReasoningField: string | null = null;
-					for (const field of reasoningFields) {
+					let foundReasoningField: OpenAICompletionsReasoningField | null = null;
+					for (const field of OPENAI_COMPLETIONS_REASONING_FIELDS) {
 						const value = deltaFields[field];
 						if (typeof value === "string" && value.length > 0) {
 							foundReasoningField = field;
@@ -614,6 +523,7 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 								model.provider === "opencode-go" && foundReasoningField === "reasoning"
 									? "reasoning_content"
 									: foundReasoningField;
+							streamedReasoningField = thinkingSignature;
 							const block = ensureThinkingBlock(thinkingSignature);
 							block.thinking += delta;
 							stream.push({
@@ -625,15 +535,19 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 						}
 					}
 
+					const reasoningOpaque = deltaFields.reasoning_opaque;
+					if (typeof reasoningOpaque === "string" && reasoningOpaque.length > 0) {
+						ensureThinkingBlock("");
+						streamedReasoningOpaque = reasoningOpaque;
+					}
+
 					const reasoningDetails = (choice.delta as { reasoning_details?: unknown }).reasoning_details;
 					if (Array.isArray(reasoningDetails)) {
-						for (const detail of reasoningDetails) {
-							if (!isOpenAIReasoningDetail(detail)) continue;
+						for (const rawDetail of reasoningDetails) {
+							const detail = parseOpenAIReasoningDetail(rawDetail);
+							if (!detail) continue;
 							ensureThinkingBlock("");
 							streamedReasoningDetails ??= [];
-							// Keep provider replay data in the existing signature slot. OpenRouter streams
-							// reasoning_details as deltas: consecutive text/summary deltas are merged into
-							// logical entries, while encrypted entries remain opaque and discrete.
 							appendOpenAIReasoningDetail(streamedReasoningDetails, detail);
 						}
 					}
@@ -655,7 +569,7 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 
 					if (choice?.delta?.tool_calls) {
 						for (const toolCall of choice.delta.tool_calls as StreamingToolCallDelta[]) {
-							const block = ensureToolCallBlock(toolCall);
+							const { block, state } = ensureToolCallBlock(toolCall);
 							if (!block.id && toolCall.id) {
 								block.id = toolCall.id;
 								toolCallBlocksById.set(toolCall.id, block);
@@ -666,13 +580,14 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 							}
 
 							let delta = "";
-							if (toolCall.function?.arguments) {
+							const input = state.input;
+							if (toolCall.function?.arguments && input.kind === "json") {
 								delta = toolCall.function.arguments;
-								block.partialArgs = (block.partialArgs ?? "") + toolCall.function.arguments;
-								block.arguments = parseStreamingJson(block.partialArgs);
-							} else if (toolCall.custom?.input) {
-								const nextInput = getCustomToolCallInput(block) + toolCall.custom.input;
-								delta = appendCustomToolCallInput(block, nextInput, false) ?? "";
+								block.arguments = input.arguments.append(delta);
+							} else if (toolCall.custom?.input && input.kind === "custom") {
+								delta =
+									appendGrammarToolInputJsonDelta(input.buffer, input.property, toolCall.custom.input) ?? "";
+								block.arguments = { [input.property]: input.buffer.input };
 							}
 							stream.push({
 								type: "toolcall_delta",
@@ -698,6 +613,9 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 			if (!hasFinishReason && !compat.supportsFinishReason) {
 				output.stopReason = output.content.some((block) => block.type === "toolCall") ? "toolUse" : "stop";
 			}
+			if (nativeFinishReason) {
+				flagOpenRouterEmptyStop(output, nativeFinishReason);
+			}
 			if (output.stopReason === "error") {
 				throw new Error(output.errorMessage || "Provider returned an error stop reason");
 			}
@@ -710,13 +628,8 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 		} catch (error) {
 			for (const block of output.content) {
 				if (block.type === "thinking") {
-					applyStreamedReasoningDetails(block);
+					applyStreamedReplayData(block);
 				}
-				delete (block as { index?: number }).index;
-				// Streaming scratch buffers are only used during parsing; never persist them.
-				delete (block as { partialArgs?: string }).partialArgs;
-				delete (block as { customInput?: unknown }).customInput;
-				delete (block as { streamIndex?: number }).streamIndex;
 			}
 			output.stopReason = options?.signal?.aborted ? "aborted" : "error";
 			output.errorMessage = formatProviderError(normalizeProviderError(error));
@@ -824,14 +737,19 @@ function buildParams(
 		grammarToolInputProperties,
 	});
 	const cacheControl = getCompatCacheControl(compat, cacheRetention);
+	const promptCacheKeyMode = compat.promptCacheKeyMode ?? "auto";
+	const supportsPromptCacheKey =
+		promptCacheKeyMode === "enabled" ||
+		(promptCacheKeyMode === "auto" &&
+			(model.baseUrl.includes("api.openai.com") ||
+				(cacheRetention === "long" && compat.supportsLongCacheRetention)));
 
 	const params: OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming = {
 		model: model.id,
 		messages,
 		stream: true,
 		prompt_cache_key:
-			(model.baseUrl.includes("api.openai.com") && cacheRetention !== "none") ||
-			(cacheRetention === "long" && compat.supportsLongCacheRetention)
+			cacheRetention !== "none" && supportsPromptCacheKey
 				? clampOpenAIPromptCacheKey(options?.sessionId)
 				: undefined,
 		prompt_cache_retention: cacheRetention === "long" && compat.supportsLongCacheRetention ? "24h" : undefined,
@@ -863,8 +781,7 @@ function buildParams(
 		if (compat.zaiToolStream) {
 			(params as any).tool_stream = true;
 		}
-	} else if (hasToolHistory(context.messages)) {
-		// Anthropic (via LiteLLM/proxy) requires tools param when conversation has tool_calls/tool_results
+	} else if (compat.requiresToolsWithToolHistory && hasToolHistory(context.messages)) {
 		params.tools = [];
 	}
 
@@ -950,11 +867,6 @@ function buildParams(
 			};
 		} else if (model.thinkingLevelMap?.off !== null) {
 			openRouterParams.reasoning = { effort: model.thinkingLevelMap?.off ?? "none" };
-		}
-	} else if (compat.thinkingFormat === "ant-ling" && model.reasoning && options?.reasoningEffort) {
-		const effort = model.thinkingLevelMap?.[options.reasoningEffort];
-		if (typeof effort === "string") {
-			(params as typeof params & { reasoning?: { effort: string } }).reasoning = { effort };
 		}
 	} else if (compat.thinkingFormat === "together" && model.reasoning) {
 		const togetherParams = params as Omit<typeof params, "reasoning_effort"> & {
@@ -1302,7 +1214,7 @@ export function convertMessages(
 			// Some providers don't accept null content, use empty string instead
 			const assistantMsg: ChatCompletionAssistantMessageParamWithReasoning = {
 				role: "assistant",
-				content: compat.requiresAssistantAfterToolResult ? "" : null,
+				content: compat.requiresAssistantAfterToolResult || compat.requiresNonNullAssistantContent ? "" : null,
 			};
 
 			const assistantTextParts = msg.content
@@ -1319,14 +1231,7 @@ export function convertMessages(
 
 			const allThinkingBlocks = msg.content.filter(isThinkingContentBlock);
 			const toolCalls = msg.content.filter(isToolCallBlock);
-			const signedReasoningDetails = allThinkingBlocks
-				.map((block) => parseOpenAIReasoningDetails(block.thinkingSignature))
-				.find((details) => details !== undefined);
-			const legacyReasoningDetails = toolCalls
-				.map((toolCall) => parseLegacyEncryptedReasoningDetail(toolCall.thoughtSignature))
-				.filter((detail): detail is OpenAIEncryptedReasoningDetail => detail !== undefined);
-			const preservedReasoningDetails =
-				signedReasoningDetails ?? (legacyReasoningDetails.length > 0 ? legacyReasoningDetails : undefined);
+			const reasoningReplay = resolveReasoningReplay(allThinkingBlocks, toolCalls);
 
 			const nonEmptyThinkingBlocks = allThinkingBlocks.filter((block) => block.thinking.trim().length > 0);
 			if (nonEmptyThinkingBlocks.length > 0 && compat.requiresThinkingAsText) {
@@ -1344,24 +1249,19 @@ export function convertMessages(
 				}
 
 				// reasoning_details is the structured alternative to a raw reasoning field.
-				if (!compat.requiresThinkingAsText && !preservedReasoningDetails) {
+				if (!compat.requiresThinkingAsText && reasoningReplay?.kind !== "details") {
 					// Replay the captured reasoning field (e.g. "reasoning_content" for llama.cpp
 					// server, gpt-oss, and DeepSeek reasoner) under its captured signature. DeepSeek
 					// requires this on every thinking-mode assistant turn — even when the captured
 					// reasoning text was empty (the channel was opened but produced no text before a
 					// tool call) — otherwise the next request fails with:
 					//   400: The `reasoning_content` in the thinking mode must be passed back to the API.
-					const signedThinkingBlocks = allThinkingBlocks.filter(
-						(block) => block.thinkingSignature && block.thinkingSignature.length > 0,
-					);
-					if (signedThinkingBlocks.length > 0) {
-						let signature = signedThinkingBlocks[0].thinkingSignature as string;
-						if (model.provider === "opencode-go" && signature === "reasoning") {
-							signature = "reasoning_content";
-						}
-						if (isOpenAICompletionsReasoningField(signature)) {
-							assistantMsg[signature] = signedThinkingBlocks.map((block) => block.thinking || "").join("\n");
-						}
+					let field = reasoningReplay?.field;
+					if (model.provider === "opencode-go" && field === "reasoning") {
+						field = "reasoning_content";
+					}
+					if (field) {
+						assistantMsg[field] = nonEmptyThinkingBlocks.map((block) => block.thinking).join("\n");
 					}
 				}
 			}
@@ -1389,8 +1289,10 @@ export function convertMessages(
 					};
 				});
 			}
-			if (preservedReasoningDetails) {
-				assistantMsg.reasoning_details = preservedReasoningDetails;
+			if (reasoningReplay?.kind === "details") {
+				assistantMsg.reasoning_details = reasoningReplay.details;
+			} else if (reasoningReplay?.kind === "opaque") {
+				assistantMsg.reasoning_opaque = reasoningReplay.opaque;
 			}
 			if (
 				compat.requiresReasoningContentOnAssistantMessages &&
@@ -1494,6 +1396,31 @@ export function convertMessages(
 	return params;
 }
 
+/**
+ * The reasoning replay data of one assistant message: the first `reasoning_details` (or, for older sessions, the
+ * encrypted details on its tool calls), else the latest Copilot `reasoning_opaque`, else the reasoning field of
+ * the first thinking block with text, else that of the first signed block.
+ */
+function resolveReasoningReplay(
+	thinkingBlocks: ThinkingContent[],
+	toolCalls: ToolCall[],
+): CompletionsThinkingSignature | undefined {
+	const signatures = thinkingBlocks.map((block) => decodeThinkingSignature(block.thinkingSignature));
+	const details = signatures.find((signature) => signature?.kind === "details");
+	if (details) return details;
+	const legacyDetails = toolCalls
+		.map((toolCall) => decodeLegacyToolCallReasoningDetail(toolCall.thoughtSignature))
+		.filter((detail) => detail !== undefined);
+	if (legacyDetails.length > 0) return { kind: "details", details: legacyDetails };
+	const opaque = signatures.findLast((signature) => signature?.kind === "opaque");
+	if (opaque) return opaque;
+	const firstWithText = signatures[thinkingBlocks.findIndex((block) => block.thinking.trim().length > 0)];
+	if (firstWithText?.kind === "field") return firstWithText;
+	// A signed block without text still names its field: DeepSeek requires the field on every thinking-mode turn,
+	// even when the channel opened and produced no text before a tool call.
+	return signatures.find((signature) => signature?.kind === "field");
+}
+
 function convertTools(
 	tools: Tool[],
 	compat: ResolvedOpenAICompletionsCompat,
@@ -1532,6 +1459,8 @@ function convertTools(
 }
 
 function parseChunkUsage(
+	// OpenRouter adds billing fields to streamed usage at runtime,
+	// although the OpenAI SDK does not type those fields.
 	rawUsage: {
 		prompt_tokens?: number;
 		completion_tokens?: number;
@@ -1539,6 +1468,7 @@ function parseChunkUsage(
 		prompt_cache_hit_tokens?: number;
 		prompt_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number };
 		completion_tokens_details?: { reasoning_tokens?: number };
+		reasoning_tokens?: number;
 	},
 	model: Model<"openai-completions">,
 ): AssistantMessage["usage"] {
@@ -1566,11 +1496,14 @@ function parseChunkUsage(
 		output: outputTokens,
 		cacheRead: cacheReadTokens,
 		cacheWrite: cacheWriteTokens,
-		reasoning: rawUsage.completion_tokens_details?.reasoning_tokens || 0,
+		reasoning: rawUsage.completion_tokens_details?.reasoning_tokens || rawUsage.reasoning_tokens || 0,
 		totalTokens: input + outputTokens + cacheReadTokens + cacheWriteTokens,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 	};
 	calculateCost(model, usage);
+	if (isOpenRouterModel(model)) {
+		applyOpenRouterReportedCost(usage, rawUsage as typeof rawUsage & OpenRouterUsageAccounting);
+	}
 	return usage;
 }
 
@@ -1652,13 +1585,14 @@ function detectCompat(model: Model<"openai-completions">): ResolvedOpenAIComplet
 		isZai;
 
 	const isGrok = provider === "xai" || baseUrl.includes("api.x.ai");
-	const isOpenRouterDeveloperRoleModel =
-		isOpenRouter && (model.id.startsWith("anthropic/") || model.id.startsWith("openai/"));
+	// The developer role is OpenAI's. Other hosts' chat templates often reject it (#10741),
+	// and every host accepts system, so only OpenAI's own API gets developer by default.
+	const isOpenAI = provider === "openai" || baseUrl.includes("api.openai.com");
 	const cacheControlFormat = provider === "openrouter" && model.id.startsWith("anthropic/") ? "anthropic" : undefined;
 
 	return {
 		supportsStore: !isNonStandard,
-		supportsDeveloperRole: isOpenRouterDeveloperRoleModel || (!isNonStandard && !isOpenRouter),
+		supportsDeveloperRole: isOpenAI,
 		supportsReasoningEffort:
 			!isGrok && !isZai && !isMoonshot && !isTogether && !isCloudflareAiGateway && !isNvidia && !isAntLing,
 		supportsUsageInStreaming: true,
@@ -1666,16 +1600,17 @@ function detectCompat(model: Model<"openai-completions">): ResolvedOpenAIComplet
 		maxTokensField: useMaxTokens ? "max_tokens" : "max_completion_tokens",
 		requiresToolResultName: false,
 		requiresAssistantAfterToolResult: false,
+		requiresNonNullAssistantContent: false,
+		requiresToolsWithToolHistory: false,
 		requiresThinkingAsText: false,
 		requiresReasoningContentOnAssistantMessages: isDeepSeek,
-		thinkingFormat: isDeepSeek
-			? "deepseek"
-			: isZai
-				? "zai"
-				: isTogether
-					? "together"
-					: isAntLing
-						? "ant-ling"
+		thinkingFormat:
+			isDeepSeek || isAntLing
+				? "deepseek"
+				: isZai
+					? "zai"
+					: isTogether
+						? "together"
 						: isOpenRouter
 							? "openrouter"
 							: "openai",
@@ -1722,11 +1657,17 @@ function getCompat(model: Model<"openai-completions">): ResolvedOpenAICompletion
 		requiresToolResultName: model.compat.requiresToolResultName ?? detected.requiresToolResultName,
 		requiresAssistantAfterToolResult:
 			model.compat.requiresAssistantAfterToolResult ?? detected.requiresAssistantAfterToolResult,
+		requiresNonNullAssistantContent:
+			model.compat.requiresNonNullAssistantContent ?? detected.requiresNonNullAssistantContent,
+		requiresToolsWithToolHistory: model.compat.requiresToolsWithToolHistory ?? detected.requiresToolsWithToolHistory,
 		requiresThinkingAsText: model.compat.requiresThinkingAsText ?? detected.requiresThinkingAsText,
 		requiresReasoningContentOnAssistantMessages:
 			model.compat.requiresReasoningContentOnAssistantMessages ??
 			detected.requiresReasoningContentOnAssistantMessages,
-		thinkingFormat: model.compat.thinkingFormat ?? detected.thinkingFormat,
+		thinkingFormat:
+			model.compat.thinkingFormat === "ant-ling"
+				? "deepseek"
+				: (model.compat.thinkingFormat ?? detected.thinkingFormat),
 		openRouterRouting: model.compat.openRouterRouting ?? {},
 		vercelGatewayRouting: model.compat.vercelGatewayRouting ?? detected.vercelGatewayRouting,
 		chatTemplateKwargs: model.compat.chatTemplateKwargs ?? detected.chatTemplateKwargs,
@@ -1744,6 +1685,7 @@ function getCompat(model: Model<"openai-completions">): ResolvedOpenAICompletion
 		sendSessionAffinityHeaders: model.compat.sendSessionAffinityHeaders ?? detected.sendSessionAffinityHeaders,
 		sessionAffinityFormat: model.compat.sessionAffinityFormat ?? detected.sessionAffinityFormat,
 		supportsLongCacheRetention: model.compat.supportsLongCacheRetention ?? detected.supportsLongCacheRetention,
+		promptCacheKeyMode: model.compat.promptCacheKeyMode,
 		vllmPriority: model.compat.vllmPriority,
 	};
 }

@@ -2,6 +2,82 @@
 
 ## [Unreleased]
 
+## [2026.11.24-1] - 2026-11-24
+
+### Added
+
+- add the /questionnaire command and the writing-for-agents skill
+
+### Changed
+
+- separate sagas, orchestrate, and loops from GSD
+
+### Fixed
+
+- give /grill a done condition and route test-audit in the draht router
+
+## [2026.11.21-1] - 2026-11-21
+
+### Fixed
+
+- build the graph engine with Go 1.26.11 (security release)
+
+## [2026.11.19-1] - 2026-11-19
+
+### Added
+
+- run kg in the Go engine with output identical to the JavaScript engine
+- align Go engine with CJS parity
+- port graphify-parity graph fixes into the Go draht-graph engine
+- kg engine — graphify-parity symbol-level knowledge graph
+- graphify parity for the living map — barrel exports, query recall, Insights view
+- kg engine — graphify-parity symbol-level knowledge graph
+- graphify parity for the living map — barrel exports, query recall, Insights view
+
+### Changed
+
+- add kg build step 2b to map-codebase at the skill source of truth
+
+### Fixed
+
+- kg reads comparisons and pattern defaults in parameter lists correctly
+- kg keeps calls in default values and reads parameter lists by binding
+- kg no longer links shadowed names or type signatures as calls
+- resolve kg workspace subpath imports through package exports
+- keep star-barrel names whose re-export target stars them in
+- keep kg declaration headers, type imports and wiki pages accurate
+- resolve local export aliases before comparing star-export binding origins
+- accept generic class headers, compare star origins by binding, bound wiki names
+- address Greptile round-6 findings on kg parsing and star origins
+- use lookbehind in kg call scans so nested calls are not consumed
+- harden default-decl regex, retract stale star copies, isolate query test
+- keep multiline function headers open and guard namespace-call receivers
+- address Greptile review findings on kg engine and star expansion
+- classify named default declarations as the default export
+- address CodeRabbit re-review findings on export extraction
+- address CodeRabbit review findings on knowledge-graph parity
+- address Greptile P1 findings — expansion fixpoint, Go aliases, Rust impl methods
+
+## [2026.11.14-1] - 2026-11-14
+
+### Added
+
+- ship test audit prompt and plugin skills
+
+## [2026.10.31-1] - 2026-10-31
+
+### Added
+
+- add opt-in per-file token budgets for draht and the Claude Code and Codex plugins
+
+### Fixed
+
+- generate the budget runtime bundle identically under hoisted and isolated installs
+- pair moved files by shared content and leave deletions of ignored files uncharged
+- keep allowances for files Git ignores temporarily and pair moves by content first
+- harden checks for new worktrees, missing Git, named pipes, stale locks, moves, and ignored files
+- run checks in the compiled binary without Node and preflight Codex apply_patch edits
+
 ## [2026.10.23-1] - 2026-10-23
 
 ### Added

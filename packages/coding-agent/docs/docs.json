@@ -93,6 +93,10 @@
               "path": "configuration.md"
             },
             {
+              "title": "Set Token Budgets",
+              "path": "budgets.md"
+            },
+            {
               "title": "Create Prompt Templates",
               "path": "prompt-templates.md"
             },
@@ -183,6 +187,10 @@
         {
           "title": "Providers",
           "path": "providers.md"
+        },
+        {
+          "title": "Subscriptions",
+          "path": "subscriptions.md"
         },
         {
           "title": "Session File Format",

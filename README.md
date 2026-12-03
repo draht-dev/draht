@@ -12,45 +12,33 @@
   <a href="https://draht.dev">draht.dev</a> domain via <a href="https://draht.dev/domain">Spaceship</a>
 </p>
 
-# draht: open source coding agent for the terminal
+# draht: TDD-first, DDD-native coding agent for the terminal
 
-draht is an open source (MIT) AI coding agent that runs in your terminal, published on npm as `@draht/coding-agent`, for developers who want to work with Anthropic, OpenAI, Google, GitHub Copilot and other models from one extensible CLI. It is a fork of the pi coding agent by Mario Zechner and adds features such as duet mode (two models in one session), Polyphase multi-agent workflows, RLM for inputs larger than the context window, and optional opinionated workflow prompts for agentic engineering (TDD, DDD and GSD).
+draht is an open source (MIT) AI coding agent for the terminal, published on npm as `@draht/coding-agent`. It ships test-driven and domain-driven workflows as skills, slash commands and subagent prompts. They are optional, not a requirement (see the [FAQ](#does-draht-require-tdd-ddd-or-gsd)). It is built on [pi](https://github.com/earendil-works/pi) by Mario Zechner and adds duet mode (two or more models in one session), Polyphase multi-agent workflows, and RLM for inputs larger than the context window.
 
 <!-- Oskar: /rlm inside a session is not documented; only `draht rlm` is. Add it if it ships. -->
 
-<p align="center">
-  <img src="docs/images/demo.gif" alt="Terminal recording: draht is asked to fix a failing test, reads cart.js, edits the total function to multiply price by quantity and apply a percent discount, runs npm test, and reports 1 passed, 0 failed" width="800">
-</p>
+<!-- TODO(ops#66): Duet Mode GIF, 20 to 30 seconds, recorded from a real session after Board go. Do not add a fabricated or stock image. Suggested path: docs/images/duet-mode.gif. Alt text once the file exists: "draht duet mode in the terminal, two models in one session." -->
 
 ## Quickstart
 
 Requires Node.js `^22.23.4`, `^24.22.1` or `^26.12.1` (from `engines` in [packages/coding-agent/package.json](packages/coding-agent/package.json)).
-
-Run without installing:
-
-```bash
-npx @draht/coding-agent
-```
-
-Or install globally and start the `draht` command:
 
 ```bash
 npm install -g @draht/coding-agent
 draht
 ```
 
-Authenticate with an API key:
+In the session, run `/login` to use an existing subscription (Claude Pro/Max, ChatGPT Plus/Pro (Codex), or GitHub Copilot).
+
+Or set an API key before starting draht:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...
 draht
 ```
 
-Or use an existing subscription from inside draht:
-
-```text
-/login
-```
+To try it without installing, run `npx @draht/coding-agent`.
 
 Then describe what you want. By default the model gets four tools: `read`, `write`, `edit` and `bash`.
 
@@ -62,7 +50,7 @@ The supported Draht product is a local agent stack for building and running AI a
 
 ## Features
 
-- **Many providers and models:** log in with subscriptions (Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex), GitHub Copilot, Google Gemini CLI, Google Antigravity) or use API keys for Anthropic, OpenAI, Azure OpenAI, Google Gemini, Google Vertex, Amazon Bedrock, Mistral, Groq, Cerebras, xAI, OpenRouter, Vercel AI Gateway, ZAI, OpenCode Zen, OpenCode Go, Hugging Face, Kimi For Coding and MiniMax. See [providers](packages/coding-agent/docs/providers.md).
+- **Many providers and models:** log in with subscriptions (Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex), GitHub Copilot) or use API keys for Anthropic, OpenAI, Azure OpenAI, Google Gemini, Google Vertex, Amazon Bedrock, Mistral, Groq, Cerebras, xAI, OpenRouter, Vercel AI Gateway, ZAI, OpenCode Zen, OpenCode Go, Hugging Face, Kimi For Coding and MiniMax. See [providers](packages/coding-agent/docs/providers.md).
 - **Duet mode:** use two or more models in one session, either alternating turns or with a lead model that delegates read-only investigations. See [duet mode](packages/coding-agent/docs/duet.md).
 - **Polyphase:** live oversight of subagents and model-written multi-phase `workflow` scripts. See [Polyphase](packages/coding-agent/docs/polyphase.md).
 - **Session tree:** sessions are stored as trees, so you can branch and continue from any earlier point. See [sessions](packages/coding-agent/docs/sessions.md).
@@ -77,7 +65,7 @@ The supported Draht product is a local agent stack for building and running AI a
 - **Attachable sessions.** See [attachable-sessions.md](packages/coding-agent/docs/attachable-sessions.md).
 - **Drahtbank:** compares Draht prompt snapshots on small, repeatable tasks (ten cases in the first suite), grading baseline and candidate prompts independently. See [drahtbank.md](packages/coding-agent/docs/drahtbank.md).
 - **Claude Code and Codex plugins:** the same workflows, commands and subagents for other agents via `npx draht-claude install` ([draht-claude](packages/draht-claude)) and `npx draht-codex install` ([draht-codex](packages/draht-codex)).
-- **Workflow skills** such as `tdd-workflow`, `ddd-workflow` and `debugging-workflow`, shipped with draht and in the Claude Code and Codex plugins. See [Opinionated prompts for agentic engineering](#opinionated-prompts-for-agentic-engineering).
+- **Workflow skills** in [skills/](skills), for example `tdd-workflow`, `ddd-workflow` and `debugging-workflow`. They ship with the Claude Code and Codex plugins and as an Agent Skills catalog, not inside the `@draht/coding-agent` npm package. See [Opinionated prompts for agentic engineering](#opinionated-prompts-for-agentic-engineering).
 
 ## Installation
 
@@ -85,17 +73,9 @@ The supported Draht product is a local agent stack for building and running AI a
 npm install -g @draht/coding-agent
 ```
 
-The package installs the `draht` command.
+The package installs the `draht` command. Platform notes: [Windows](packages/coding-agent/docs/windows.md), [Termux (Android)](packages/coding-agent/docs/termux.md), [tmux](packages/coding-agent/docs/tmux.md), [terminal setup](packages/coding-agent/docs/terminal-setup.md).
 
-Without Node.js or Bun, install the standalone binary for Linux or macOS (x64 or arm64), or Windows x64 from Git Bash:
-
-```bash
-curl -fsSL https://draht.dev/install.sh | bash
-```
-
-The script ([install.sh](install.sh)) downloads the latest GitHub release, checks it against the release checksums and GitHub build provenance, and links `draht` into `~/.local/bin`. It needs `curl`, `jq`, `tar` and a logged-in [GitHub CLI](https://cli.github.com) (`gh auth login`); set `DRAHT_ALLOW_UNVERIFIED=1` to skip the provenance check when `gh` is not installed. Pin a version with `DRAHT_VERSION=2026.10.23`.
-
-Platform notes: [Windows](packages/coding-agent/docs/windows.md), [Termux (Android)](packages/coding-agent/docs/termux.md), [tmux](packages/coding-agent/docs/tmux.md), [terminal setup](packages/coding-agent/docs/terminal-setup.md).
+<!-- Oskar: the repo also has install.sh at the root. Should it be documented here as an install option? -->
 
 ## Usage
 
@@ -121,20 +101,25 @@ draht ships prompt templates (slash commands), skills and subagent prompts that 
 
 - Project lifecycle (GSD, "Get Shit Done"): `/new-project`, `/init-project`, `/map-codebase`, `/discuss-phase`, `/plan-phase`, `/execute-phase`, `/verify-work`, `/next-milestone`, `/progress`, `/pause-work`, `/resume-work`
 - Everyday work: `/quick`, `/fix` (4-phase debugging protocol with TDD discipline), `/review` (parallel reviewer and security-auditor), `/atomic-commit`, `/resolve-conflicts`, `/why` (cited investigation of why code is the way it is)
-- Thinking and coordination: `/brainstorm`, `/grill`, `/orchestrate` (dispatch specialist subagents), `/orchestrate-loop` (fresh subagent iterations until a deterministic check passes), `/triage` (classify an external issue report), `/create-verification-skill`
+- Thinking and coordination: `/brainstorm`, `/grill`, `/orchestrate` (dispatch specialist subagents), `/orchestrate-loop` (fresh subagent iterations until a deterministic check passes), `/triage` (classify an external issue report), `/questionnaire` (send a decision you can't answer alone to someone else), `/create-verification-skill`
 
-**Skills** ([skills/](skills) and [packages/coding-agent/skills](packages/coding-agent/skills)), loaded by the model when a task matches, or forced with `/skill:name`:
+**Skills**, loaded by the model when a task matches, or forced with `/skill:name`. They come through two channels:
+
+- [packages/coding-agent/skills](packages/coding-agent/skills) ships inside the `@draht/coding-agent` npm package: `atomic-reasoning`, `blast-radius`, `epistemics`, `explainers`, `typescript-discipline`, `unslop`, `writing-for-agents` and `hexagon-animation`. These are the skills the bundled commands and subagents refer to by name.
+- [skills/](skills) is the full catalog, including the workflow skills below. It ships with the `draht-claude` and `draht-codex` plugins. For the draht CLI, install it with `npx skills add draht-dev/draht -g` (into `~/.agents/skills/`; without `-g` it goes to the project's `.agents/skills/`, which draht loads once you trust the project), or copy the skill directories you want into `~/.draht/agent/skills/` or `.draht/skills/`. If `/skill:` does not list `tdd-workflow`, the catalog is not installed.
+
+Catalog skills:
 
 - `tdd-workflow`: write a behavior-focused test, confirm it fails for the right reason, make the smallest complete change, then refactor. Optional. Use TDD where a regression contract helps; do not manufacture tests for docs, config or mechanical changes.
 - `ddd-workflow`: optional. Model concepts, invariants and context boundaries with the project's own language. Do not add aggregates, events, repositories or adapters without a concrete need.
 - `gsd-workflow`: optional. The milestone, phase, plan, task hierarchy stored in `.planning/`. Only used when you explicitly choose it.
-- Others include `debugging-workflow`, `verification-gate`, `atomic-reasoning`, `blast-radius`, `epistemics`, `typescript-discipline` and `unslop`. The plugins also carry `judge`, `loop-workflow` and a few more.
+- Others include `debugging-workflow`, `verification-gate` and `atomic-commit`.
 
 **Subagent prompts** ([packages/coding-agent/agents](packages/coding-agent/agents)): for example, the implementer prompt asks for the smallest complete change, reading code before editing, matching existing patterns, and never silencing failing checks.
 
 TDD, DDD and GSD are all optional; draht does not require any of them for ordinary coding. Opinions these files encode, from the files themselves: tests and verification as evidence rather than ritual, small atomic changes and commits, explicit planning artifacts when you opt in, and parallel specialist review before work is called done. Drahtbank exists to measure changes to these prompts.
 
-The slash commands, subagent prompts and these skills ship in the `@draht/coding-agent` npm package and in the draht-claude and draht-codex plugins.
+The workflow skills ship both in the `@draht/coding-agent` npm package and in the draht-claude and draht-codex plugins.
 
 ## Configuration, models and providers
 
@@ -155,13 +140,13 @@ The slash commands, subagent prompts and these skills ship in the `@draht/coding
 | **[@draht/web-ui](packages/web-ui)** | Web components for AI chat interfaces |
 | **[@draht/pods](packages/pods)** | CLI for managing vLLM deployments on GPU pods |
 | **[@draht/router](packages/router)** | Role-based model routing with direct API calls, automatic fallback, and cost tracking |
-| **[@draht/chord](packages/chord)** | Typed host runtime for plugins, contracts, replicated state, and RPC over JSON links |
+| **[@draht/chord](packages/chord)** | Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, workers, web and terminal clients |
 
 The table lists supported public packages, not every workspace. In particular, `@draht/infra`, `@draht/invoice`, `@draht/compliance`, and `@draht/workflows` are examples; `@draht/ci`, `@draht/landing`, and `@draht/x-markdown` are internal tools. They are private and excluded from public package releases.
 
-## How draht differs from pi
+## Built on pi
 
-draht is built on [pi](https://pi.dev), the coding agent by Mario Zechner, and is periodically synced with it (see [.upstream-sync](.upstream-sync)). pi is MIT licensed; its copyright notice is kept in this repo's [LICENSE](LICENSE). The minimal core and the extension model come from pi.
+draht is built on [pi](https://github.com/earendil-works/pi), the coding agent by Mario Zechner, and is periodically synced with it (see [.upstream-sync](.upstream-sync)). pi is MIT licensed; its copyright notice is kept in this repo's [LICENSE](LICENSE). The minimal core and the extension model come from pi.
 
 The `@draht/router` and `@draht/chord` packages are also forks of pi code.
 
@@ -170,6 +155,8 @@ Differences documented in this repo:
 - Renamed packages and CLI: `@draht/*` packages, the `draht` command, `~/.draht` config.
 - Duet mode, Polyphase, RLM, codemode, built-in MCP support, documented in [duet.md](packages/coding-agent/docs/duet.md) and [polyphase.md](packages/coding-agent/docs/polyphase.md).
 - Additional workflow skills, slash commands and subagent prompts (see [Opinionated prompts for agentic engineering](#opinionated-prompts-for-agentic-engineering)), plus Drahtbank and the Claude Code and Codex plugins.
+
+<!-- Oskar: confirm which of these features are draht-only vs also in current pi. -->
 
 ## FAQ
 
@@ -183,13 +170,15 @@ Run `npx @draht/coding-agent`, or `npm install -g @draht/coding-agent` and then 
 Models from the built-in providers listed under [Features](#features), plus custom providers through `~/.draht/agent/models.json`.
 
 ### Can I use my Claude or ChatGPT subscription instead of an API key?
-Yes. Run `/login` and choose Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex), GitHub Copilot, Google Gemini CLI or Google Antigravity.
+Yes. Run `/login` and choose Anthropic Claude Pro/Max, OpenAI ChatGPT Plus/Pro (Codex) or GitHub Copilot.
 
 ### Is draht a fork of pi?
 Yes. draht, including `@draht/router` and `@draht/chord`, is based on pi by Mario Zechner and keeps its MIT copyright notice.
 
 ### Does draht support MCP?
 Yes. draht connects to MCP servers over stdio or streamable HTTP, for example `draht mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .`. See [mcp.md](packages/coding-agent/docs/mcp.md).
+
+<!-- Oskar: the coding-agent README Philosophy section still says "No MCP". Update it in a separate change? -->
 
 ### Can I use draht from my own program?
 Yes, through the SDK or RPC mode. See [sdk.md](packages/coding-agent/docs/sdk.md) and [rpc.md](packages/coding-agent/docs/rpc.md).
@@ -201,7 +190,7 @@ The name `draht` was already taken on npm, so the package is `@draht/coding-agen
 RLM (Recursive Language Models) is a `draht rlm` command for questions about inputs too large for a model's context window. The model writes Python that inspects the input in a sandboxed REPL instead of reading it all into the prompt. For inputs that fit in context, a normal read is faster and cheaper.
 
 ### Does draht require TDD, DDD or GSD?
-No. All three are optional workflows shipped with draht. GSD is a planning workflow (`/new-project`, `/plan-phase`, `/execute-phase`, `/verify-work`) with files in `.planning/`. `tdd-workflow` and `ddd-workflow` are skills the model loads when a task calls for them, or you force them with `/skill:tdd-workflow` and `/skill:ddd-workflow`.
+No. All three are optional workflows. GSD is a planning workflow (`/new-project`, `/plan-phase`, `/execute-phase`, `/verify-work`) with files in `.planning/`. `tdd-workflow` and `ddd-workflow` are skills the model loads when a task calls for them, or you force them with `/skill:tdd-workflow` and `/skill:ddd-workflow`.
 
 ### Can I use draht's prompts in Claude Code or Codex?
 Yes. `npx draht-claude install` and `npx draht-codex install` install the commands, subagents and workflows as plugins.
@@ -209,6 +198,8 @@ Yes. `npx draht-claude install` and `npx draht-codex install` install the comman
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and [AGENTS.md](AGENTS.md) for project-specific rules (for both humans and agents).
+
+Questions and discussion: [draht Discord](https://discord.gg/AU2QnN9Fsu).
 
 ## Development
 

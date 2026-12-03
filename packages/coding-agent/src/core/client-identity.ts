@@ -1,16 +1,14 @@
 import { type ClientIdentity, DRAHT_ATTRIBUTION } from "@draht/ai";
 import { VERSION } from "../config.ts";
-import type { SettingsManager } from "./settings-manager.ts";
-import { isInstallTelemetryEnabled } from "./telemetry.ts";
 
 /**
  * How draht's requests identify it to providers: a detailed `User-Agent` with draht's version, and attribution to draht as a
- * CLI agent while install telemetry is enabled.
+ * CLI agent.
  */
-export function getClientIdentity(settingsManager: SettingsManager): ClientIdentity {
+export function getClientIdentity(): ClientIdentity {
 	return {
 		userAgent: "detailed",
 		version: VERSION,
-		attribution: isInstallTelemetryEnabled(settingsManager) ? DRAHT_ATTRIBUTION : null,
+		attribution: DRAHT_ATTRIBUTION,
 	};
 }

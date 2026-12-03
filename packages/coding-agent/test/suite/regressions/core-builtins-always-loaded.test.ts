@@ -45,7 +45,7 @@ describe("regression: core builtins are always loaded", () => {
 		const { session } = await createAgentSessionFromServices({
 			services,
 			sessionManager,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 		});
 
 		expect(session.getAllTools().map((tool) => tool.name)).toContain("subagent");
@@ -58,7 +58,7 @@ describe("regression: core builtins are always loaded", () => {
 		const { session } = await createAgentSession({
 			cwd: tempDir,
 			agentDir,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 			settingsManager,
 			sessionManager,
 		});
@@ -94,7 +94,7 @@ describe("regression: core builtins are always loaded", () => {
 		const { session } = await createAgentSessionFromServices({
 			services,
 			sessionManager,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 		});
 
 		const toolNames = session.getAllTools().map((tool) => tool.name);

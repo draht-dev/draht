@@ -12,7 +12,7 @@ This bundles everything draht gives its own CLI — slash commands, specialist s
 
 ## What you get
 
-### 23 slash commands
+### Slash commands
 
 **Project lifecycle**
 - `/new-project` — greenfield: questioning → domain model → requirements → roadmap
@@ -32,6 +32,7 @@ This bundles everything draht gives its own CLI — slash commands, specialist s
 - `/progress` — show current position in the roadmap
 
 **Ad-hoc**
+- `/draht:budget [configure|status|new]` — configure this repository's token budgets, inspect usage, or start a new task
 - `/quick <task>` — small tracked task with TDD cycle
 - `/fix <bug>` — diagnose → reproducing test → minimal fix (debugger + implementer subagents)
 - `/review [scope]` — parallel code review + security audit
@@ -42,6 +43,7 @@ This bundles everything draht gives its own CLI — slash commands, specialist s
 - `/grill <subject>` — whole-frontier interrogation of any idea, spec, ticket list, or decision; output form chosen at the end
 - `/why <question>` — code archaeology: parallel `investigator` subagents gather evidence per category, synthesized into a confidence-tiered, citation-backed answer
 - `/triage <report>` — classify an external issue report after a bounded cause trace, dedupe against GitHub Issues, create a ticket only behind a fail-closed gate
+- `/questionnaire [topic]` — turn a decision you can't answer alone into a questionnaire for someone else to fill in async
 - `/create-verification-skill [app]` — generate a committed project-local `verify-<app>` skill that drives the real app the way a user does and captures proof artifacts
 - `/speak [text]` — speak text aloud via the ElevenLabs text-to-speech helper; with no text, voices a short summary of the latest result
 
@@ -64,11 +66,12 @@ All usable via Claude Code's `Task` tool (`subagent_type: <name>`):
 | `security-auditor` | Scans for injection, auth, secrets, unsafe patterns |
 | `advisor` | Strongest-tier strategic steer, consulted rarely when stuck or before committing to an approach |
 
-### 17 bundled skills
+### 20 bundled skills
 
 - **`draht`** — router and catalog for the skill family: what draht is, which skill fits which situation
 - **`gsd-workflow`** — complete GSD methodology reference (directory structure, cycle, hooks, config)
 - **`tdd-workflow`** — red→green→refactor discipline, commit conventions, cycle violations
+- **`test-audit`** — authoring gates, evidence-led test audits, and subsystem campaigns that preserve owner-boundary contracts
 - **`ddd-workflow`** — bounded contexts, ubiquitous language, aggregates, domain events
 - **`debugging-workflow`** — the four-phase systematic debugging protocol `/fix` enforces, available transversally
 - **`atomic-reasoning`** — decompose work into independently verifiable units before acting
@@ -79,6 +82,7 @@ All usable via Claude Code's `Task` tool (`subagent_type: <name>`):
 - **`saga-spawner`** — unattended repo advancement as a cloud routine reconciling a saga graph of beats
 - **`cinematic-continuation`** — provider-neutral, time-coded video continuation from bundled distilled style and continuity references
 - **`unslop`** — cut AI tells from prose deliverables, then add voice back so the result is neither slop nor sterile; includes an STE-lite register (after ASD-STE100) for procedures
+- **`writing-for-agents`** — writing skills, prompts, and AGENTS.md for agents: context pointers, information hierarchy, completion criteria, leading words, pruning
 - **`explainers`** — evidence-built Mermaid diagrams and self-contained HTML explainers when a report's content is a graph
 - **`epistemics`** — confidence calibration for investigation findings: five tiers, cite-or-label-as-inference, null results as evidence
 - **`typescript-discipline`** — make illegal states unrepresentable: discriminated unions, branded primitives, boundary parsing, exhaustiveness
@@ -104,6 +108,12 @@ Invoked from inside commands (not Claude Code lifecycle hooks):
 - **PermissionRequest** — while the judge TUI is running, parks the prompt as a card and waits for the human swipe (`judge-hook.cjs`)
 
 The judge hooks are inert unless you run the TUI, and inert again where no Python interpreter is available — edits proceed and the normal permission dialog appears exactly as before.
+
+### Token budgets
+
+Opt-in per-file token limits encourage readable, cohesive code and concise documentation. `/draht:budget` guides you through writing the repository's `.draht/budgets.json`; repositories without that file are not measured. The defaults are 5,000 tokens per code file and 1,500 per documentation file. Lockfiles, changelogs, and generated files are skipped, and task totals are optional. Trusted plugin hooks enforce the same offline accounting as native draht, shared by subagents and linked worktrees. Chat responses have no budget.
+
+Add `status` to inspect limits and usage. Only the user starts a new task, by submitting `/draht:budget new` as the whole prompt. See the [budget guide](https://github.com/draht-dev/draht/blob/main/packages/coding-agent/docs/budgets.md).
 
 ### The judge queue — reviewing gates, not decisions
 
@@ -153,7 +163,7 @@ The easiest way is the one-shot installer:
 npx draht-claude install
 ```
 
-That copies the plugin into `~/.claude/plugins/draht/`. Restart Claude Code and the commands appear in the slash command picker.
+That copies the plugin into a local marketplace at `~/.draht/claude-marketplace/` (plugin files under `plugins/draht/`), then registers and enables it with `claude plugin marketplace add` and `claude plugin install`. Restart Claude Code and the commands appear in the slash command picker.
 
 Other install options:
 
@@ -161,8 +171,8 @@ Other install options:
 # Reinstall or refresh to latest
 npx draht-claude update
 
-# Install to a custom location
-npx draht-claude install --path /path/to/plugins/draht
+# Use a custom local marketplace directory
+npx draht-claude install --path /path/to/claude-marketplace
 
 # Check install status
 npx draht-claude status
@@ -181,14 +191,13 @@ npx draht-claude configure --list
 npx draht-claude uninstall
 ```
 
-Or install manually:
+Or load it for a single session without installing:
 
 ```bash
-mkdir -p ~/.claude/plugins/draht
-cd ~/.claude/plugins/draht
+mkdir -p /tmp/draht-claude && cd /tmp/draht-claude
 npm pack draht-claude
 tar -xzf draht-claude-*.tgz --strip-components=1
-rm draht-claude-*.tgz package.json cli.mjs
+claude --plugin-dir /tmp/draht-claude
 ```
 
 ## Quick Start

@@ -40,6 +40,7 @@ Session continuity:
 
 Ad-hoc:
 
+- `commands/budget.md` - guided configuration of this repository's token budgets
 - `commands/quick.md`
 - `commands/fix.md`
 - `commands/review.md`
@@ -50,6 +51,7 @@ Ad-hoc:
 - `commands/grill.md` - whole-frontier interrogation of any subject; output form chosen at the end
 - `commands/why.md` - code archaeology: design rationale and history via parallel evidence investigators, synthesized with confidence tiers and citations
 - `commands/triage.md` - external issue-report triage: classify, bounded cause trace, dedupe against GitHub Issues, fail-closed ticket creation
+- `commands/questionnaire.md` - turn a decision you can't answer alone into a questionnaire for someone else to fill in async
 - `commands/create-verification-skill.md` - generate a committed project-local `verify-<app>` skill that drives the real app and captures proof artifacts
 - `commands/speak.md` - speak text aloud via the ElevenLabs text-to-speech helper
 
@@ -93,8 +95,9 @@ Codex treats agent `model:` as reference metadata — `configure --list` shows i
 
 ### Command prompt wrappers
 
-The plugin ships 17 command prompt wrappers, one per `commands/*.md` template:
+The plugin ships a command prompt wrapper for each `commands/*.md` template:
 
+- `budget`
 - `new-project`
 - `init-project`
 - `map-codebase`
@@ -116,12 +119,13 @@ The plugin ships 17 command prompt wrappers, one per `commands/*.md` template:
 - `grill`
 - `why`
 - `triage`
+- `questionnaire`
 - `create-verification-skill`
 - `speak`
 
 ### Support skills
 
-The GSD workflow templates live in `commands/`. Alongside the 23 command wrappers above, the plugin ships 16 support skills (39 skill directories in total), loaded by description match or by name.
+The GSD workflow templates live in `commands/`. Alongside the command wrappers above, support skills load by description match or by name.
 
 Router:
 
@@ -138,6 +142,7 @@ Disciplines:
 - `model-tiering` — advisor and orchestrator patterns for cost-efficient model selection
 - `saga-spawner` — saga-graph reconciliation loop for unattended repo advancement as a cloud routine
 - `tdd-workflow` — red→green→refactor discipline, commit conventions, cycle violations
+- `test-audit` — authoring gates, evidence-led test audits, and subsystem campaigns that preserve owner-boundary contracts
 - `verification-gate` — evidence before claims: run the command that proves it before saying "done"
 
 Creative:
@@ -154,6 +159,7 @@ Creative:
 - `model-tiering`
 - `saga-spawner`
 - `unslop` — cut AI tells from prose deliverables, then add voice back; includes an STE-lite register for procedures
+- `writing-for-agents` — writing skills, prompts, and AGENTS.md for agents: context pointers, information hierarchy, completion criteria, leading words, pruning
 - `explainers` — evidence-built Mermaid diagrams and HTML explainers for graph-shaped reports
 - `epistemics` — confidence calibration for investigation findings
 - `typescript-discipline` — make illegal states unrepresentable
@@ -176,6 +182,12 @@ The plugin includes `hooks/hooks.json` plus these scripts:
 - `judge-hook.cjs` (PostToolUse, PreToolUse, UserPromptSubmit, Stop, PermissionRequest) — the gate queue: a new test is replayed against the code as it stands, and mutated once the implementation lands; inert unless the `judge` TUI in `bin/judge` is running
 
 Codex loads plugin-bundled hooks only after the user reviews and trusts them.
+
+### Token budgets
+
+Opt-in per-file token limits encourage readable, cohesive code and concise documentation. `$draht:budget`, or `budget` in `/skills`, guides you through writing the repository's `.draht/budgets.json`; repositories without that file are not measured. The defaults are 5,000 tokens per code file and 1,500 per documentation file. Lockfiles, changelogs, and generated files are skipped, and task totals are optional. Trusted plugin hooks enforce the same offline accounting as native draht, shared by subagents and linked worktrees. Chat responses have no budget.
+
+Add `status` to inspect limits and usage. Only the user starts a new task, by submitting `$draht:budget new` as the whole prompt. See the [budget guide](https://github.com/draht-dev/draht/blob/main/packages/coding-agent/docs/budgets.md).
 
 ## Installation
 

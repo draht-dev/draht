@@ -86,7 +86,7 @@ describe("regression: @draht/rlm-agent is loadable through the real, settings-dr
 		const { session } = await createAgentSessionFromServices({
 			services,
 			sessionManager,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 		});
 		return session;
 	}
@@ -125,7 +125,7 @@ describe("regression: @draht/rlm-agent is loadable through the real, settings-dr
 		const { session } = await createAgentSessionFromServices({
 			services,
 			sessionManager,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 		});
 		try {
 			expect(session.getAllTools().map((tool) => tool.name)).not.toContain("rlm_query");

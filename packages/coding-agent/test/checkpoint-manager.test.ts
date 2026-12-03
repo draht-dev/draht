@@ -713,7 +713,7 @@ describe("CheckpointManager", () => {
 			const { session } = await createAgentSessionFromServices({
 				services,
 				sessionManager,
-				model: getModel("anthropic", "claude-sonnet-4-5")!,
+				model: getModel("anthropic", "claude-sonnet-4-6")!,
 			});
 
 			try {

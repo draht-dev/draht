@@ -33,6 +33,7 @@ Draht runs in four modes: interactive, print or JSON, RPC for process integratio
   - [Attachable Sessions](#attachable-sessions)
   - [Compaction](#compaction)
 - [Settings](#settings)
+- [Token budgets](#token-budgets)
 - [Context Files](#context-files)
 - [Customization](#customization)
   - [Prompt Templates](#prompt-templates)
@@ -80,8 +81,6 @@ For each built-in provider, draht maintains a list of tool-capable models, updat
 - Anthropic Claude Pro/Max
 - OpenAI ChatGPT Plus/Pro (Codex)
 - GitHub Copilot
-- Google Gemini CLI
-- Google Antigravity
 
 **API keys:**
 - Anthropic
@@ -186,6 +185,7 @@ Type `/` in the editor to trigger commands. [Extensions](#extensions) can regist
 | `/workflow [name] [args]` | Run a saved polyphase workflow, or describe a new one |
 | `/workflows [list]` | Open the agent inspector, or list workflow runs and saved workflows |
 | `/settings` | Thinking level, theme, message delivery, transport |
+| `/budget [configure\|status\|new]` | Configure repository token budgets, inspect usage, or start a new shared task |
 | `/resume` | Pick from previous sessions |
 | `/new` | Start a new session |
 | `/name <name>` | Set session display name |
@@ -308,6 +308,14 @@ See [docs/settings.md](docs/settings.md) for all options.
 
 ---
 
+## Token budgets
+
+Opt-in per-file token limits encourage readable, cohesive code and concise documentation. `/budget` guides you through writing the repository's `.draht/budgets.json`; repositories without that file are not measured. The defaults, 5,000 tokens per code file and 1,500 per documentation file, are ceilings, not targets. Lockfiles, changelogs, and generated files are skipped, files already over a limit may grow by a small allowance, and task totals are optional. Native draht, draht-claude, and draht-codex share the same offline accounting across the repository, subagents, and linked worktrees.
+
+`/budget status` shows limits and usage. Only the user starts a new task, with `/budget new`. Chat responses have no budget. See [docs/budgets.md](docs/budgets.md).
+
+---
+
 ## Context Files
 
 Draht loads `AGENTS.md` (or `CLAUDE.md`) at startup from:
@@ -391,7 +399,7 @@ Place in `~/.draht/agent/themes/`, `.draht/themes/`, or a [draht package](#draht
 
 ### Draht Packages
 
-Bundle and share extensions, skills, prompts, and themes via npm or git. Find packages on [npmjs.com](https://www.npmjs.com/search?q=keywords%3Adraht-package) or [Discord](https://discord.com/channels/1456806362351669492/1457744485428629628).
+Bundle and share extensions, skills, prompts, and themes via npm or git. Find packages on [npmjs.com](https://www.npmjs.com/search?q=keywords%3Adraht-package).
 
 > **Security:** Draht packages run with full system access. Extensions execute arbitrary code, and skills can instruct the model to perform any action including running executables. Review source code before installing third-party packages.
 
@@ -476,7 +484,7 @@ See [docs/rpc.md](docs/rpc.md) for the protocol.
 
 Draht is aggressively extensible so it doesn't have to dictate your workflow. Features that other tools bake in can be built with [extensions](#extensions), [skills](#skills), or installed from third-party [draht packages](#draht-packages). This keeps the core minimal while letting you shape draht to fit how you work.
 
-**MCP is built in, not required.** `draht mcp add` connects servers over stdio or streamable HTTP; see [docs/mcp.md](docs/mcp.md). For many tasks a CLI tool with a README (see [Skills](#skills)) is enough. [Why?](https://mariozechner.at/posts/2025-11-02-what-if-you-dont-need-mcp/)
+**No MCP.** Build CLI tools with READMEs (see [Skills](#skills)), or build an extension that adds MCP support. [Why?](https://mariozechner.at/posts/2025-11-02-what-if-you-dont-need-mcp/)
 
 **Multi-agent work is explicit.** Use built-in `subagent` delegation or [duet mode](#duet-mode); use extensions when your orchestration policy needs different isolation, permissions, or UI.
 

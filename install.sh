@@ -159,9 +159,6 @@ BASE="https://github.com/$REPO/releases/download/$TAG"
 MAX_MANIFEST_BYTES=$((2 * 1024 * 1024))
 MAX_CHECKSUM_BYTES=$((2 * 1024 * 1024))
 MAX_ARCHIVE_BYTES=$((256 * 1024 * 1024))
-# Expanded-size allowance for everything in the archive besides the binary
-# (docs, examples, images, wasm). Release payloads carry about 7 MiB of these.
-MAX_PAYLOAD_EXTRA_BYTES=$((64 * 1024 * 1024))
 MAX_DOWNLOAD_BYTES=$((260 * 1024 * 1024))
 downloaded_bytes=0
 
@@ -196,7 +193,7 @@ if command -v gh >/dev/null 2>&1; then
       --source-digest "$TAG_COMMIT" \
       --source-ref "refs/tags/$TAG" \
       --signer-workflow "$REPO/.github/workflows/build-binaries.yml" \
-      --format json > "$output" || error "Provenance verification failed for $label.\n  gh attestation verify needs a logged-in gh; run: gh auth login"
+      --format json > "$output" || error "Provenance verification failed for $label."
     jq -e \
       --arg digest "$digest" \
       --arg commit "$TAG_COMMIT" \
@@ -275,7 +272,7 @@ validate_paths() {
 
 EXTRACT_DIR="$WORK_DIR/extracted"
 mkdir -p "$EXTRACT_DIR"
-expanded_limit=$((manifest_binary_size + MAX_PAYLOAD_EXTRA_BYTES))
+expanded_limit=$((manifest_binary_size + 2 * 1024 * 1024))
 if [ "$os" = windows ]; then
   command -v unzip >/dev/null 2>&1 || error "unzip is required for Windows archives."
   zip_listing="$WORK_DIR/zip-listing"

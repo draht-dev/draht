@@ -1,0 +1,271 @@
+// Type-checks the example extensions against the modules extensions see at run time (core/extensions/virtual-modules.ts):
+// "@draht/ai" is the extension view, which adds TypeBox's Type, Static and TSchema to the compat entry (the view
+// imports "@draht/ai/compat", so that path stays the package's own).
+// The other paths repeat the root tsconfig.json; keep them in sync.
+// Also the tests that import the subagent example: they type-check only against the extension view.
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		"paths": {
+			"@draht/chord": [
+				"../../../packages/chord/src/index.ts"
+			],
+			"@draht/chord/context": [
+				"../../../packages/chord/src/context/index.ts"
+			],
+			"@draht/chord/delta": [
+				"../../../packages/chord/src/delta/index.ts"
+			],
+			"@draht/chord/json": [
+				"../../../packages/chord/src/json.ts"
+			],
+			"@draht/chord/watch": [
+				"../../../packages/chord/src/watch.ts"
+			],
+			"@draht/chord/output": [
+				"../../../packages/chord/src/output.ts"
+			],
+			"@draht/chord/sqlite": [
+				"../../../packages/chord/src/sqlite/index.ts"
+			],
+			"@draht/chord/sqlite/node": [
+				"../../../packages/chord/src/sqlite/node.ts"
+			],
+			"@draht/chord/sqlite/cloudflare": [
+				"../../../packages/chord/src/sqlite/cloudflare.ts"
+			],
+			"@draht/chord/telemetry-sqlite": [
+				"../../../packages/chord/src/telemetry-sqlite/index.ts"
+			],
+			"@draht/chord/telemetry-sqlite/node": [
+				"../../../packages/chord/src/telemetry-sqlite/node.ts"
+			],
+			"@draht/chord/telemetry-ingest": [
+				"../../../packages/chord/src/telemetry-ingest/index.ts"
+			],
+			"@draht/chord/http": [
+				"../../../packages/chord/src/node/http/index.ts"
+			],
+			"@draht/chord/workers": [
+				"../../../packages/chord/src/node/workers/index.ts"
+			],
+			"@draht/chord/compression": [
+				"../../../packages/chord/src/node/compression.ts"
+			],
+			"@draht/chord/workers/child": [
+				"../../../packages/chord/src/node/workers/child.ts"
+			],
+			"@draht/chord/plugins": [
+				"../../../packages/chord/src/node/plugins/index.ts"
+			],
+			"@draht/chord/plugins/runtime": [
+				"../../../packages/chord/src/node/plugins/runtime.ts"
+			],
+			"@draht/chord/app": [
+				"../../../packages/chord/src/node/app/index.ts"
+			],
+			"@draht/chord/app/files": [
+				"../../../packages/chord/src/node/app/files-entry.ts"
+			],
+			"@draht/chord/web": [
+				"../../../packages/chord/src/web/index.ts"
+			],
+			"@draht/chord/surfaces": [
+				"../../../packages/chord/src/node/surfaces/index.ts"
+			],
+			"@draht/chord/react": [
+				"../../../packages/chord/src/react/index.ts"
+			],
+			"@draht/chord/tui": [
+				"../../../packages/chord/src/tui/index.ts"
+			],
+			"@draht/chord/tui/launcher": [
+				"../../../packages/chord/src/node/tui/index.ts"
+			],
+			"@draht/chord/sync": [
+				"../../../packages/chord/src/sync/index.ts"
+			],
+			"@test/contracts/*": [
+				"../../chord/test/node/fixtures/plugins/contracts/*.ts"
+			],
+			"@example/contracts/*": [
+				"../../chord/test/examples/35-plugins/plugins/contracts/*.ts"
+			],
+			"@example/weather/*": [
+				"../../chord/test/examples/36-plugin-failures/plugins/weather/*.ts"
+			],
+			"@example/prices/*": [
+				"../../chord/test/examples/36-plugin-failures/plugins/prices/*.ts"
+			],
+			"@example/shapes/*": [
+				"../../chord/test/examples/37-plugin-imports/plugins/shapes/*.ts"
+			],
+			"@example/shared/*": [
+				"../../chord/test/examples/38-watch-and-rollout/plugins/contracts/*.ts"
+			],
+			"@draht/telemetry": [
+				"../../../packages/telemetry/src/index.ts"
+			],
+			"@draht/telemetry/testing": [
+				"../../../packages/telemetry/src/testing/index.ts"
+			],
+			"@draht/telemetry/render": [
+				"../../../packages/telemetry/src/render.ts"
+			],
+			"@draht/schema": [
+				"../../../packages/schema/src/index.ts"
+			],
+			"@draht/schema/formats": [
+				"../../../packages/schema/src/formats/index.ts"
+			],
+			"@draht/codemode": [
+				"../../../packages/codemode/src/index.ts"
+			],
+			"@draht/codemode/cloudflare": [
+				"../../../packages/codemode/src/cloudflare.ts"
+			],
+			"@draht/codemode/declarations": [
+				"../../../packages/codemode/src/declarations.ts"
+			],
+			"@draht/codemode/portable": [
+				"../../../packages/codemode/src/portable.ts"
+			],
+			"@draht/codemode/source": [
+				"../../../packages/codemode/src/source.ts"
+			],
+			"@draht/codemode/worker": [
+				"../../../packages/codemode/src/runtime/worker.ts"
+			],
+			"@draht/mcp": [
+				"../../../packages/mcp/src/index.ts"
+			],
+			"@draht/mcp/config-schema": [
+				"../../../packages/mcp/src/config-schema.ts"
+			],
+			"@draht/mcp/oauth": [
+				"../../../packages/mcp/src/oauth/index.ts"
+			],
+			"@draht/mcp/testing": [
+				"../../../packages/mcp/src/testing/index.ts"
+			],
+			"@draht/ai": [
+				"../src/core/extensions/ai-extension-view.ts"
+			],
+			"@draht/ai/oauth": [
+				"../../../packages/ai/src/oauth.ts"
+			],
+			"@draht/ai/*": [
+				"../../../packages/ai/src/*.ts",
+				"../../../packages/ai/src/providers/*.ts"
+			],
+			"@draht/ai/dist/*": [
+				"../../../packages/ai/src/*"
+			],
+			"@draht/agent-core": [
+				"../../../packages/agent/src/index.ts"
+			],
+			"@draht/durable": [
+				"../../../packages/durable/src/index.ts"
+			],
+			"@draht/durable/testing": [
+				"../../../packages/durable/src/testing/index.ts"
+			],
+			"@draht/durable/*": [
+				"../../../packages/durable/src/*.ts",
+				"../../../packages/durable/src/*/index.ts",
+				"../../../packages/durable/src/*"
+			],
+			"@draht/coding-agent": [
+				"../../../packages/coding-agent/src/index.ts"
+			],
+			"@draht/coding-agent/hooks": [
+				"../../../packages/coding-agent/src/core/hooks/index.ts"
+			],
+			"@draht/coding-agent/*": [
+				"../../../packages/coding-agent/src/*"
+			],
+			"@sinclair/typebox": [
+				"../../../node_modules/@sinclair/typebox"
+			],
+			"typebox": [
+				"../../../node_modules/typebox"
+			],
+			"@draht/mom": [
+				"../../../packages/mom/src/index.ts"
+			],
+			"@draht/mom/*": [
+				"../../../packages/mom/src/*"
+			],
+			"@draht/pods": [
+				"../../../packages/pods/src/index.ts"
+			],
+			"@draht/pods/*": [
+				"../../../packages/pods/src/*"
+			],
+			"@draht/tui": [
+				"../../../packages/tui/src/index.ts"
+			],
+			"@draht/tui/*": [
+				"../../../packages/tui/src/*"
+			],
+			"@draht/web-ui": [
+				"../../../packages/web-ui/src/index.ts"
+			],
+			"@draht/web-ui/*": [
+				"../../../packages/web-ui/src/*"
+			],
+			"@draht/agent-old": [
+				"../../../packages/agent-old/src/index.ts"
+			],
+			"@draht/agent-old/*": [
+				"../../../packages/agent-old/src/*"
+			],
+			"@draht/geist": [
+				"../../../packages/geist/src/index.ts"
+			],
+			"@draht/geist-core": [
+				"../../../packages/geist-core/src/index.ts"
+			],
+			"@draht/geist-core/*": [
+				"../../../packages/geist-core/src/*"
+			],
+			"@draht/geist-acp": [
+				"../../../packages/geist-acp/src/index.ts"
+			],
+			"@draht/geist-acp/*": [
+				"../../../packages/geist-acp/src/*"
+			],
+			"@draht/geist-protocol": [
+				"../../../packages/geist-protocol/src/index.ts"
+			],
+			"@draht/geist-protocol/*": [
+				"../../../packages/geist-protocol/src/*"
+			],
+			"@draht/geist-picker": [
+				"../../../packages/geist-picker/src/index.ts"
+			],
+			"@draht/geist-console": [
+				"../../../packages/geist-console/src/index.ts"
+			],
+			"@draht/draht-acp": [
+				"../../../packages/draht-acp/src/index.ts"
+			],
+			"@draht/x-markdown": [
+				"../../../packages/x-markdown/src/index.ts"
+			],
+			"@draht/x-markdown/*": [
+				"../../../packages/x-markdown/src/*"
+			]
+		}
+	},
+	"include": [
+		"./extensions/**/*",
+		"../../*/src/**/*.d.ts",
+		"../test/subagent-extension.test.ts",
+		"../test/suite/regressions/8261-subagent-project-trust.test.ts"
+	],
+	"exclude": [
+		"**/node_modules/**",
+		"./extensions/gondolin/**"
+	]
+}

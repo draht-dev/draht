@@ -2,6 +2,96 @@
 
 ## [Unreleased]
 
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(tui,coding-agent): Shift+Backspace/Delete in Input and /tree, printable keys in p2 and examples (badlogic/pi-mono#12740)
+- fix(tui): terminate fd options with -- before @ file autocomplete queries (badlogic/pi-mono#12720)
+- fix(tui,coding-agent): decode shifted and CSI-u printable keys in Input and /tree search (badlogic/pi-mono#12728)
+- fix(tui): Input.setValue is an undo step and ends the current edit
+- fix(tui): prefilled input fields put the cursor after the text (badlogic/pi-mono#12677)
+- fix(tui): keep the quote color after list bullets inside blockquotes (badlogic/pi-mono#12697)
+- fix(tui): use 256 colors under GNU screen despite an inherited COLORTERM
+- fix(tui): append Kitty images without a full redraw in regular mode (badlogic/pi-mono#12597)
+- fix(tui): keep Kitty image IDs within signed 32-bit range (badlogic/pi-mono#12596)
+- fix(tui,coding-agent): apply autocomplete on follow-up submit
+- feat(tui,coding-agent): report session resume command via OSC 7577 (badlogic/pi-mono#12557)
+- fix(coding-agent,tui): name the configured keys in key hints (badlogic/pi-mono#12541)
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- fix(tui): do not emit OSC 8 hyperlinks for URLs over 8192 characters (badlogic/pi-mono#12475)
+- fix(tui): skip synthetic right-click paste in Tabby on Windows (badlogic/pi-mono#12473)
+- fix(tui): keep Markdown after an unclosed currency dollar sign (badlogic/pi-mono#12472)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.27-1] - 2026-11-27
+
+### Changed
+
+- fix(coding-agent): correct the fallbacks for unsaved bash output files (badlogic/pi-mono#12461)
+- fix(coding-agent,tui): stop temp file write failures from crashing pi (badlogic/pi-mono#12452)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.21-1] - 2026-11-21
+
+### Changed
+
+- fix(tui): move repeated prompts to the front of editor history instead of duplicating them (badlogic/pi-mono#12370)
+- fix(tui): keep the SIGTSTP listener tied to terminal ownership (badlogic/pi-mono#12339)
+- fix(coding-agent): handle external SIGTSTP like Ctrl+Z (badlogic/pi-mono#12283)
+- fix(coding-agent,tui): cursor keys in selector search keep the selection (badlogic/pi-mono#12334)
+- fix(tui): Enter on a Tab menu for an absolute path no longer submits (badlogic/pi-mono#12312)
+- fix(tui,coding-agent): make fullscreen scroll frames O(viewport) (badlogic/pi-mono#11968)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.14-1] - 2026-11-14
+
+### Changed
+
+- fix(tui): hide terminal images covered by overlays (badlogic/pi-mono#12109)
+- fix(tui): keep Kitty images across fullscreen full redraws (badlogic/pi-mono#12047)
+- fix(tui): keep hard breaks after inline Markdown images as separate rows (badlogic/pi-mono#12045)
+- fix(tui): keep short paste markers intact when renumbering after backspace (badlogic/pi-mono#11947)
+- fix(tui): draw fullscreen Kitty images after the rows they cover on every terminal (badlogic/pi-mono#11890)
+
+## [2026.11.5-1] - 2026-11-05
+
+### Changed
+
+- fix(tui): prevent cursor marker leaks (badlogic/pi-mono#9441)
+- fix(tui): detect Alacritty for OSC 8 hyperlinks without TERM_PROGRAM (badlogic/pi-mono#11777)
+- fix(tui): hide HTML comments in Markdown rendering (badlogic/pi-mono#11755)
+- fix(coding-agent,tui): reuse syntax highlighting and rendered Markdown blocks
+- fix: remove vulnerable dependency chains
+- fix(tui): detect Orca terminals as Kitty-image capable (badlogic/pi-mono#9329)
+- fix(tui): drop space after styled word at wrap boundary, reset strikethrough at line end (badlogic/pi-mono#11591)
+- fix(tui): treat ESC+Return with native Shift held as Shift+Enter
+- fix(tui): stop writing OSC 133 prompt markers in regular mode (badlogic/pi-mono#11565)
+- fix(tui,coding-agent): handle selection page keys in all scrolling lists
+- fix(tui): stop bare URLs at CJK punctuation (badlogic/pi-mono#10934)
+- fix(tui): fall back to raw LaTeX when display math is wider than the content width (badlogic/pi-mono#11487)
+- fix(tui): recognize kitty F1-F12 sequences and ignore F13+ keys (badlogic/pi-mono#11468)
+- fix: harden handling of untrusted URLs, terminal text, and streamed data
+- fix(tui): bound image line search by tallest registered image
+- fix(tui): crop boxed images scrolled above the fullscreen viewport
+- fix(tui): use iterm2 word characters for fullscreen double-click selection (badlogic/pi-mono#11340)
+- docs(tui): remove stale comment about Rex's Kitty images
+- fix(tui): stop nested blockquote rendering from growing exponentially (badlogic/pi-mono#11321)
+- fix(tui,coding-agent): rank contiguous fuzzy matches and search session fields separately
+
+### Fixed
+
+- rebrand pi references left by the 2026-11-01 upstream sync
+
 ## [2026.10.23-1] - 2026-10-23
 
 ### Changed

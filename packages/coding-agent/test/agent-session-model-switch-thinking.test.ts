@@ -9,7 +9,7 @@ import { SessionManager } from "../src/core/session-manager.js";
 import { SettingsManager } from "../src/core/settings-manager.js";
 import { createTestResourceLoader } from "./utilities.js";
 
-const reasoningModel = getModel("anthropic", "claude-sonnet-4-5")!;
+const reasoningModel = getModel("anthropic", "claude-sonnet-4-6")!;
 const nonReasoningModel: Model<"anthropic-messages"> = {
 	id: "test-non-reasoning-model",
 	name: "Test Non-Reasoning Model",

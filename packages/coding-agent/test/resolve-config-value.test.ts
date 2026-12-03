@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
 	clearConfigValueCache,
 	resolveConfigValue,
+	resolveConfigValueOrThrow,
 	resolveConfigValueUncached,
+	resolveHeadersOrThrow,
 } from "../src/core/resolve-config-value.ts";
 import * as shellModule from "../src/utils/shell.ts";
 
@@ -60,6 +62,27 @@ describe("resolveConfigValue", () => {
 			expect(resolveConfigValue(command)).toBeUndefined();
 		},
 	);
+
+	test.each(["!printf 'resolver-secret-canary'; exit 1", "!exit 0 # resolver-secret-canary"])(
+		"keeps failed credential resolver commands out of errors: %s",
+		(command) => {
+			expect(() => resolveConfigValueOrThrow(command, "test API key")).toThrow(
+				new Error(
+					"Failed to resolve test API key from shell command: it must exit successfully and return a non-empty value",
+				),
+			);
+		},
+	);
+
+	test("keeps failed header resolver commands out of errors", () => {
+		expect(() =>
+			resolveHeadersOrThrow({ Authorization: "!printf 'header-secret-canary'; exit 1" }, "MCP server"),
+		).toThrow(
+			new Error(
+				'Failed to resolve MCP server header "Authorization" from shell command: it must exit successfully and return a non-empty value',
+			),
+		);
+	});
 
 	test("caches successful and failed commands until explicitly cleared", () => {
 		const counterFile = join(tempDir, "counter");

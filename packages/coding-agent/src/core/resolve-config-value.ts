@@ -236,7 +236,11 @@ export function resolveConfigValueOrThrow(config: string, description: string, e
 
 	const reference = parseConfigValueReference(config);
 	if (reference.type === "command") {
-		throw new Error(`Failed to resolve ${description} from shell command: ${reference.config.slice(1)}`);
+		// Resolver commands may contain credentials in arguments or assignments. Errors reach
+		// the UI and diagnostics, so report the failure without copying the command itself.
+		throw new Error(
+			`Failed to resolve ${description} from shell command: it must exit successfully and return a non-empty value`,
+		);
 	}
 
 	if (reference.type === "template") {

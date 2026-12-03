@@ -22,7 +22,7 @@ import {
 } from "./client.ts";
 
 export const LLAMA_PROVIDER_ID = "llama.cpp";
-export const DEFAULT_LLAMA_SERVER_URL = "http://127.0.0.1:8080";
+export const DEFAULT_LLAMA_SERVER_URL = "http://127.0.0.1:9931";
 function credentialServerUrl(credential: ApiKeyCredential | undefined): string | undefined {
 	const value = credential?.env?.LLAMA_BASE_URL;
 	return typeof value === "string" && value.trim() ? normalizeLlamaServerUrl(value) : undefined;
@@ -40,8 +40,7 @@ function modelIsSelectable(model: LlamaModelInfo, routerAutoload: boolean): bool
 	if (model.status.value === "loaded") return true;
 	// llama.cpp reports idle-slept models as "sleeping"; requests wake them automatically.
 	if (model.status.value === "sleeping") return true;
-	// Unloaded presets are routable only when llama.cpp router autoload can load them on first use.
-	return routerAutoload && model.status.value === "unloaded" && !model.status.failed && model.source === "preset";
+	return routerAutoload && model.status.value === "unloaded" && !model.status.failed;
 }
 
 async function routerAutoloadEnabled(
@@ -49,7 +48,7 @@ async function routerAutoloadEnabled(
 	catalog: readonly LlamaModelInfo[],
 	signal: AbortSignal,
 ): Promise<boolean> {
-	if (!catalog.some((model) => model.status.value === "unloaded" && model.source === "preset")) return false;
+	if (!catalog.some((model) => model.status.value === "unloaded")) return false;
 	try {
 		return (await client.props({ signal })).models_autoload === true;
 	} catch {
@@ -74,7 +73,8 @@ function contextWindowOf(model: LlamaModelInfo, cachedContextWindow?: number): n
 	const configuredContext = configuredContextWindow(model);
 	if (configuredContext) return configuredContext;
 	if (cachedContextWindow && cachedContextWindow > 0) return cachedContextWindow;
-	const trainingContextWindow = model.meta?.n_ctx_train;
+	// Unloaded models have no `meta`; the router reports their trained context as `context_length`.
+	const trainingContextWindow = model.meta?.n_ctx_train ?? model.context_length;
 	return trainingContextWindow && trainingContextWindow > 0 ? trainingContextWindow : 128000;
 }
 
@@ -97,7 +97,8 @@ function isChatModel(model: LlamaModelInfo): boolean {
 /**
  * A llama.cpp model used as a classifier. Decision models answer natively through llama.cpp's
  * System One endpoint (`/v1/systemone`). Chat models fall back to `llama-cpp-classify`, which reads
- * answers from next-token label probabilities.
+ * answers from next-token label probabilities and takes no images. llama.cpp reads System One images
+ * from the `images` list of data URLs, not from TypeSafe's `assets`.
  */
 function toPiClassifierModel(
 	model: LlamaModelInfo,
@@ -105,6 +106,7 @@ function toPiClassifierModel(
 	cachedContextWindow?: number,
 ): ClassifierModel<LlamaClassifierApi> {
 	const decision = isDecisionModel(model);
+	const image = decision && model.architecture?.input_modalities?.includes("image") === true;
 	return {
 		type: "classifier",
 		id: model.id,
@@ -112,9 +114,10 @@ function toPiClassifierModel(
 		api: decision ? "typesafe-system-one" : "llama-cpp-classify",
 		provider: LLAMA_PROVIDER_ID,
 		baseUrl: decision ? llamaInferenceUrl(serverUrl) : serverUrl,
-		input: ["text"],
+		input: image ? ["text", "image"] : ["text"],
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: contextWindowOf(model, cachedContextWindow),
+		...(image && { compat: { imageInput: "images", sendImageOptInHeader: false } }),
 	};
 }
 
@@ -148,7 +151,6 @@ function toPiModel(
 		maxTokens: contextWindow,
 		compat: {
 			supportsStore: false,
-			supportsDeveloperRole: false,
 			supportsReasoningEffort: false,
 			supportsUsageInStreaming: true,
 			supportsStrictMode: false,
@@ -261,7 +263,7 @@ export function createLlamaProvider(): LlamaProviderController {
 			const routerAutoload = await routerAutoloadEnabled(client, catalog, context.signal);
 			if (context.signal.aborted) return;
 			const selectable = catalog.filter((model) => modelIsSelectable(model, routerAutoload));
-			// Only loaded models expose their chat template without side effects. Unloaded autoload presets would
+			// Only loaded models expose their chat template without side effects. Unloaded models would
 			// need to be loaded, while querying sleeping models may wake them. Those models remain without thinking
 			// support until they are loaded and a later catalog refresh discovers it. Decision models need no
 			// template, and llama.cpp reports them in the catalog regardless of their status.

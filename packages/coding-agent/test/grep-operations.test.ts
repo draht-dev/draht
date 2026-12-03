@@ -1,11 +1,18 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGrepTool } from "../src/core/tools/grep.ts";
+import type { GrepOperations } from "../src/index.ts";
+import type * as ToolsManager from "../src/utils/tools-manager.ts";
 import { ensureTool } from "../src/utils/tools-manager.ts";
 
 vi.mock("../src/utils/tools-manager.ts", () => ({
 	ensureTool: vi.fn(),
 }));
+
+const { ensureTool: ensureLocalTool } = await vi.importActual<typeof ToolsManager>("../src/utils/tools-manager.ts");
 
 const processes = new Set<ChildProcess>();
 
@@ -16,9 +23,9 @@ function startProcess(source: string) {
 	return child;
 }
 
-function matchEvent(text: string, lineNumber = 1) {
+function matchEvent(text: string, lineNumber = 1, type: "match" | "context" = "match") {
 	return JSON.stringify({
-		type: "match",
+		type,
 		data: { path: { text: "/virtual/project/example.ts" }, line_number: lineNumber, lines: { text: `${text}\n` } },
 	});
 }
@@ -31,10 +38,14 @@ afterEach(() => {
 
 describe("grep process operations", () => {
 	it("uses the custom process and filesystem backend without resolving or downloading local ripgrep", async () => {
-		const start = vi.fn(() => startProcess(`console.log(${JSON.stringify(matchEvent("needle", 2))})`));
-		const readFile = vi.fn(async () => "before\nneedle\nafter\n");
+		const output = [
+			matchEvent("before", 1, "context"),
+			matchEvent("needle", 2),
+			matchEvent("after", 3, "context"),
+		].join("\n");
+		const start = vi.fn(() => startProcess(`console.log(${JSON.stringify(output)})`));
 		const tool = createGrepTool("/virtual/project", {
-			operations: { isDirectory: () => true, readFile, spawn: start },
+			operations: { isDirectory: () => true, spawn: start },
 		});
 
 		const result = await tool.execute("test", {
@@ -55,11 +66,12 @@ describe("grep process operations", () => {
 			"--fixed-strings",
 			"--glob",
 			"*.ts",
+			"--context",
+			"1",
 			"--",
 			"needle",
 			"/virtual/project",
 		]);
-		expect(readFile).toHaveBeenCalledWith("/virtual/project/example.ts");
 		expect(result.content).toEqual([
 			{ type: "text", text: "example.ts-1- before\nexample.ts:2: needle\nexample.ts-3- after" },
 		]);
@@ -70,7 +82,7 @@ describe("grep process operations", () => {
 		vi.mocked(ensureTool).mockResolvedValue("/unavailable-draht-test-ripgrep");
 		const isDirectory = vi.fn(() => true);
 		const tool = createGrepTool("/virtual/project", {
-			operations: { isDirectory, readFile: () => "" },
+			operations: { isDirectory },
 		});
 
 		await expect(tool.execute("test", { pattern: "needle" })).rejects.toThrow("Failed to run ripgrep:");
@@ -91,7 +103,6 @@ describe("grep process operations", () => {
 		const tool = createGrepTool("/virtual/project", {
 			operations: {
 				isDirectory: () => true,
-				readFile: () => "",
 				spawn: () => startProcess("process.exitCode = 1"),
 			},
 		});
@@ -107,7 +118,7 @@ describe("grep process operations", () => {
 			startProcess(`process.stdout.write(${JSON.stringify(output)}); setInterval(() => {}, 1000)`),
 		);
 		const tool = createGrepTool("/virtual/project", {
-			operations: { isDirectory: () => true, readFile: () => "", spawn: start },
+			operations: { isDirectory: () => true, spawn: start },
 		});
 
 		const result = await tool.execute("test", { pattern: "needle", limit: 1 });
@@ -130,7 +141,7 @@ describe("grep process operations", () => {
 			return child;
 		});
 		const tool = createGrepTool("/virtual/project", {
-			operations: { isDirectory: () => true, readFile: () => "", spawn: start },
+			operations: { isDirectory: () => true, spawn: start },
 		});
 
 		await expect(tool.execute("test", { pattern: "needle" }, controller.signal)).rejects.toThrow("Operation aborted");
@@ -146,7 +157,6 @@ describe("grep process operations", () => {
 					controller.abort();
 					return true;
 				},
-				readFile: () => "",
 				spawn: start,
 			},
 		});
@@ -163,7 +173,7 @@ describe("grep process operations", () => {
 			return child;
 		});
 		const tool = createGrepTool("/virtual/project", {
-			operations: { isDirectory: () => true, readFile: () => "", spawn: start },
+			operations: { isDirectory: () => true, spawn: start },
 		});
 
 		await expect(tool.execute("test", { pattern: "needle" }, controller.signal)).rejects.toThrow("Operation aborted");
@@ -174,7 +184,6 @@ describe("grep process operations", () => {
 		const tool = createGrepTool("/virtual/project", {
 			operations: {
 				isDirectory: () => true,
-				readFile: () => "",
 				spawn: () => startProcess('process.stderr.write("invalid search pattern\\n"); process.exitCode = 2'),
 			},
 		});
@@ -186,7 +195,6 @@ describe("grep process operations", () => {
 		const tool = createGrepTool("/virtual/project", {
 			operations: {
 				isDirectory: () => true,
-				readFile: () => "",
 				spawn: () => spawn("/unavailable-draht-test-ripgrep", [], { stdio: ["ignore", "pipe", "pipe"] }),
 			},
 		});
@@ -198,7 +206,6 @@ describe("grep process operations", () => {
 		const tool = createGrepTool("/virtual/project", {
 			operations: {
 				isDirectory: () => true,
-				readFile: () => "",
 				spawn: () => {
 					throw new Error("Confinement unavailable");
 				},
@@ -207,5 +214,41 @@ describe("grep process operations", () => {
 
 		await expect(tool.execute("test", { pattern: "needle" })).rejects.toThrow("Confinement unavailable");
 		expect(ensureTool).not.toHaveBeenCalled();
+	});
+});
+
+const expectedContent = [{ type: "text", text: "file.txt-1- before\nfile.txt:2: needle\nfile.txt-3- after" }];
+
+describe("GrepOperations", () => {
+	const cwd = mkdtempSync(join(tmpdir(), "draht-grep-operations-"));
+	writeFileSync(join(cwd, "file.txt"), "before\nneedle\nafter\n");
+	afterAll(() => rmSync(cwd, { recursive: true, force: true }));
+	// These run the real local ripgrep; the process tests above mock tool resolution.
+	beforeEach(() => {
+		vi.mocked(ensureTool).mockImplementation(ensureLocalTool);
+	});
+
+	// #9276: restoring the public hook must not reintroduce whole-file reads for context.
+	it.each([
+		{ name: "synchronous", readFile: (_absolutePath: string) => "custom context" },
+		{ name: "asynchronous", readFile: async (_absolutePath: string) => "custom context" },
+	])("accepts a deprecated $name readFile hook without calling it", async ({ readFile }) => {
+		const legacyReadFile = vi.fn(readFile);
+		const operations: GrepOperations = { isDirectory: () => true, readFile: legacyReadFile };
+		const tool = createGrepTool(cwd, { operations });
+
+		const result = await tool.execute("grep", { pattern: "needle", context: 1 });
+
+		expect(result.content).toEqual(expectedContent);
+		expect(legacyReadFile).not.toHaveBeenCalled();
+	});
+
+	it("allows custom operations without a readFile hook", async () => {
+		const operations: GrepOperations = { isDirectory: () => true };
+		const tool = createGrepTool(cwd, { operations });
+
+		const result = await tool.execute("grep", { pattern: "needle", context: 1 });
+
+		expect(result.content).toEqual(expectedContent);
 	});
 });

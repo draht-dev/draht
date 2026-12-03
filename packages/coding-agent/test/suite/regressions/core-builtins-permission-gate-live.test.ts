@@ -40,7 +40,7 @@ describe("regression: permission gate is live on a real session, not just unit-t
 		const { session } = await createAgentSessionFromServices({
 			services,
 			sessionManager,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 		});
 		return session;
 	}

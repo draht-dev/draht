@@ -59,13 +59,16 @@ The format matches other MCP clients:
 }
 ```
 
+Add `"$schema": "https://raw.githubusercontent.com/draht-dev/draht/main/packages/coding-agent/schemas/mcp.schema.json"` to `mcp.json` for editor validation and completion. draht keeps unknown fields at load time, so a mistyped field name changes behavior silently; the schema flags it in the editor.
+
 Stdio servers use `command`, `args`, `env`, and `cwd`. Relative `cwd` values resolve against the session directory. A leading `~/` in `command`, an argument, or `cwd` names the home directory.
 
-HTTP servers use `url`, `headers`, and `oauth` (see [Authenticate with OAuth](#authenticate-with-oauth)). The legacy SSE transport is not supported.
+HTTP servers use `url`, `headers`, `oauth` (see [Authenticate with OAuth](#authenticate-with-oauth)), and `auth` (see [Send a provider token instead of OAuth](#send-a-provider-token-instead-of-oauth)). The legacy SSE transport is not supported.
 
 Both server types support:
 
 - `timeout`: per-request timeout in seconds (default 60). Progress notifications reset it.
+- `protocol`: `"2026-07-28"` to speak only the stateless MCP revision (see [Protocol versions](#protocol-versions)). Default: `"auto"`.
 - `enabled: false`: keep the entry without connecting to it.
 - `exposure` and `toolExposure`: control how tools reach the model (see [Control tool exposure](#control-tool-exposure)).
 - `description`: what the server offers, in a sentence. It lists the server in the system prompt (see [Control tool exposure](#control-tool-exposure)), tool search ranks the server's tools by it, and codemode's `describeNamespace()` returns it. Without it, the first line of the server instructions is used once the server connects.
@@ -101,6 +104,16 @@ draht connects every enabled server in the background when a session starts. A s
 
 Stopping a stdio server closes its stdin, sends SIGTERM, then sends SIGKILL to its process group. This also stops servers launched through wrappers such as `npx` or `uvx`.
 
+### Protocol versions
+
+MCP `2026-07-28` is a stateless revision without the `initialize` handshake of earlier revisions. draht starts every connection with `initialize`, as servers of earlier revisions expect, so they work as before. Servers that speak both revisions answer it and use the earlier one: older servers break on any request they do not know (Python servers before mcp 1.9.4 stop answering), so draht does not ask them whether they speak `2026-07-28` too.
+
+A server that rejects `initialize` is asked with `server/discover` and spoken to with `2026-07-28`. A stdio server that exits after rejecting `initialize`, or refuses `server/discover` on that process, is started once more with `2026-07-28`.
+
+Set `"protocol": "2026-07-28"` to use the stateless revision with a server that speaks both.
+
+With `2026-07-28` servers, draht answers their requests for the workspace roots, and fails tool calls that ask for other input (elicitation or sampling), which draht does not support. draht follows their tool list changes on a `subscriptions/listen` stream, which it reopens when it ends.
+
 ## Migrate configuration from another client
 
 Move the converted entry under `mcpServers` in `mcp.json`, then run `draht mcp list` to validate it.
@@ -130,7 +143,7 @@ draht registers itself with the authorization server, stores tokens in `~/.draht
 
 Credentials belong to a server name and URL. Servers with the same URL under different names, such as one per account, sign in separately; servers with the same name and URL in different `mcp.json` files share one sign-in.
 
-OAuth applies to HTTP servers without an `Authorization` header. For a server that does not support dynamic client registration, configure a registered client:
+OAuth applies to HTTP servers that configure neither an `Authorization` header nor `auth`. For a server that does not support dynamic client registration, configure a registered client:
 
 ```json
 {
@@ -200,6 +213,20 @@ draht finds the authorization server through the server's protected resource met
 ```
 
 draht uses that document instead of discovery and trusts it as configured, so only point it at a document you trust. The URL must use HTTPS, except on `localhost`, `127.0.0.1`, or `[::1]`.
+
+### Send a provider token instead of OAuth
+
+For a server that accepts the credential of a draht [provider](providers.md) — one you sign into with `/login` or configure a key for — set `auth` instead of configuring OAuth:
+
+```json
+{
+  "mcpServers": {
+    "internal": { "url": "https://mcp.example.com/mcp", "auth": { "provider": "mycompany" } }
+  }
+}
+```
+
+draht sends the provider's current credential as a bearer `Authorization` header and looks it up again for each MCP call, so refreshed credentials apply without reconnecting. When the server answers 401, draht reports that it needs `/login <provider>`. The credential goes to `url`: `auth` is therefore allowed only in the user-level `mcp.json`, so a project configuration cannot direct a stored credential to a URL it chooses, and `url` must use HTTPS, except on `localhost`, `127.0.0.1`, or `[::1]`.
 
 ## Control tool exposure
 

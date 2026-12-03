@@ -91,15 +91,23 @@ describe("Context", () => {
 				expect(replaced.value(key)).toBe("owner");
 				expect(replaced.abortSignal).toBe(base.abortSignal);
 				expect(withoutAbortSignal(context).telemetry).toBe(parent);
-				await traceIn(context, { name: "outer" }, async (child) => {
-					expect(child.value(key)).toBe("owner");
-					expect(child.abortSignal).toBe(context.abortSignal);
-					child.telemetry.addEvent("started");
-					await traceIn(child, { name: "inner" }, (nested) => {
-						nested.telemetry.addLink({ context: child.telemetry });
-						return 42;
-					});
-				});
+				await traceIn(
+					{ name: "outer" },
+					async (child) => {
+						expect(child.value(key)).toBe("owner");
+						expect(child.abortSignal).toBe(context.abortSignal);
+						child.telemetry.addEvent("started");
+						await traceIn(
+							{ name: "inner" },
+							(nested) => {
+								nested.telemetry.addLink({ context: child.telemetry });
+								return 42;
+							},
+							child,
+						);
+					},
+					context,
+				);
 				const [caller, outer, inner] = telemetry.getSpans();
 				expect(outer?.parentId).toBe(caller?.id);
 				expect(inner?.parentId).toBe(outer?.id);
@@ -119,15 +127,23 @@ describe("Context", () => {
 			const gate = new Promise<void>((resolve) => {
 				release = resolve;
 			});
-			const first = traceIn(context, { name: "first" }, async (child) => {
-				await gate;
-				return traceIn(child, { name: "first.child" }, () => "first");
-			});
-			const second = traceIn(context, { name: "second" }, async (child) => {
-				const result = await traceIn(child, { name: "second.child" }, () => "second");
-				release?.();
-				return result;
-			});
+			const first = traceIn(
+				{ name: "first" },
+				async (child) => {
+					await gate;
+					return traceIn({ name: "first.child" }, () => "first", child);
+				},
+				context,
+			);
+			const second = traceIn(
+				{ name: "second" },
+				async (child) => {
+					const result = await traceIn({ name: "second.child" }, () => "second", child);
+					release?.();
+					return result;
+				},
+				context,
+			);
 			expect(await Promise.all([first, second])).toEqual(["first", "second"]);
 			const spans = telemetry.getSpans();
 			for (const name of ["first", "second"]) {
@@ -136,16 +152,24 @@ describe("Context", () => {
 			}
 			const failure = { reason: "same value" };
 			await expect(
-				traceIn(context, { name: "throw" }, () => {
-					throw failure;
-				}),
+				traceIn(
+					{ name: "throw" },
+					() => {
+						throw failure;
+					},
+					context,
+				),
 			).rejects.toBe(failure);
-			await expect(traceIn(context, { name: "reject" }, () => Promise.reject(failure))).rejects.toBe(failure);
+			await expect(traceIn({ name: "reject" }, () => Promise.reject(failure), context)).rejects.toBe(failure);
 			expect(
-				await traceIn(BACKGROUND_CONTEXT, { name: "noop" }, (child) => {
-					child.telemetry.addLink({ context: parent });
-					return 42;
-				}),
+				await traceIn(
+					{ name: "noop" },
+					(child) => {
+						child.telemetry.addLink({ context: parent });
+						return 42;
+					},
+					BACKGROUND_CONTEXT,
+				),
 			).toBe(42);
 		});
 	});
@@ -166,4 +190,51 @@ describe("Context", () => {
 		await expect(work).resolves.toBe("completed later");
 		await expect(awaitWithContext(Promise.resolve("completed"), BACKGROUND_CONTEXT)).resolves.toBe("completed");
 	});
+
+	// ERNDL-1191 (Astra, round 4): work an aborted waiter never waited for rejected unobserved and ended the process.
+	it("observes work it does not wait for when the invocation was cancelled already", async () => {
+		const controller = new AbortController();
+		controller.abort(new Error("cancelled"));
+		const context = withAbortSignal(controller.signal, BACKGROUND_CONTEXT);
+		const unhandled: unknown[] = [];
+		const record = (reason: unknown) => void unhandled.push(reason);
+		process.on("unhandledRejection", record);
+		try {
+			let rejectWork!: (error: Error) => void;
+			const work = new Promise<string>((_resolve, reject) => {
+				rejectWork = reject;
+			});
+			await expect(awaitWithContext(work, context)).rejects.toThrow("cancelled");
+			rejectWork(new Error("failed after the cancellation"));
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			expect(unhandled).toEqual([]);
+		} finally {
+			process.off("unhandledRejection", record);
+		}
+	});
+});
+
+// Astra, round 5 of ERNDL-1191: controls of the observed promise of an already cancelled waiter.
+describe("a waiter cancelled already", () => {
+	it.each(["resolve", "reject"])(
+		"preserves the cancellation reason and leaves a second active waiter free to %s with the producer",
+		async (outcome) => {
+			const ac = new AbortController(),
+				bc = new AbortController(),
+				reason = new Error("caller gone"),
+				err = new Error("producer failed");
+			ac.abort(reason);
+			const work = Promise.withResolvers<number>();
+			const abandoned = awaitWithContext(work.promise, withAbortSignal(ac.signal, BACKGROUND_CONTEXT));
+			const active = awaitWithContext(work.promise, withAbortSignal(bc.signal, BACKGROUND_CONTEXT));
+			await expect(abandoned).rejects.toBe(reason);
+			if (outcome === "resolve") {
+				work.resolve(42);
+				await expect(active).resolves.toBe(42);
+			} else {
+				work.reject(err);
+				await expect(active).rejects.toBe(err);
+			}
+		},
+	);
 });

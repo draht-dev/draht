@@ -2,13 +2,429 @@
 
 ## [Unreleased]
 
+## [2026.12.3-2] - 2026-12-03
+
+### Fixed
+
+- bump cross-spawn to 7.1.2, fixing a Windows command injection through npm.cmd and npx.cmd shims
+
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(tui,coding-agent): Shift+Backspace/Delete in Input and /tree, printable keys in p2 and examples (badlogic/pi-mono#12740)
+- fix(tui,coding-agent): decode shifted and CSI-u printable keys in Input and /tree search (badlogic/pi-mono#12728)
+- fix(coding-agent): use llama.cpp context_length for unloaded models (badlogic/pi-mono#12736)
+- show unloaded llama.cpp models in `/model` when autoload is enabled (badlogic/pi-mono#12730)
+- simplify llama.cpp setup guide (badlogic/pi-mono#12005)
+- feat(mcp,coding-agent): publish a JSON schema for mcp.json (badlogic/pi-mono#12706)
+- the attachable-session fake session manager has getCustomSessionDir
+- the pre-rename remote catalog migration test names its catalog URL
+- fix(coding-agent): migrate saved OpenRouter image models
+- feat(ai): rename chat image API to openrouter-chat-images
+- fix(coding-agent): queue a prompt into a run another prompt started meanwhile (badlogic/pi-mono#12708)
+- fix(coding-agent): pass Windows bash commands in an environment variable (badlogic/pi-mono#12369)
+- fix(coding-agent): fix flaky subagent SIGTERM-to-SIGKILL test (badlogic/pi-mono#12705)
+- fix(coding-agent): clean up and explain the exit when the terminal is lost (badlogic/pi-mono#12701)
+- fix(coding-agent): keep the custom session directory instead of guessing it from paths (badlogic/pi-mono#12702)
+- fix(coding-agent): summarize the selected prompt when navigating the tree (badlogic/pi-mono#12577)
+- fix(ai): detect OpenCode Go body size limit as context overflow (badlogic/pi-mono#12700)
+- fix(tui): prefilled input fields put the cursor after the text (badlogic/pi-mono#12677)
+- docs(coding-agent): add Subscriptions page
+- fix(codemode): pass sessionId to classifier and image model calls
+- fix(tui): use 256 colors under GNU screen despite an inherited COLORTERM
+- feat(mcp): Mcp 2026 07 28 Support (badlogic/pi-mono#12652)
+- fix(coding-agent): keep $ in exported HTML (badlogic/pi-mono#12609)
+- fix(coding-agent): detect WSL without the WSL environment variables (badlogic/pi-mono#12634)
+- fix(ai): preserve the deprecated Ant Ling thinking format
+- fix(ai): price image output tokens at the image rate
+- feat(ai): report image output tokens in usage
+- fix(coding-agent): reword /bug hint
+- feat(ai): add image model support to Radius provider
+- feat(coding-agent): repeat restriction and resource flags in the OSC 7577 resume command (badlogic/pi-mono#12602)
+- feat(coding-agent): add --agent-dir and carry it in the resume command (badlogic/pi-mono#12595)
+- docs(coding-agent): reset the terminal after Pi was killed (badlogic/pi-mono#12601)
+- fix(coding-agent): do not count !! output in context token estimate (badlogic/pi-mono#12592)
+- feat(ai,coding-agent): add image generation options
+- feat(coding-agent): remove telemetry
+- fix(tui,coding-agent): apply autocomplete on follow-up submit
+- use claude-sonnet-4-6 where tests named the removed claude-sonnet-4-5
+- fix(ai,coding-agent): update tests and defaults for removed catalog models
+- feat(tui,coding-agent): report session resume command via OSC 7577 (badlogic/pi-mono#12557)
+- fix(ai): stop sending earlier reasoning to Bedrock Kimi K3 models (badlogic/pi-mono#12555)
+- docs(coding-agent): explain how to recover the terminal after Pi was killed (badlogic/pi-mono#12554)
+- fix(coding-agent): shut down gracefully on Ctrl+Break on Windows (badlogic/pi-mono#12553)
+- feat(ai,coding-agent): load Ant Ling models from models.dev
+- fix(ai,coding-agent): replace models removed from the upstream catalog (badlogic/pi-mono#12552)
+- fix(coding-agent): report models.json errors in every mode (badlogic/pi-mono#12523)
+- fix(coding-agent,tui): name the configured keys in key hints (badlogic/pi-mono#12541)
+- fix(coding-agent): name the interrupt key in the ! command cancel hint (badlogic/pi-mono#12518)
+- fix(coding-agent): confirm the highlighted /llama search result after the selection moved (badlogic/pi-mono#12537)
+- fix(coding-agent): make output file failure test independent of temp dir path length
+- docs(ai,coding-agent): use decision models in prose and changelogs
+- feat(coding-agent): add one setting per transcript notice
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- docs(coding-agent): describe WebSocket connection failures for after_provider_response (badlogic/pi-mono#12503)
+- fix(ai,coding-agent): report HTTP error responses to onResponse (badlogic/pi-mono#12502)
+- fix(ai,coding-agent): add Copilot gpt-6-luna-decisions and filter classifiers by account (badlogic/pi-mono#12495)
+- fix(coding-agent): find Git Bash of git on PATH on Windows (badlogic/pi-mono#12494)
+- fix(coding-agent): report project trust and first-time setup as permission requests (badlogic/pi-mono#12490)
+- fix(coding-agent): report blocked program status for startup dialogs (badlogic/pi-mono#12487)
+- docs(coding-agent): document classifier responseId in codemode
+- fix(coding-agent): rebuilt ! output follows ctrl+o (badlogic/pi-mono#12427)
+- feat(coding-agent): simplify first-time setup with colored logo and default system theme
+
+### Fixed
+
+- Polyphase reports the right column for a script error on body line 1
+- remove pi references leaked by upstream sync
+- remove pi references leaked by upstream sync
+- use .draht project settings dir in notices settings test
+
+## [2026.11.27-1] - 2026-11-27
+
+### Changed
+
+- link the draht Discord and simplify the issue gate
+- fix(coding-agent): correct the fallbacks for unsaved bash output files (badlogic/pi-mono#12461)
+- fix(coding-agent,tui): stop temp file write failures from crashing pi (badlogic/pi-mono#12452)
+- fix(coding-agent): show stored keys that did not resolve in /login and retry failed key commands
+- fix(coding-agent): refuse pi update of the Windows install run from WSL (badlogic/pi-mono#12457)
+- fix(coding-agent): report unresolved stored credentials as not configured (badlogic/pi-mono#12454)
+- fix(coding-agent): explain why oversized Mermaid diagrams show source (badlogic/pi-mono#12442)
+- fix(ai,coding-agent): replace retired Mistral models devstral-medium-latest and pixtral-12b (badlogic/pi-mono#12449)
+- fix(coding-agent): pass explicit text/plain MIME type to wl-copy (badlogic/pi-mono#12446)
+- docs(coding-agent): clarify xhigh and max in thinkingLevelMap (badlogic/pi-mono#12435)
+- test(coding-agent): make coalesced auth reload test independent of timestamp resolution (badlogic/pi-mono#12425)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.24-1] - 2026-11-24
+
 ### Added
 
-- Permission rules match tool names with `*` and `?`, so `tool: "mcp__docs__*"` covers every tool of the `docs` MCP server; a deny rule whose glob names `bash` also checks `powershell` commands, and braces or brackets in `tool` are rejected ([#31](https://github.com/draht-dev/draht/issues/31))
-- The permission gate runs unmatched calls to read-only tools (`readOnlyHint`) without asking in the `ask` and `auto` modes when the hint comes from outside the project: a built-in tool, an extension loaded with `-e`, by the SDK, or from the user's extensions and packages, or an MCP server in the global `mcp.json` or registered by such an extension. In `ask` the tool must also declare `openWorldHint: false`. Project extensions, project `mcp.json` servers (also through the MCP resource tools), tools that also declare `destructiveHint`, and calls naming a path outside the project still ask ([#31](https://github.com/draht-dev/draht/issues/31))
-- `supervised` permission mode: like `ask`, and every `write` and `edit` asks, also inside the project; set it with `/permissions supervised` or `DRAHT_PERMISSION_MODE=supervised` ([#31](https://github.com/draht-dev/draht/issues/31))
-- Tool definitions and `pi.getAllTools()` carry `annotationsScope`, the scope of the source a tool's hints come from, `pi.getMcpServers()` reports each server's `extensionScope`, and `discoverAndLoadExtensions` marks a project's extensions as `project` scope ([#31](https://github.com/draht-dev/draht/issues/31))
-- add opt-in token budgets for repositories with `.draht/budgets.json`: 5,000 tokens per code file and 1,500 per documentation file by default, a growth allowance for files already over a limit, skipped lockfiles, changelogs, and generated files, optional shared task totals, edit preflight, completion auditing, and `/budget` for guided setup, status, and user-only task resets
+- add the /questionnaire command and the writing-for-agents skill
+
+### Changed
+
+- wait for the partial message before aborting in the subagent SIGKILL test
+- separate sagas, orchestrate, and loops from GSD
+
+### Fixed
+
+- give /grill a done condition and route test-audit in the draht router
+
+## [2026.11.23-1] - 2026-11-23
+
+### Changed
+
+- map the Chord v2 and Durable entry points for the example extensions' type check
+- fix(p2): MCP results reach scripts as pi's whole CallToolResult, model content as pi's
+- fix(coding-agent): run shutdown cleanup when the Windows console closes (badlogic/pi-mono#11889)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.21-1] - 2026-11-21
+
+### Changed
+
+- fix(ai): Gemini 3+ detection for prefixed Google model IDs, add compat.supportsStrictMode (badlogic/pi-mono#12371)
+- fix(coding-agent): load sessions with very many entries after the last compaction (badlogic/pi-mono#12360)
+- fix(coding-agent): show the end of an over-long line followed by a blank line in bash output (badlogic/pi-mono#12355)
+- fix(coding-agent): repaint editor after extension pasteToEditor and setEditorText (badlogic/pi-mono#12349)
+- fix(coding-agent): keep tool preview text readable across terminal themes (badlogic/pi-mono#12347)
+- feat(ai,coding-agent): report reasoning items OpenAI drops from requests
+- fix(ai,coding-agent): make system the default instruction role in openai-completions (badlogic/pi-mono#12134)
+- fix(ai,coding-agent): keep Codex prompt cache across thinking level changes
+- fix(coding-agent): handle external SIGTSTP like Ctrl+Z (badlogic/pi-mono#12283)
+- fix(coding-agent): flush stdout before exiting after stopping a TUI (badlogic/pi-mono#12336)
+- fix(coding-agent): send images to llama.cpp decision classifiers (badlogic/pi-mono#12335)
+- fix(coding-agent,tui): cursor keys in selector search keep the selection (badlogic/pi-mono#12334)
+- fix(coding-agent): /login and /logout search selects the best match (badlogic/pi-mono#12246)
+- feat(coding-agent): print resume command on its own line on exit
+- feat(ai,coding-agent): add GPT-6.2 Astra and GPT-6.2 Sol
+- fix(coding-agent): capture git and npm output while the interactive TUI runs (badlogic/pi-mono#12236)
+- fix(tui,coding-agent): make fullscreen scroll frames O(viewport) (badlogic/pi-mono#11968)
+- fix(coding-agent): report pi.events handler errors like other extension errors (badlogic/pi-mono#12233)
+- fix(coding-agent): report model fallback after /resume and in every mode (badlogic/pi-mono#12234)
+- fix(ai): recover from the Codex websocket 60-minute connection limit (badlogic/pi-mono#12229)
+- fix(coding-agent): emit session_start on reload after bindExtensions({}) (badlogic/pi-mono#12231)
+- fix(coding-agent): stream session_start events in JSON print mode (badlogic/pi-mono#12232)
+- fix(coding-agent): emit session_start once on RPC session replacement (badlogic/pi-mono#12230)
+- fix(coding-agent): report diagnostics that appear on session replacement (badlogic/pi-mono#12115)
+- fix(coding-agent): remove two remaining direct terminal writes (badlogic/pi-mono#12117)
+- docs(coding-agent): regenerate models configuration reference
+
+### Fixed
+
+- spawn the CLI through tsx in two synced RPC tests
+- remove pi references leaked by upstream sync
+- build the graph engine with Go 1.26.11 (security release)
+- remove pi references leaked by upstream sync
+
+## [2026.11.19-1] - 2026-11-19
+
+### Added
+
+- run kg in the Go engine with output identical to the JavaScript engine
+- align Go engine with CJS parity
+- port graphify-parity graph fixes into the Go draht-graph engine
+- kg engine — graphify-parity symbol-level knowledge graph
+- graphify parity for the living map — barrel exports, query recall, Insights view
+- kg engine — graphify-parity symbol-level knowledge graph
+- graphify parity for the living map — barrel exports, query recall, Insights view
+
+### Changed
+
+- wait for the whole permission ask in attach-mode e2e
+
+### Fixed
+
+- kg reads comparisons and pattern defaults in parameter lists correctly
+- kg keeps calls in default values and reads parameter lists by binding
+- kg no longer links shadowed names or type signatures as calls
+- resolve kg workspace subpath imports through package exports
+- keep star-barrel names whose re-export target stars them in
+- keep kg declaration headers, type imports and wiki pages accurate
+- resolve local export aliases before comparing star-export binding origins
+- accept generic class headers, compare star origins by binding, bound wiki names
+- address Greptile round-6 findings on kg parsing and star origins
+- use lookbehind in kg call scans so nested calls are not consumed
+- harden default-decl regex, retract stale star copies, isolate query test
+- keep multiline function headers open and guard namespace-call receivers
+- address Greptile review findings on kg engine and star expansion
+- classify named default declarations as the default export
+- address CodeRabbit re-review findings on export extraction
+- address CodeRabbit review findings on knowledge-graph parity
+- address Greptile P1 findings — expansion fixpoint, Go aliases, Rust impl methods
+
+## [2026.11.18-1] - 2026-11-18
+
+### Changed
+
+- refactor(mcp): share the MCP server summary helper as mcpServerSummary()
+
+## [2026.11.14-1] - 2026-11-14
+
+### Added
+
+- clearer phase states, dock run lines and inspector layout
+- ship test audit prompt and plugin skills
+
+### Changed
+
+- repair release-blocking tests after upstream sync
+- fix(coding-agent): don't crash when rendering very large self-rendered tool results (badlogic/pi-mono#12145)
+- fix(coding-agent,durable): keep read's non-vision image warning out of what the model gets (badlogic/pi-mono#12139)
+- fix(coding-agent): /copy skips turns that ended without an answer (badlogic/pi-mono#12121)
+- fix(coding-agent): anchor find path patterns at the search path (badlogic/pi-mono#12116)
+- fix(coding-agent): report model scope warnings as startup diagnostics (badlogic/pi-mono#11973)
+- fix(ai): move Qwen Token Plan to current gateways and model lists (badlogic/pi-mono#12112)
+- fix(coding-agent): keep /resume selection while the session list reloads progressively (badlogic/pi-mono#12111)
+- fix(coding-agent): report signal-terminated pi.exec commands as failed (badlogic/pi-mono#12089)
+- fix(coding-agent): keep bash output when the tail is one over-long line (badlogic/pi-mono#12092)
+- fix(coding-agent): keep restored MCP tools when an extension hides only its own tool (badlogic/pi-mono#12054)
+- fix(coding-agent): convert OSC 8 hyperlinks in HTML export tool output (badlogic/pi-mono#12052)
+- fix(coding-agent): verify managed updates with the Node.js running pi (badlogic/pi-mono#12051)
+- Fix standalone binary not resolving extension dependencies via package.json main/exports (badlogic/pi-mono#12046)
+- fix(coding-agent): ignore a leading ./ in find patterns (badlogic/pi-mono#12044)
+- use llama serve in the NVIDIA RTX guide (badlogic/pi-mono#12004)
+- fix llama.cpp default port (badlogic/pi-mono#12001)
+- fix(ai): default Anthropic message threads by endpoint, not provider id
+- fix(coding-agent): do not crash when an aborted signal destroys an unwatched file stream (badlogic/pi-mono#12025)
+- clarify skill distribution and update install instructions
+- docs(coding-agent): use the unified llama entry point (badlogic/pi-mono#11958)
+- fix(coding-agent): offer fork when a session cwd no longer exists (badlogic/pi-mono#11975)
+- fix(coding-agent): do not start fd after find was aborted (badlogic/pi-mono#11974)
+- fix(coding-agent): match Windows find path patterns with every fd version (badlogic/pi-mono#11972)
+- fix(coding-agent): restore deprecated grep readFile hook
+- fix(coding-agent): report native exit codes in the powershell tool on Windows PowerShell 5.1 (badlogic/pi-mono#11964)
+- fix(ai,coding-agent): warn instead of failing when a provider is signed out during model refresh
+- feat(coding-agent): default cacheWarming to idle
+- feat(coding-agent): list preferred partner providers first in /login and /logout
+- feat: prompt cache warming in p2 (badlogic/pi-mono#11857)
+- fix(coding-agent): match grep globs relative to path (badlogic/pi-mono#11895)
+- fix(coding-agent): await image resize worker termination
+- fix(coding-agent): edit keeps line endings of untouched lines, diffs only around changes (badlogic/pi-mono#11751)
+- fix(ai): omit empty tools array for tool history on openai-completions (badlogic/pi-mono#11891)
+- fix(coding-agent): record the live thinking level on the branch before each prompt (badlogic/pi-mono#11888)
+- fix(coding-agent): apply ctrl+o to user bash output shown while the agent is working (badlogic/pi-mono#11886)
+- subagent example: ignore the Windows Bun virtual entry path when spawning pi (badlogic/pi-mono#11874)
+- fix(coding-agent): keep apostrophes in prompt template arguments (badlogic/pi-mono#11873)
+- fix(coding-agent): follow local schema refs in tool search and codemode summaries (badlogic/pi-mono#11850)
+- fix(coding-agent): remove all extension overlays on /reload and session switch (badlogic/pi-mono#11853)
+- feat(coding-agent): let ctx.ui.custom() overlays report blocked program status (badlogic/pi-mono#11851)
+- feat(coding-agent): add pi auth login and logout
+- fix(coding-agent): cycle to the only model in scope when the active model is outside it (badlogic/pi-mono#11832)
+- feat(coding-agent): merge consecutive cache warming notices into one line
+- fix(coding-agent): wait for a started OAuth refresh to be saved before exit (badlogic/pi-mono#11812)
+- fix(coding-agent): report the shell exit code when bash times out after the shell exited (badlogic/pi-mono#11813)
+- fix(coding-agent): stream the read tool instead of loading whole files (badlogic/pi-mono#11750)
+- fix(coding-agent): keep model selector selection when the catalog refresh lands (badlogic/pi-mono#11810)
+- fix(coding-agent): do not split surrogate pairs when truncating text (badlogic/pi-mono#11757)
+- feat(coding-agent): move provider defaults to newer models at the same or a lower price
+- feat(coding-agent): default Anthropic model is Claude Opus 5.5
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+- remove pi references leaked by upstream sync
+
+## [2026.11.5-1] - 2026-11-05
+
+### Changed
+
+- remove three timing races that failed the scheduled releases
+- fix(mcp): refresh with the app's redirect URI, cancel sign-in during the lock wait
+- feat(mcp): shared tool naming, schema, output limit and config helpers
+- feat(mcp): MCP OAuth sign-in in two halves, moved from coding-agent
+- regenerate models-configuration reference with draht wording
+- feat(agent): pi-schema's Static types TypeBox-built schemas too, without depending on TypeBox
+- feat(ai,agent,coding-agent): validate tool arguments with pi-schema, drop TypeBox
+- llama.cpp default URL matches DEFAULT_LLAMA_SERVER_URL (8080)
+- fix(coding-agent): send provider tokens in pi mcp list
+- fix(ai): allow prompt cache keys for compatible proxies (badlogic/pi-mono#9442)
+- fix(coding-agent): fix CI type check and image-only steering test
+- feat(ai): add Qwen Token Plan Individual CN provider (badlogic/pi-mono#7989)
+- feat(ai): add requiresNonNullAssistantContent compat flag (badlogic/pi-mono#8118)
+- fix(coding-agent): make subagent progress and failures reliable (badlogic/pi-mono#8250)
+- fix(coding-agent): preserve pasted text during editor restoration (badlogic/pi-mono#10146)
+- fix(coding-agent): prevent prompt and tree navigation overlap (badlogic/pi-mono#9155)
+- docs(coding-agent): llama.cpp tweaks (badlogic/pi-mono#11624)
+- feat(coding-agent): upgrade Mermaid terminal rendering (badlogic/pi-mono#8158)
+- fix(coding-agent): realpath extension entries before jiti import (badlogic/pi-mono#8112)
+- fix(plan-mode): make progress tracking robust and tolerant (badlogic/pi-mono#7950)
+- Highlight .dart, .nix, and .groovy files in read/write views (badlogic/pi-mono#11790)
+- fix(ai): send session-id instead of session_id on OpenAI Responses (badlogic/pi-mono#11793)
+- fix(coding-agent): clear delivered image-only queue entries (badlogic/pi-mono#8612)
+- fix(ai): preserve aborted stop reason during lazy setup (badlogic/pi-mono#8635)
+- fix(coding-agent): settle tool results before disposal (badlogic/pi-mono#9126)
+- fix(coding-agent): render session tree search cursor (badlogic/pi-mono#9157)
+- fix(coding-agent): reject reload while running or compacting (badlogic/pi-mono#9222)
+- fix(coding-agent): preserve indentation in rendered diffs (badlogic/pi-mono#9274)
+- fix(coding-agent): track discarded user bash output (badlogic/pi-mono#10165)
+- fix: limit selector window height (badlogic/pi-mono#11072)
+- fix(coding-agent): load user keybindings in pi config (badlogic/pi-mono#11788)
+- fix(coding-agent): share the auth.json lock across symlinked paths (badlogic/pi-mono#11787)
+- fix(coding-agent): resize images in queued steering and follow-up messages (badlogic/pi-mono#11782)
+- fix(coding-agent): keep ctrl+v as a paste key on Windows and WSL (badlogic/pi-mono#11780)
+- fix(coding-agent): name the llama.cpp server and cause when it cannot be reached (badlogic/pi-mono#11779)
+- fix(coding-agent): find and ls limit edge cases (badlogic/pi-mono#11747)
+- fix(coding-agent): take grep context lines from ripgrep instead of reading matched files (badlogic/pi-mono#11705)
+- feat(coding-agent): let Markdown transformers opt into more surfaces (badlogic/pi-mono#11756)
+- fix(coding-agent): let a started RPC or print shutdown finish; only a repeated signal forces exit (badlogic/pi-mono#11752)
+- fix(coding-agent): dispose session runtime after startup benchmark (badlogic/pi-mono#11736)
+- fix(coding-agent): ignore prerelease suffix of last seen changelog version (badlogic/pi-mono#11753)
+- fix(coding-agent): process idle ctx.shutdown() requests in RPC mode (badlogic/pi-mono#11746)
+- feat(mcp): shared tool naming, schema, output limit and config helpers
+- Anthropic message threads (badlogic/pi-mono#11545)
+- fix(coding-agent): only report packages as up to date when pi update checked them (badlogic/pi-mono#11711)
+- feat(coding-agent): list updated packages with version changes in pi update (badlogic/pi-mono#11707)
+- feat(ai): add Microsoft-Decision-1 classifier to GitHub Copilot (badlogic/pi-mono#11679)
+- fix(coding-agent): apply context edits to branch summary input (badlogic/pi-mono#11680)
+- fix(coding-agent,tui): reuse syntax highlighting and rendered Markdown blocks
+- fix(coding-agent): keep updating git packages when git clean fails (badlogic/pi-mono#11648)
+- docs(coding-agent): list external limitations as known issues with remedies (badlogic/pi-mono#11647)
+- fix: remove vulnerable dependency chains
+- docs(coding-agent): note tmux 3.6 color reply leak in tmux guide (badlogic/pi-mono#11645)
+- docs(coding-agent): document Windows terminal and conhost limitations (badlogic/pi-mono#11644)
+- fix(coding-agent): tighten system prompt
+- fix(durable,coding-agent): support Unicode word segmentation in tool search (badlogic/pi-mono#11037)
+- fix(coding-agent): rank tools matching more query terms first in tool search (badlogic/pi-mono#11632)
+- fix(coding-agent): pass host keybinding hints to extension renderers (badlogic/pi-mono#11630)
+- feat(coding-agent): add PI_SELF_UPDATE_COMMAND and selfUpdateCommand for pi update (badlogic/pi-mono#11629)
+- fix(coding-agent): weigh tool names above descriptions in tool search (badlogic/pi-mono#11625)
+- fix(coding-agent): start WSL interop helpers from / and report external editor failures (badlogic/pi-mono#11627)
+- fix(coding-agent): name the package manager in pi update only when it owns the install (badlogic/pi-mono#11628)
+- docs(coding-agent): document which working directory resumed sessions use (badlogic/pi-mono#11617)
+- fix(coding-agent): accept -l in pi mcp login and logout
+- fix(coding-agent): compare paths case-insensitively on Windows (badlogic/pi-mono#11588)
+- docs(coding-agent): document how -e packages are cached and refreshed
+- fix(coding-agent): refresh temporary git sources pinned to a branch ref
+- fix(coding-agent): refresh unpinned temporary npm extensions when a newer version exists
+- fix(coding-agent): honor saved project trust for projects without trust-requiring resources
+- fix(tui): treat ESC+Return with native Shift held as Shift+Enter
+- fix(coding-agent): pick the smaller of PNG and JPEG when resizing images (badlogic/pi-mono#11577)
+- fix(coding-agent): warn when an npm package update leaves the installed version unchanged (badlogic/pi-mono#11571)
+- fix(coding-agent): label skill diagnostics as [Skill warnings] (badlogic/pi-mono#11566)
+- fix(coding-agent): let the SDK stream resolve auth for summaries (badlogic/pi-mono#11556)
+- fix(coding-agent): cap pi.exec output at 256 MiB (badlogic/pi-mono#11546)
+- fix(coding-agent): strip private-parameter CSI sequences in stripAnsi
+- fix(tui,coding-agent): handle selection page keys in all scrolling lists
+- feat(coding-agent): extensions changelog (badlogic/pi-mono#8790)
+- fix(coding-agent): keep active tool order when the same tools are set again (badlogic/pi-mono#11514)
+- fix(coding-agent): summarize union and multi-line codemode output types in tool descriptions (badlogic/pi-mono#11513)
+- fix(coding-agent): show model scope in the fullscreen header instead of the shell (badlogic/pi-mono#11512)
+- fix(coding-agent): report a deleted working directory instead of crashing on startup (badlogic/pi-mono#11511)
+- docs(coding-agent): restore the full extensions guide, corrected against current source (badlogic/pi-mono#11498)
+- docs(coding-agent): update llama.cpp setup for llama.app (badlogic/pi-mono#10179)
+- fix(coding-agent): keep session memory in line with the file when a write fails (badlogic/pi-mono#11486)
+- fix(coding-agent): pass thinking level to branch summarization (badlogic/pi-mono#11482)
+- feat(coding-agent): let inline ctx.ui.custom() components report blocked program status (badlogic/pi-mono#11471)
+- fix(coding-agent): hidden thinking with an empty label renders no rows (badlogic/pi-mono#11470)
+- fix(coding-agent): skip npm audit and fund output when installing pi packages (badlogic/pi-mono#11469)
+- fix(coding-agent): keep open extension dialog visible when the editor component is replaced (badlogic/pi-mono#11466)
+- fix(coding-agent): keep grep context lines aligned with ripgrep when a file has a lone CR (badlogic/pi-mono#11465)
+- fix: harden handling of untrusted URLs, terminal text, and streamed data
+- fix(coding-agent): rank tools first when the search query is their name
+- fix(coding-agent): resolve provider/id references when the provider id contains a slash (badlogic/pi-mono#11397)
+- fix(coding-agent): pass real path as npm prefix when agent dir is a symlink (badlogic/pi-mono#11396)
+- fix(ai,chord,durable,coding-agent): parse streamed tool-call arguments incrementally (fixes badlogic/pi-mono#9265)
+- fix(coding-agent): test forkFrom copied content instead of fs calls
+- fix(coding-agent): write forked session through one fd
+- feat(coding-agent): show model names in model selectors when they add information
+- fix(examples): todo renderResult returns undefined on validation errors
+- fix(coding-agent): skip fd/rg downloads on unsupported architectures
+- docs: fix provider checklist, MCP anchors, and missing commands/settings (badlogic/pi-mono#11338)
+- fix(coding-agent): decode pi.exec output across UTF-8 chunk boundaries (badlogic/pi-mono#11326)
+- fix(coding-agent): start when a configured package fails to install (badlogic/pi-mono#11304)
+- feat(ai): carry responseModel on pi-messages terminal events (badlogic/pi-mono#11265)
+- fix(tui,coding-agent): rank contiguous fuzzy matches and search session fields separately
+- docs(coding-agent): shorten device-code login guidance
+- expect the provider-reported flag on combined child usage
+- feat(coding-agent): confirm device-code browser and clipboard actions
+- fix(coding-agent): preserve pi.exec spawn errors
+- fix(coding-agent): render HTML export for sessions deeper than the call stack
+- feat(coding-agent): add messageId and timestamp to markdown transformer context
+- fix(coding-agent): render system messages in HTML export
+- fix(coding-agent): stop macOS shell groups before killing them
+- fix(coding-agent): drop min-release-age override from managed npm ci (badlogic/pi-mono#11270)
+- fix: update deps for security advisories
+- fix(ai): use OpenRouter-reported total cost (badlogic/pi-mono#10286)
+- feat(ai): add totalFromProvider flag to usage cost (badlogic/pi-mono#11178)
+- feat(ai,coding-agent): image input for System One classifiers
+
+### Fixed
+
+- rebrand pi references left by the pi-schema and MCP OAuth ports
+- bump @anthropic-ai/sandbox-runtime to 0.0.81
+- rebrand pi references left by the 2026-11-01 upstream sync
+- rebrand pi references left by the 2026-10-31 upstream sync
+
+## [2026.10.31-1] - 2026-10-31
+
+### Added
+
+- add opt-in per-file token budgets for draht and the Claude Code and Codex plugins
+- trust read-only tools from outside the project, match rule tools with globs, add supervised mode
+
+### Changed
+
+- show the nested runtime-check failures when the evidence test fails
+- list the supervised permission mode in environment variables and keybindings
+
+### Fixed
+
+- run the runtime-checks suite without blocking the caller's event loop
+- generate the budget runtime bundle identically under hoisted and isolated installs
+- pair moved files by shared content and leave deletions of ignored files uncharged
+- keep allowances for files Git ignores temporarily and pair moves by content first
+- harden checks for new worktrees, missing Git, named pipes, stale locks, moves, and ignored files
+- run checks in the compiled binary without Node and preflight Codex apply_patch edits
 
 ## [2026.10.23-1] - 2026-10-23
 

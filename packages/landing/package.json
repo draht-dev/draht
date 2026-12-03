@@ -1,6 +1,6 @@
 {
 	"name": "@draht/landing",
-	"version": "2026.10.23-1",
+	"version": "2026.12.3-2",
 	"private": true,
 	"description": "Internal product and documentation site for draht.dev",
 	"type": "module",
@@ -10,9 +10,9 @@
 		"preview": "astro preview"
 	},
 	"dependencies": {
-		"@astrojs/sitemap": "^3.7.0",
+		"@astrojs/sitemap": "^3.7.6",
 		"@resvg/resvg-js": "^2.6.2",
-		"astro": "^5.5.0",
+		"astro": "^7.4.13",
 		"astro-sst": "^3.1.4",
 		"satori": "^0.19.2"
 	}

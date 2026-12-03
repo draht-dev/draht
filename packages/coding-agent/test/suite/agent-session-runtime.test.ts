@@ -10,6 +10,7 @@ import {
 	createAgentSessionServices,
 } from "../../src/core/agent-session-runtime.ts";
 import { AuthStorage } from "../../src/core/auth-storage.ts";
+import { MissingSessionCwdError } from "../../src/core/session-cwd.ts";
 import { SessionManager } from "../../src/core/session-manager.ts";
 import type {
 	ExtensionAPI,
@@ -37,7 +38,7 @@ describe("AgentSessionRuntime characterization", () => {
 
 	async function createRuntimeForTest(
 		extensionFactory: ExtensionFactory,
-		options?: { cwd?: string; bootstrapModel?: boolean; bootstrapThinkingLevel?: boolean },
+		options?: { cwd?: string; sessionDir?: string; bootstrapModel?: boolean; bootstrapThinkingLevel?: boolean },
 	) {
 		const tempDir =
 			options?.cwd ?? join(tmpdir(), `pi-runtime-suite-${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -105,7 +106,7 @@ describe("AgentSessionRuntime characterization", () => {
 		const runtime = await createAgentSessionRuntime(createRuntime, {
 			cwd: tempDir,
 			agentDir: tempDir,
-			sessionManager: SessionManager.create(tempDir),
+			sessionManager: SessionManager.create(tempDir, options?.sessionDir),
 		});
 		await runtime.session.bindExtensions({});
 
@@ -159,6 +160,67 @@ describe("AgentSessionRuntime characterization", () => {
 			throw new Error("missing persisted assistant message");
 		}
 		expect(persistedAssistant.usage.cost.total).toBe(0.123);
+	});
+
+	it("keeps a custom session directory across resume, new session and fork", async () => {
+		const cwd = join(tmpdir(), `pi-runtime-suite-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+		const sessionDir = join(cwd, "custom-sessions");
+		const { runtime } = await createRuntimeForTest(() => {}, { cwd, sessionDir });
+		await runtime.session.prompt("hello");
+		const firstSessionFile = runtime.session.sessionFile!;
+		await runtime.newSession();
+
+		await runtime.switchSession(firstSessionFile);
+		expect(runtime.session.sessionManager.getCustomSessionDir()).toBe(sessionDir);
+
+		await runtime.newSession();
+		expect(parse(runtime.session.sessionFile!).dir).toBe(sessionDir);
+
+		await runtime.switchSession(firstSessionFile);
+		await runtime.fork(runtime.session.sessionManager.getLeafId()!, { position: "at" });
+		expect(parse(runtime.session.sessionFile!).dir).toBe(sessionDir);
+	});
+
+	it("clones a session continued in another cwd into that cwd", async () => {
+		const cwd = join(tmpdir(), `pi-runtime-suite-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+		const sessionDir = join(cwd, "custom-sessions");
+		const { runtime } = await createRuntimeForTest(() => {}, { cwd, sessionDir });
+		const removedCwd = join(cwd, "removed");
+		mkdirSync(removedCwd);
+		const original = SessionManager.create(removedCwd, sessionDir);
+		original.appendMessage({ role: "user", content: "hello", timestamp: Date.now() });
+		rmSync(removedCwd, { recursive: true });
+
+		await runtime.switchSession(original.getSessionFile()!, { cwdOverride: cwd });
+		await runtime.fork(runtime.session.sessionManager.getLeafId()!, { position: "at" });
+
+		expect(runtime.cwd).toBe(realpathSync(cwd));
+		expect(runtime.session.sessionManager.getHeader()?.cwd).toBe(realpathSync(cwd));
+	});
+
+	// #11060
+	it("leaves no copy behind when an import fails on a missing session cwd", async () => {
+		const { runtime, tempDir } = await createRuntimeForTest(() => {});
+		const sessionDir = runtime.session.sessionManager.getSessionDir();
+		const importPath = join(tempDir, "import", "orphan.jsonl");
+		mkdirSync(join(tempDir, "import"), { recursive: true });
+		writeFileSync(
+			importPath,
+			`${JSON.stringify({
+				type: "session",
+				version: 3,
+				id: "orphan",
+				timestamp: new Date().toISOString(),
+				cwd: join(tempDir, "renamed-away"),
+			})}\n`,
+		);
+
+		await expect(runtime.importFromJsonl(importPath)).rejects.toBeInstanceOf(MissingSessionCwdError);
+		expect(existsSync(join(sessionDir, "orphan.jsonl"))).toBe(false);
+
+		await runtime.importFromJsonl(importPath, tempDir);
+		expect(runtime.session.sessionFile).toBe(join(sessionDir, "orphan.jsonl"));
+		expect(existsSync(join(sessionDir, "orphan-1.jsonl"))).toBe(false);
 	});
 
 	it("preserves an existing session when importing a file with the same name", async () => {

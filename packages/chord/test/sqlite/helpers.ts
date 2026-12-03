@@ -1,5 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import type { DurableObjectSqliteStorage } from "../../src/sqlite/cloudflare.ts";
+import type { SqliteExecutor } from "../../src/sqlite/index.ts";
+import { NodeSqliteDatabase } from "../../src/sqlite/node.ts";
 
 type SqlValue = ArrayBuffer | string | number | null;
 
@@ -62,4 +64,61 @@ export function durableObjectStorage(
 			}
 		},
 	};
+}
+
+/**
+ * The rows each kind of statement changes, as `runCounted` reports them: on a table with two indexes, so a driver that counted
+ * index writes (a Durable Object cursor's `rowsWritten`) would report more.
+ */
+export async function runChanges(database: SqliteExecutor): Promise<Record<string, number>> {
+	await database.exec(
+		"CREATE TABLE changes_probe (id TEXT PRIMARY KEY, path TEXT NOT NULL, n INTEGER NOT NULL) STRICT, WITHOUT ROWID",
+	);
+	await database.exec("CREATE INDEX changes_probe_path ON changes_probe (path, id)");
+	await database.exec("CREATE INDEX changes_probe_n ON changes_probe (n, id)");
+	for (let i = 0; i < 10; i++) await database.run("INSERT INTO changes_probe VALUES (?, ?, ?)", `k${i}`, `a/${i}`, i);
+	const changes = (sql: string, ...params: (string | number)[]) => database.runCounted(sql, ...params);
+	return {
+		insert: await changes("INSERT INTO changes_probe VALUES (?, ?, ?)", "x", "a/x", 99),
+		update: await changes("UPDATE changes_probe SET path = ? WHERE id = ?", "b/x", "x"),
+		none: await changes("UPDATE changes_probe SET n = 0 WHERE id = ?", "absent"),
+		bulk: await changes("UPDATE changes_probe SET path = 'c/' || substr(path, 3) WHERE path >= 'a/' AND path < 'a0'"),
+		upsert: await changes(
+			"INSERT INTO changes_probe VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET n = excluded.n",
+			"x",
+			"b/x",
+			5,
+		),
+		delete: await changes("DELETE FROM changes_probe WHERE id = ?", "x"),
+		bulkDelete: await changes("DELETE FROM changes_probe WHERE path >= 'c/' AND path < 'c0'"),
+	};
+}
+
+/** What `runChanges` reports on every driver. */
+export const RUN_CHANGES = { insert: 1, update: 1, none: 0, bulk: 10, upsert: 1, delete: 1, bulkDelete: 10 };
+
+/**
+ * Whether node:sqlite can count compiles: `DatabaseSync.setAuthorizer` (Node 26 has it, Node 24.4 has not). Tests of
+ * compiles are skipped without it, saying so in their names.
+ */
+export const COUNTS_COMPILES = "setAuthorizer" in DatabaseSync.prototype;
+
+/** SQLite's authorizer action code of a `SELECT` and its answer allowing it (https://sqlite.org/c3ref/c_alter_table.html). */
+const SQLITE_SELECT = 21;
+const SQLITE_OK = 0;
+
+/**
+ * A Node SQLite facade on `:memory:` counting the `SELECT`s SQLite compiles: its authorizer is asked only while a
+ * statement compiles, so a cached statement that counts again was prepared again (a bound `LIMIT ?` does that at every
+ * run, D83). Needs `COUNTS_COMPILES`.
+ */
+export function compileCounting(): { readonly db: NodeSqliteDatabase; compiles(): number } {
+	const database = new DatabaseSync(":memory:");
+	let compiles = 0;
+	// `@types/node` 22 doesn't declare `setAuthorizer` (feature-detected by `COUNTS_COMPILES`).
+	(database as unknown as { setAuthorizer(authorize: (action: number) => number): void }).setAuthorizer((action) => {
+		if (action === SQLITE_SELECT) compiles++;
+		return SQLITE_OK;
+	});
+	return { db: new NodeSqliteDatabase(database), compiles: () => compiles };
 }

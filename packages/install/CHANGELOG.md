@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [2026.11.24-1] - 2026-11-24
+
+### Added
+
+- add the /questionnaire command and the writing-for-agents skill
+
+## [2026.11.14-1] - 2026-11-14
+
+### Changed
+
+- count the test-audit skill in the canonical skill inventory
+
+## [2026.10.31-1] - 2026-10-31
+
+### Added
+
+- add opt-in per-file token budgets for draht and the Claude Code and Codex plugins
+
 ## [2026.10.23-1] - 2026-10-23
 
 ### Added

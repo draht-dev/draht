@@ -1,0 +1,46 @@
+# Changelog
+
+## [Unreleased]
+
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(durable): store indexed strings as plain text (badlogic/pi-mono#12682)
+- feat(chord): defineState becomes defineDocument, self.state becomes self.document (ERNDL-1374)
+- docs: ERNDL-1340 docs pass: spec §7.3's onDropped sentence (the failure's frames unwound first) and its paragraph rewrapped; testing.md names the probe's probe.image and what the release's worker checks; target-api says the worker's image processor is pi-images on its own thread (ERNDL-1340; docs pass)
+- fix(durable): pi-images closes the job an image failed on and calls onDropped in a task of its own, once the failure's frames no longer reach the instance (ERNDL-1340; review round 1)
+- feat(durable): the pi-images processor's onDropped, called once each time it drops an instance, so a host can collect its memory at once (ERNDL-1340)
+- chore(durable): depend on @earendil-works/pi-images 0.1.1 from the registry (ERNDL-1340)
+- fix(durable): round 3 nits: one default idle constant, no redundant unref, a stray import out of a test script, spec §7.3 rewrapped (ERNDL-1340)
+- fix(durable): one idle clock for an image thread (its pi-images instance lives as long as the thread), a new thread starts idle so a failed first send still lets it exit; the processor in processor.ts, the installed-wasm loader in installed.ts; docs on animated PNG and JPEG-LS (ERNDL-1340)
+- test(durable): an unclonable request without a then property (lint) (ERNDL-1340)
+- test(durable): a request that cannot be posted leaves none behind; the held-termination test touches only its own thread (ERNDL-1340)
+- fix(durable): the image thread copies the caller's bytes and forgets only itself on exit, one fallback per host, the thread keeps pi-images' instance for its life; any error drops the burst's job; images go back unchanged only under the type their bytes are; ImageEncoder.shrink, the job as encoder; a 12 MP case in a Durable Object (ERNDL-1340)
+- test(durable): the encoder starts at the fitted size; tests for idle restarts, non-trap errors, a trap while another image waits, process exit, and the thread fallback (ERNDL-1340)
+- feat(durable): a second image processor on pi-images beside Photon, sharing one policy and one Node thread host (ERNDL-1340)
+- fix(coding-agent): pass Windows bash commands in an environment variable (badlogic/pi-mono#12369)
+- fix(durable, env): FileSystem.flushDir so renames and new files survive a power loss (badlogic/pi-mono#12683) (badlogic/pi-mono#12685)
+- fix(durable): an absent conversation rejects as before: the record is taken before the window's read (ERNDL-1289)
+- fix(durable): a reader that reused a conversation mount no longer puts it back stale; the first-revision cause corrected, #release kept for the context it drops (ERNDL-1289)
+- feat(chord,durable): heap benches for what a followed source and a conversation observer keep (ERNDL-1289)
+- fix(durable): conversation view and task graph observers keep no first revision (ERNDL-1289)
+- test(durable): the scan guards read entries in ascending order too (the mutation check found it unguarded) (ERNDL-1297)
+- fix(chord): statements that bind a limit write it as BOUND_LIMIT (LIMIT +?): SQLite compiled a bare LIMIT ? again at every run; Durable's SqliteStorage scans too; a test per read kind counts compiles (ERNDL-1297)
+- fix(durable): report truncated nested text on codemode results
+- feat(ai): report image output tokens in usage
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- fix(coding-agent): find Git Bash of git on PATH on Windows (badlogic/pi-mono#12494)
+- feat(chord): openStore and importStore resolve with ChordStore; clearStaleLock exported from workers/child; a plugin kind's first build runs in the component's context (ERNDL-1060, ERNDL-1061)
+
+### Fixed
+
+- rebrand the pi-durable import in the pi-images thread test script
+- remove pi references leaked by upstream sync
+- use @draht imports in observer-heap-bench (rebrand of upstream 17ca0c99b)
+
+## [2026.11.23-1] - 2026-11-23
+
+### Breaking Changes
+
+- Chord v2 replaces Chord v1, and @draht/durable, the durable agent harness built on it, is added

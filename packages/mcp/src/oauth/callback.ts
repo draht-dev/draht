@@ -109,9 +109,15 @@ export class OAuthCallbackServer {
 			pending.reject(new Error("OAuth callback server closed"));
 		}
 		this.pending.clear();
-		await new Promise<void>((resolve, reject) => {
+		const closed = new Promise<void>((resolve, reject) => {
 			this.server.close((error) => (error ? reject(error) : resolve()));
 		});
+		// close() only stops accepting new connections and calls back once every connection has ended. A
+		// browser may keep a connection open that has not sent a request (a preconnect or a spare keep-alive
+		// socket), and Node does not count it as idle. Waiting for it can take minutes. The callback page has
+		// been sent by now, so drop them all.
+		this.server.closeAllConnections();
+		await closed;
 	}
 
 	private reply(response: ServerResponse, status: number, page: OAuthCallbackPage): void {
@@ -140,6 +146,10 @@ export class OAuthCallbackServer {
 			this.reply(response, 400, { ok: false, message: "Invalid or expired OAuth state" });
 			return;
 		}
+		// Everything above (Host, origin, unknown path, unknown state) fails without touching the pending
+		// sign-in. From here on the state is consumed, by design also on the wrong one of this server's paths:
+		// a valid state on another redirect URI means an authorization server mixed up the response (RFC 9700
+		// section 4.4.2.2), so the sign-in fails instead of waiting for a second response with the same state.
 		clearTimeout(pending.timer);
 		this.pending.delete(state);
 		if (pending.path !== undefined && url.pathname !== pending.path) {

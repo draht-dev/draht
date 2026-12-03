@@ -55,7 +55,7 @@ describe("regression #2835: tool allowlists filter extension tools", () => {
 		const { session } = await createAgentSession({
 			cwd: tempDir,
 			agentDir,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 			settingsManager,
 			sessionManager,
 			resourceLoader,
@@ -87,7 +87,7 @@ describe("regression #2835: tool allowlists filter extension tools", () => {
 
 		expect(session.getAllTools()).toEqual([]);
 		expect(session.getActiveToolNames()).toEqual([]);
-		expect(session.systemPrompt).toContain("Available tools:\n(none)");
+		expect(session.systemPrompt).toContain("<tools>\n(none)\n");
 		expect(session.systemPrompt).not.toContain("dynamic_tool");
 		session.dispose();
 	});

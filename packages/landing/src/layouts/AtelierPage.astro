@@ -1,5 +1,6 @@
 ---
 import FontHead from "../components/FontHead.astro";
+import OgVideo from "../components/OgVideo.astro";
 import Navbar from "../components/Navbar.astro";
 
 interface Props {
@@ -29,6 +30,7 @@ const canonicalUrl = new URL(Astro.url.pathname, "https://draht.dev");
 		<meta property="og:image" content={new URL(ogImage, "https://draht.dev").toString()} />
 		<meta property="og:url" content={canonicalUrl.toString()} />
 		<meta property="og:site_name" content="Draht" />
+		<OgVideo origin="https://draht.dev" />
 
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={title} />
@@ -330,7 +332,7 @@ const canonicalUrl = new URL(Astro.url.pathname, "https://draht.dev");
 					<h6>Lesen</h6>
 					<a href="/#werkstatt">Workflow</a>
 					<a href="/#packages">Packages</a>
-					<a href="/#pricing">Pricing</a>
+					<a href="/#philosophie">Prinzipien</a>
 					<a href="https://freye.tech">Oskar Freye ↗</a>
 				</div>
 			</footer>

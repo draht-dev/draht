@@ -61,8 +61,6 @@ Unified LLM API with automatic model discovery, provider configuration, token an
 - **Vercel AI Gateway**
 - **MiniMax**
 - **GitHub Copilot** (requires OAuth, see below)
-- **Google Gemini CLI** (requires OAuth, see below)
-- **Antigravity** (requires OAuth, see below)
 - **Amazon Bedrock**
 - **OpenCode Zen**
 - **OpenCode Go**
@@ -83,7 +81,7 @@ TypeBox exports are re-exported from `@draht/ai`: `Type`, `Static`, and `TSchema
 import { Type, getModel, stream, complete, Context, Tool, StringEnum } from '@draht/ai';
 
 // Fully typed with auto-complete support for both providers and models
-const model = getModel('openai', 'gpt-4o-mini');
+const model = getModel('openai', 'gpt-6-luna');
 
 // Define tools with TypeBox schemas for type safety and validation
 const tools: Tool[] = [{
@@ -388,7 +386,7 @@ Models with vision capabilities can process images. You can check if a model sup
 import { readFileSync } from 'fs';
 import { getModel, complete } from '@draht/ai';
 
-const model = getModel('openai', 'gpt-4o-mini');
+const model = getModel('openai', 'gpt-6-luna');
 
 // Check if model supports images
 if (model.input.includes('image')) {
@@ -426,10 +424,10 @@ Many models support thinking/reasoning capabilities where they can show their in
 import { getModel, streamSimple, completeSimple } from '@draht/ai';
 
 // Many models across providers support thinking/reasoning
-const model = getModel('anthropic', 'claude-sonnet-4-20250514');
+const model = getModel('anthropic', 'claude-sonnet-5');
 // or getModel('openai', 'gpt-5-mini');
 // or getModel('google', 'gemini-2.5-flash');
-// or getModel('xai', 'grok-code-fast-1');
+// or getModel('xai', 'grok-4.7');
 // or getModel('groq', 'openai/gpt-oss-20b');
 // or getModel('cerebras', 'gpt-oss-120b');
 // or getModel('openrouter', 'z-ai/glm-4.5v');
@@ -470,11 +468,11 @@ await complete(openaiModel, context, {
   reasoningSummary: 'detailed'  // OpenAI Responses API only
 });
 
-// Anthropic Thinking (Claude Sonnet 4)
-const anthropicModel = getModel('anthropic', 'claude-sonnet-4-20250514');
+// Anthropic Thinking (Claude Sonnet 5)
+const anthropicModel = getModel('anthropic', 'claude-sonnet-5');
 await complete(anthropicModel, context, {
   thinkingEnabled: true,
-  thinkingBudgetTokens: 8192  // Optional token limit
+  effort: 'medium'  // Adaptive thinking models ignore thinkingBudgetTokens
 });
 
 // Google Gemini Thinking
@@ -552,7 +550,7 @@ The abort signal allows you to cancel in-progress requests. Aborted requests hav
 ```typescript
 import { getModel, stream } from '@draht/ai';
 
-const model = getModel('openai', 'gpt-4o-mini');
+const model = getModel('openai', 'gpt-6-luna');
 const controller = new AbortController();
 
 // Abort after 2 seconds
@@ -627,7 +625,6 @@ The library uses a registry of API implementations. Built-in APIs include:
 
 - **`anthropic-messages`**: Anthropic Messages API (`streamAnthropic`, `AnthropicOptions`)
 - **`google-generative-ai`**: Google Generative AI API (`streamGoogle`, `GoogleOptions`)
-- **`google-gemini-cli`**: Google Cloud Code Assist API (`streamGoogleGeminiCli`, `GoogleGeminiCliOptions`)
 - **`google-vertex`**: Google Vertex AI API (`streamGoogleVertex`, `GoogleVertexOptions`)
 - **`mistral-conversations`**: Mistral Conversations API (`streamMistral`, `MistralOptions`)
 - **`openai-completions`**: OpenAI Chat Completions API (`streamOpenAICompletions`, `OpenAICompletionsOptions`)
@@ -751,7 +748,7 @@ for (const model of anthropicModels) {
 }
 
 // Get a specific model (both provider and model ID are auto-completed in IDEs)
-const model = getModel('openai', 'gpt-4o-mini');
+const model = getModel('openai', 'gpt-6-luna');
 console.log(`Using ${model.name} via ${model.api} API`);
 ```
 
@@ -879,11 +876,11 @@ Models are typed by their API, which keeps the model metadata accurate. Provider
 import { streamAnthropic, type AnthropicOptions } from '@draht/ai';
 
 // TypeScript knows this is an Anthropic model
-const claude = getModel('anthropic', 'claude-sonnet-4-20250514');
+const claude = getModel('anthropic', 'claude-sonnet-5');
 
 const options: AnthropicOptions = {
   thinkingEnabled: true,
-  thinkingBudgetTokens: 2048
+  effort: 'medium'
 };
 
 await streamAnthropic(claude, context, options);
@@ -908,7 +905,7 @@ When messages from one provider are sent to a different provider, the library au
 import { getModel, complete, Context } from '@draht/ai';
 
 // Start with Claude
-const claude = getModel('anthropic', 'claude-sonnet-4-20250514');
+const claude = getModel('anthropic', 'claude-sonnet-5');
 const context: Context = {
   messages: []
 };
@@ -960,7 +957,7 @@ const context: Context = {
   ]
 };
 
-const model = getModel('openai', 'gpt-4o-mini');
+const model = getModel('openai', 'gpt-6-luna');
 const response = await complete(model, context);
 context.messages.push(response);
 
@@ -976,7 +973,7 @@ const restored: Context = JSON.parse(localStorage.getItem('conversation')!);
 restored.messages.push({ role: 'user', content: 'Tell me more about its type system' });
 
 // Continue with any model
-const newModel = getModel('anthropic', 'claude-3-5-haiku-20241022');
+const newModel = getModel('anthropic', 'claude-haiku-4-5');
 const continuation = await complete(newModel, restored);
 ```
 
@@ -990,7 +987,7 @@ The library supports browser environments. You must pass the API key explicitly 
 import { getModel, complete } from '@draht/ai';
 
 // API key must be passed explicitly in browser
-const model = getModel('anthropic', 'claude-3-5-haiku-20241022');
+const model = getModel('anthropic', 'claude-haiku-4-5');
 
 const response = await complete(model, {
   messages: [{ role: 'user', content: 'Hello!' }]
@@ -1035,21 +1032,13 @@ When set, the library automatically uses these keys:
 
 ```typescript
 // Uses OPENAI_API_KEY from environment
-const model = getModel('openai', 'gpt-4o-mini');
+const model = getModel('openai', 'gpt-6-luna');
 const response = await complete(model, context);
 
 // Or override with explicit key
 const response = await complete(model, context, {
   apiKey: 'sk-different-key'
 });
-```
-
-#### Antigravity Version Override
-
-Set `DRAHT_AI_ANTIGRAVITY_VERSION` to override the Antigravity User-Agent version when Google updates their requirements:
-
-```bash
-export DRAHT_AI_ANTIGRAVITY_VERSION="1.23.0"
 ```
 
 #### Cache Retention
@@ -1081,10 +1070,6 @@ Several providers require OAuth authentication instead of static API keys:
 - **Anthropic** (Claude Pro/Max subscription)
 - **OpenAI Codex** (ChatGPT Plus/Pro subscription, access to GPT-5.x Codex models)
 - **GitHub Copilot** (Copilot subscription)
-- **Google Gemini CLI** (Gemini 2.0/2.5 via Google Cloud Code Assist; free tier or paid subscription)
-- **Antigravity** (Free Gemini 3, Claude, GPT-OSS via Google Cloud)
-
-For paid Cloud Code Assist subscriptions, set `GOOGLE_CLOUD_PROJECT` or `GOOGLE_CLOUD_PROJECT_ID` to your project ID.
 
 ### Vertex AI
 
@@ -1149,15 +1134,13 @@ import {
   loginAnthropic,
   loginOpenAICodex,
   loginGitHubCopilot,
-  loginGeminiCli,
-  loginAntigravity,
 
   // Token management
   refreshOAuthToken,   // (provider, credentials) => new credentials
   getOAuthApiKey,      // (provider, credentialsMap) => { newCredentials, apiKey } | null
 
   // Types
-  type OAuthProvider,  // 'anthropic' | 'openai-codex' | 'github-copilot' | 'google-gemini-cli' | 'google-antigravity'
+  type OAuthProvider,  // 'anthropic' | 'openai-codex' | 'github-copilot'
   type OAuthCredentials,
 } from '@draht/ai/oauth';
 ```
@@ -1205,7 +1188,7 @@ auth['github-copilot'] = { type: 'oauth', ...result.newCredentials };
 writeFileSync('auth.json', JSON.stringify(auth, null, 2));
 
 // Use the API key
-const model = getModel('github-copilot', 'gpt-4o');
+const model = getModel('github-copilot', 'gpt-6.1-sol');
 const response = await complete(model, {
   messages: [{ role: 'user', content: 'Hello!' }]
 }, { apiKey: result.apiKey });
@@ -1218,8 +1201,6 @@ const response = await complete(model, {
 **Azure OpenAI (Responses)**: Uses the Responses API only. Set `AZURE_OPENAI_API_KEY` and either `AZURE_OPENAI_BASE_URL` or `AZURE_OPENAI_RESOURCE_NAME`. Use `AZURE_OPENAI_API_VERSION` (defaults to `v1`) to override the API version if needed. Deployment names are treated as model IDs by default, override with `azureDeploymentName` or `AZURE_OPENAI_DEPLOYMENT_NAME_MAP` using comma-separated `model-id=deployment` pairs (for example `gpt-4o-mini=my-deployment,gpt-4o=prod`). Legacy deployment-based URLs are intentionally unsupported.
 
 **GitHub Copilot**: If you get "The requested model is not supported" error, enable the model manually in VS Code: open Copilot Chat, click the model selector, select the model (warning icon), and click "Enable".
-
-**Google Gemini CLI / Antigravity**: These use Google Cloud OAuth. The `apiKey` returned by `getOAuthApiKey()` is a JSON string containing both the token and project ID, which the library handles automatically.
 
 ## Development
 

@@ -7,9 +7,11 @@
  */
 
 import type { AssistantMessage, ImageContent } from "@draht/ai";
-import type { AgentSessionRuntime } from "../core/agent-session-runtime.js";
-import { flushRawStdout, writeRawStdout } from "../core/output-guard.js";
-import { killTrackedDetachedChildren } from "../utils/shell.js";
+import type { AgentSessionRuntime } from "../core/agent-session-runtime.ts";
+import { flushRawStdout, waitForRawStdoutBackpressure, writeRawStdout } from "../core/output-guard.ts";
+import { killTrackedDetachedChildren } from "../utils/shell.ts";
+import { writeDiagnosticsToStderr } from "./diagnostics-stderr.ts";
+import { toJsonEvent } from "./json-event.ts";
 
 /**
  * Options for print mode.
@@ -34,27 +36,33 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 	let exitCode = 0;
 	let session = runtimeHost.session;
 	let unsubscribe: (() => void) | undefined;
-	let disposed = false;
+	let unsubscribeBackpressure: (() => void) | undefined;
+	let disposing: Promise<void> | undefined;
+	// SIGTERM/SIGHUP received so far. Only a repeated signal forces exit during disposal.
+	let signalCount = 0;
 	const signalCleanupHandlers: Array<() => void> = [];
 
-	const disposeRuntime = async (): Promise<void> => {
-		if (disposed) return;
-		disposed = true;
-		unsubscribe?.();
-		await runtimeHost.dispose();
+	// Callers share one disposal, so a signal during the final disposal waits for it to finish.
+	const disposeRuntime = (): Promise<void> => {
+		disposing ??= (async () => {
+			unsubscribe?.();
+			unsubscribeBackpressure?.();
+			await runtimeHost.dispose();
+		})();
+		return disposing;
 	};
 
 	const registerSignalHandlers = (): void => {
-		const signals: NodeJS.Signals[] = ["SIGTERM"];
-		if (process.platform !== "win32") {
-			signals.push("SIGHUP");
-		}
+		const signals: NodeJS.Signals[] = ["SIGTERM", "SIGHUP"];
 
 		for (const signal of signals) {
+			const exitCode = signal === "SIGHUP" ? 129 : 143;
 			const handler = () => {
+				signalCount++;
 				killTrackedDetachedChildren();
+				if (signalCount > 1) process.exit(exitCode);
 				void disposeRuntime().finally(() => {
-					process.exit(signal === "SIGHUP" ? 129 : 143);
+					process.exit(exitCode);
 				});
 			};
 			process.on(signal, handler);
@@ -66,10 +74,25 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 
 	runtimeHost.setRebindSession(async () => {
 		await rebindSession();
+		writeDiagnosticsToStderr(runtimeHost.takeUnreportedDiagnostics());
 	});
 
 	const rebindSession = async (): Promise<void> => {
 		session = runtimeHost.session;
+		// Subscribe before binding so events emitted by session_start handlers (e.g. appended entries) reach the JSON output.
+		unsubscribe?.();
+		unsubscribeBackpressure?.();
+		unsubscribe = session.subscribe((event) => {
+			if (mode === "json") {
+				writeRawStdout(`${JSON.stringify(toJsonEvent(event))}\n`);
+			}
+		});
+		unsubscribeBackpressure =
+			mode === "json"
+				? session.agent.subscribe(async () => {
+						await waitForRawStdoutBackpressure();
+					})
+				: undefined;
 		await session.bindExtensions({
 			mode: mode === "json" ? "json" : "print",
 			commandContextActions: {
@@ -98,13 +121,6 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 			onError: (err) => {
 				console.error(`Extension error (${err.extensionPath}): ${err.error}`);
 			},
-		});
-
-		unsubscribe?.();
-		unsubscribe = session.subscribe((event) => {
-			if (mode === "json") {
-				writeRawStdout(`${JSON.stringify(event)}\n`);
-			}
 		});
 	};
 
@@ -141,6 +157,10 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 							writeRawStdout(`${content.text}\n`);
 						}
 					}
+					if (assistantMsg.stopReason === "length") {
+						console.error("Response was truncated: the model reached its output token limit.");
+						exitCode = 1;
+					}
 				}
 			}
 		}
@@ -150,10 +170,12 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 		console.error(error instanceof Error ? error.message : String(error));
 		return 1;
 	} finally {
+		// Keep the signal handlers until disposal is done: without one, a signal would kill the
+		// process mid-dispose (for example during a pending MCP token refresh).
+		await disposeRuntime();
 		for (const cleanup of signalCleanupHandlers) {
 			cleanup();
 		}
-		await disposeRuntime();
 		await flushRawStdout();
 	}
 }

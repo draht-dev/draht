@@ -19,12 +19,13 @@ Standing rules only. Task-specific playbooks live in `docs/` — read them when 
 - Read files in full before making wide-ranging changes, before editing files you have not already fully inspected, and when the user asks you to investigate or audit something. Do not rely only on search snippets for broad changes.
 - No `any` types unless absolutely necessary
 - Check node_modules for external API type definitions instead of guessing
-- **NEVER use inline imports** - no `await import("./foo.js")`, no `import("pkg").Type` in type positions, no dynamic imports for types. Always use standard top-level imports.
+- **NEVER use inline imports for types or convenience** - no `import("pkg").Type` in type positions, no ad-hoc `await import("./foo.js")` in business logic. Type imports and convenience imports must be top-level. Runtime `import()` is allowed only for deliberate lazy loading of heavy or optional modules (startup cost, optional native deps, worker entry points), and only behind a named loader function or a `*.lazy.ts` module, never inline.
 - NEVER remove or downgrade code to fix type errors from outdated dependencies; upgrade the dependency instead
 - Always ask before removing functionality or code that appears to be intentional
 - Do not preserve backward compatibility unless the user explicitly asks for it
-- Never hardcode key checks with, eg. `matchesKey(keyData, "ctrl+x")`. All keybindings must be configurable. Add default to matching object (`DEFAULT_EDITOR_KEYBINDINGS` or `DEFAULT_APP_KEYBINDINGS`)
+- Never hardcode key checks with, eg. `matchesKey(keyData, "ctrl+x")`. All keybindings must be configurable. Add defaults to `TUI_KEYBINDINGS` (`packages/tui`) or `APP_KEYBINDINGS` (`packages/coding-agent`)
 - NEVER modify `packages/ai/src/models.generated.ts` directly. Update `packages/ai/scripts/generate-models.ts` instead.
+- Never compare values by serializing them (`JSON.stringify`, canonical JSON, a joined text key): it allocates on every comparison, also when nothing changed. Compare by identity where the value is shared, else field by field (a set of names: same size and each name in the other). Where a text key is unavoidable (a `Map` key), build it once and keep it.
 
 ## Commands
 
@@ -53,10 +54,10 @@ All `graph-*` commands are read-only and print concise text (`--json` for full d
 
 ## Contribution Gate
 
-- New issues from new contributors are auto-closed by `.github/workflows/issue-gate.yml`
+- `.github/workflows/issue-gate.yml` auto-closes issues from new contributors that are opened Friday through Sunday (UTC) or without an issue template; templated weekday issues stay open
 - New PRs from new contributors without PR rights are auto-closed by `.github/workflows/pr-gate.yml`
 - Maintainer approval comments are handled by `.github/workflows/approve-contributor.yml`
-- Maintainers review auto-closed issues daily; issues below the `CONTRIBUTING.md` quality bar are not reopened and get no reply
+- Maintainers review auto-closed issues on weekdays; issues below the `CONTRIBUTING.md` quality bar are not reopened and get no reply
 - `lgtmi` approves future issues; `lgtm` approves future issues and rights to submit PRs
 
 When creating issues:

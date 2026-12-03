@@ -1,4 +1,11 @@
-import { ProcessTerminal, setKeybindings, TUI } from "@draht/tui";
+import {
+	type Component,
+	ProcessTerminal,
+	setCapabilityOverrides,
+	setKeybindings,
+	type TUI,
+	TuiMainScreen,
+} from "@draht/tui";
 import { existsSync } from "fs";
 import { APP_NAME, CONFIG_DIR_NAME, ENV_AGENT_DIR, getAgentDir, getSettingsPath, PACKAGE_NAME } from "../config.ts";
 import { areExperimentalFeaturesEnabled } from "../core/experimental.ts";
@@ -8,20 +15,24 @@ import { SettingsManager } from "../core/settings-manager.ts";
 import { ExtensionInputComponent } from "../modes/interactive/components/extension-input.ts";
 import { ExtensionSelectorComponent } from "../modes/interactive/components/extension-selector.ts";
 import {
+	FIRST_TIME_SETUP_QUESTION,
 	FirstTimeSetupComponent,
 	type FirstTimeSetupResult,
 } from "../modes/interactive/components/first-time-setup.ts";
+import { type BlockedStatus, dialogBlockedStatus } from "../modes/interactive/program-status-reporter.ts";
 import {
-	detectTerminalBackgroundFromEnv,
-	detectTerminalThemeForAuto,
+	getTerminalTheme,
 	initTheme,
 	loadThemeFromPath,
-	parseAutoThemeSetting,
+	markTerminalColorsPending,
 	resolveThemeSetting,
 	setRegisteredThemes,
+	setTerminalColors,
 	setTheme,
 	type Theme,
 } from "../modes/interactive/theme/theme.ts";
+import { requestTerminalColors } from "../modes/interactive/theme/theme-controller.ts";
+import { flushStdout } from "../utils/flush-stdout.ts";
 
 const OFFICIAL_PACKAGE_NAME = "@draht/coding-agent";
 const OFFICIAL_APP_NAME = "draht";
@@ -75,28 +86,52 @@ async function loadStartupThemes(settingsManager: SettingsManager): Promise<Them
 }
 
 export async function createStartupTui(settingsManager: SettingsManager): Promise<TUI> {
+	setCapabilityOverrides(settingsManager.getTerminalCapabilityOverrides());
 	setRegisteredThemes(await loadStartupThemes(settingsManager));
-	const terminalTheme = detectTerminalBackgroundFromEnv().theme;
-	initTheme(resolveThemeSetting(settingsManager.getThemeSetting(), terminalTheme) ?? terminalTheme);
+	// The system theme starts in grayscale until the terminal reports its colors.
+	markTerminalColorsPending();
+	initTheme(resolveThemeSetting(settingsManager.getThemeSetting(), getTerminalTheme()) ?? getTerminalTheme());
 	setKeybindings(KeybindingsManager.create());
-	const ui = new TUI(new ProcessTerminal(), settingsManager.getShowHardwareCursor(), getAgentDir());
+	const ui: TUI = new TuiMainScreen(new ProcessTerminal(), settingsManager.getShowHardwareCursor(), getAgentDir());
 	ui.setClearOnShrink(settingsManager.getClearOnShrink());
 	return ui;
 }
 
 export function startStartupTui(ui: TUI, settingsManager: SettingsManager): void {
 	ui.start();
-	void applyDetectedStartupTheme(ui, settingsManager);
+	const themeSetting = settingsManager.getThemeSetting();
+	queryStartupTerminalColors(ui, () => {
+		setTheme(resolveThemeSetting(themeSetting, getTerminalTheme()) ?? getTerminalTheme());
+	});
 }
 
-async function applyDetectedStartupTheme(ui: TUI, settingsManager: SettingsManager): Promise<void> {
-	const themeSetting = settingsManager.getThemeSetting();
-	if (themeSetting && !parseAutoThemeSetting(themeSetting)) return;
+/**
+ * Query the terminal's colors without waiting for them. When they arrive, including after the timeout,
+ * record them for the system theme and "" (terminal default) tokens, run `onColors`, and re-render.
+ */
+function queryStartupTerminalColors(ui: TUI, onColors: () => void): void {
+	void requestTerminalColors(ui, (colors) => {
+		setTerminalColors(colors);
+		onColors();
+		ui.invalidate();
+		ui.requestRender();
+	});
+}
 
-	const terminalTheme = await detectTerminalThemeForAuto({ ui, timeoutMs: 100 });
-	setTheme(resolveThemeSetting(themeSetting, terminalTheme) ?? terminalTheme);
-	ui.invalidate();
-	ui.requestRender();
+/**
+ * Show a startup dialog and report draht as blocked on it (OSC 7501). Interactive mode is not running yet, so its
+ * status reporter cannot do this; stopping the startup TUI clears the report.
+ */
+function showStartupDialog(
+	ui: TUI,
+	component: Component,
+	blocked: BlockedStatus,
+	settingsManager: SettingsManager,
+): void {
+	ui.addChild(component);
+	ui.setFocus(component);
+	ui.terminal.setProgramStatus({ state: "blocked", app: APP_NAME, ...blocked });
+	startStartupTui(ui, settingsManager);
 }
 
 async function clearStartupTui(ui: TUI): Promise<void> {
@@ -108,7 +143,7 @@ async function clearStartupTui(ui: TUI): Promise<void> {
 /**
  * First-time setup runs when all of these hold:
  * - this is the official Pi distribution (not a fork/rebrand)
- * - experimental features are enabled (PI_EXPERIMENTAL=1)
+ * - experimental features are enabled (DRAHT_EXPERIMENTAL=1)
  * - the default agent directory is used (no custom agent dir override)
  * - setup was not completed before (settings.json does not exist)
  */
@@ -135,6 +170,7 @@ export async function showStartupSelector<T>(
 	settingsManager: SettingsManager,
 	title: string,
 	options: Array<{ label: string; value: T }>,
+	blockedKind: BlockedStatus["kind"] = "question",
 ): Promise<T | undefined> {
 	const ui = await createStartupTui(settingsManager);
 	return new Promise((resolve) => {
@@ -146,6 +182,7 @@ export async function showStartupSelector<T>(
 			settled = true;
 			await clearStartupTui(ui);
 			ui.stop();
+			await flushStdout();
 			resolve(result);
 		};
 
@@ -156,9 +193,7 @@ export async function showStartupSelector<T>(
 			() => void finish(undefined),
 			{ tui: ui },
 		);
-		ui.addChild(selector);
-		ui.setFocus(selector);
-		startStartupTui(ui, settingsManager);
+		showStartupDialog(ui, selector, dialogBlockedStatus(blockedKind, title), settingsManager);
 	});
 }
 
@@ -173,34 +208,20 @@ export async function showFirstTimeSetup(settingsManager: SettingsManager): Prom
 			}
 			settled = true;
 			if (result) {
-				settingsManager.setTheme(result.theme);
 				settingsManager.setEnableAnalytics(result.shareAnalytics);
 				await settingsManager.flush();
 			}
 			await clearStartupTui(ui);
 			ui.stop();
+			await flushStdout();
 			resolve();
 		};
 
-		const showSetup = async () => {
-			ui.start();
-			const detectedTheme = await detectTerminalThemeForAuto({ ui, timeoutMs: 100 });
-			setTheme(detectedTheme);
-			const component = new FirstTimeSetupComponent({
-				detectedTheme,
-				onThemePreview: (themeName) => {
-					setTheme(themeName);
-					ui.requestRender();
-				},
-				onSubmit: (result) => void finish(result),
-				onCancel: () => void finish(undefined),
-			});
-			ui.addChild(component);
-			ui.setFocus(component);
-			ui.requestRender();
-		};
-
-		void showSetup();
+		const component = new FirstTimeSetupComponent({
+			onSubmit: (result) => void finish(result),
+			onCancel: () => void finish(undefined),
+		});
+		showStartupDialog(ui, component, dialogBlockedStatus("permission", FIRST_TIME_SETUP_QUESTION), settingsManager);
 	});
 }
 
@@ -208,6 +229,7 @@ export async function showStartupInput(
 	settingsManager: SettingsManager,
 	title: string,
 	placeholder?: string,
+	blockedKind: BlockedStatus["kind"] = "question",
 ): Promise<string | undefined> {
 	const ui = await createStartupTui(settingsManager);
 	return new Promise((resolve) => {
@@ -220,6 +242,7 @@ export async function showStartupInput(
 			input.dispose();
 			await clearStartupTui(ui);
 			ui.stop();
+			await flushStdout();
 			resolve(result);
 		};
 
@@ -232,8 +255,6 @@ export async function showStartupInput(
 				tui: ui,
 			},
 		);
-		ui.addChild(input);
-		ui.setFocus(input);
-		startStartupTui(ui, settingsManager);
+		showStartupDialog(ui, input, dialogBlockedStatus(blockedKind, title), settingsManager);
 	});
 }

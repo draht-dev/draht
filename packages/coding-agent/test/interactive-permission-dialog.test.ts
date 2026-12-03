@@ -13,13 +13,13 @@
  *  - a second dialog overwrote the first one's slot and stranded its promise forever.
  */
 
-import { setKeybindings, visibleWidth } from "@draht/tui";
+import { type ProgramStatus, setKeybindings, type Terminal, visibleWidth } from "@draht/tui";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PermissionAskDetail } from "../src/core/extensions/types.ts";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
-import { formatMissingSessionCwdPrompt } from "../src/core/session-cwd.ts";
 import { ExtensionSelectorComponent, MAX_DETAIL_ROWS } from "../src/modes/interactive/components/extension-selector.ts";
 import { InteractiveMode } from "../src/modes/interactive/interactive-mode.ts";
+import { type BlockedStatus, ProgramStatusReporter } from "../src/modes/interactive/program-status-reporter.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 import { stripAnsi } from "../src/utils/ansi.ts";
 
@@ -60,7 +60,11 @@ function residueAfterColourCodes(line: string): string {
 	return line.replace(/\u001b\[[0-9;]*m/g, "");
 }
 
-function renderSelectorAt(width: number, detailRows: readonly string[], title = "Approve tool call?"): string[] {
+function renderSelectorAt(
+	width: number,
+	detailRows: readonly string[],
+	title = "Approve tool call?",
+): readonly string[] {
 	const selector = new ExtensionSelectorComponent(
 		title,
 		["Yes", "No"],
@@ -71,16 +75,16 @@ function renderSelectorAt(width: number, detailRows: readonly string[], title = 
 	return selector.render(width);
 }
 
-function renderSelector(detailRows: readonly string[], title = "Approve tool call?"): string[] {
+function renderSelector(detailRows: readonly string[], title = "Approve tool call?"): readonly string[] {
 	return renderSelectorAt(RENDER_WIDTH, detailRows, title);
 }
 
 /** Rows a human could mistake for one of the offered choices. */
-function countOptionLookingRows(lines: string[]): number {
+function countOptionLookingRows(lines: readonly string[]): number {
 	return lines.filter((line) => OPTION_ROW_PATTERN.test(stripAnsi(line))).length;
 }
 
-function indexOfOptionRow(lines: string[], label: "Yes" | "No"): number {
+function indexOfOptionRow(lines: readonly string[], label: "Yes" | "No"): number {
 	const pattern = new RegExp(`^\\s*(?:→\\s*)?${label}\\s*$`);
 	return lines.findIndex((line) => pattern.test(stripAnsi(line)));
 }
@@ -89,7 +93,7 @@ function indexOfOptionRow(lines: string[], label: "Yes" | "No"): number {
  * The LAST row that reads like `label`. When a caller's own message text can look like an option,
  * the genuine option list is still the one drawn beneath the whole header — i.e. the last pair.
  */
-function lastIndexOfOptionRow(lines: string[], label: "Yes" | "No"): number {
+function lastIndexOfOptionRow(lines: readonly string[], label: "Yes" | "No"): number {
 	const pattern = new RegExp(`^\\s*(?:→\\s*)?${label}\\s*$`);
 	for (let i = lines.length - 1; i >= 0; i--) {
 		if (pattern.test(stripAnsi(lines[i]))) return i;
@@ -237,8 +241,11 @@ describe("ExtensionSelectorComponent detail rows", () => {
 type DialogOpts = { signal?: AbortSignal; timeout?: number; detail?: PermissionAskDetail };
 
 type DialogHost = {
-	extensionSelector: ExtensionSelectorComponent | undefined;
-	extensionSelectorSettle: ((value: string | undefined) => void) | undefined;
+	programStatus: ProgramStatusReporter;
+	statusReports: ProgramStatus[];
+	extensionDialogs: Array<{ component: unknown; kind: string }>;
+	/** The visible dialog when it is a selector. A test view over `extensionDialogs`. */
+	readonly extensionSelector: ExtensionSelectorComponent | undefined;
 	extensionDialogDecidedBy: string | undefined;
 	editorContainer: { clear(): void; addChild(child: unknown): void };
 	editor: unknown;
@@ -251,20 +258,27 @@ type DialogHost = {
 		options: string[],
 		opts?: DialogOpts,
 		detailRows?: readonly string[],
+		blocked?: BlockedStatus,
 	): Promise<string | undefined>;
 	showExtensionConfirm(title: string, message: string, opts?: DialogOpts): Promise<boolean>;
-	hideExtensionSelector(): void;
 	flushExtensionDialogDecidedNotice(): void;
 	noteExtensionDialogResolvedElsewhere(label: string): void;
 	buildPermissionDetailRows(detail: PermissionAskDetail): string[];
 	/** The real session-invalidate / `/reload` teardown. See `setBeforeSessionInvalidate`. */
 	resetExtensionUI(): void;
-	extensionInput: { dispose?(): void; handleInput?(keyData: string): void } | undefined;
-	extensionEditor: unknown;
+	readonly extensionInput: { dispose?(): void; handleInput?(keyData: string): void } | undefined;
+	readonly extensionEditor: unknown;
 	showExtensionInput(title: string, placeholder?: string, opts?: DialogOpts): Promise<string | undefined>;
-	hideExtensionInput(): void;
 	showExtensionEditor(title: string, prefill?: string): Promise<string | undefined>;
-	hideExtensionEditor(): void;
+	showExtensionCustom<T>(
+		factory: (tui: unknown, theme: unknown, keybindings: unknown, done: (result: T) => void) => unknown,
+	): Promise<T>;
+	pushExtensionDialog(dialog: unknown): void;
+	removeExtensionDialog(component: unknown): void;
+	showTopExtensionDialog(): void;
+	closeAllExtensionDialogs(): void;
+	/** Upstream v0.99.2: every extension dialog first disposes the active built-in selector. */
+	disposeActiveSelector(): void;
 };
 
 type DialogPrototype = { [K in keyof DialogHost]: DialogHost[K] };
@@ -272,12 +286,30 @@ type DialogPrototype = { [K in keyof DialogHost]: DialogHost[K] };
 const prototype = InteractiveMode.prototype as unknown as DialogPrototype;
 
 function createHost(columns = RENDER_WIDTH): DialogHost {
+	const statusReports: ProgramStatus[] = [];
+	const statusTerminal = {
+		setProgramStatus: (status: ProgramStatus) => statusReports.push(status),
+	} as unknown as Terminal;
 	const host = {
-		extensionSelector: undefined,
-		extensionSelectorSettle: undefined,
+		statusReports,
+		programStatus: new ProgramStatusReporter(
+			() => statusTerminal,
+			() => undefined,
+		),
+		extensionDialogs: [],
+		extensionOverlays: new Map(),
+		get extensionSelector() {
+			return visibleDialog<ExtensionSelectorComponent>(host, "selector");
+		},
+		get extensionInput() {
+			return visibleDialog<{ dispose?(): void; handleInput?(keyData: string): void }>(host, "input");
+		},
+		get extensionEditor() {
+			return visibleDialog(host, "editor");
+		},
 		extensionDialogDecidedBy: undefined,
 		editorContainer: { clear: vi.fn(), addChild: vi.fn() },
-		editor: { name: "editor" },
+		editor: { name: "editor", text: "", getText: () => "", setText: vi.fn() },
 		ui: { setFocus: vi.fn(), requestRender: vi.fn(), hideOverlay: vi.fn(), terminal: { columns } },
 		notices: [] as string[],
 		showExtensionNotify(message: string) {
@@ -289,10 +321,6 @@ function createHost(columns = RENDER_WIDTH): DialogHost {
 		// none of them is under test here; the point of driving the REAL `resetExtensionUI` is that
 		// the dialog teardown inside it is the shipped one, reached the way a session invalidate
 		// reaches it.
-		extensionInput: undefined,
-		extensionInputSettle: undefined,
-		extensionEditor: undefined,
-		extensionEditorSettle: undefined,
 		keybindings: new KeybindingsManager(),
 		settingsManager: { getExternalEditorCommand: () => "true" },
 		clearExtensionTerminalInputListeners: vi.fn(),
@@ -311,6 +339,8 @@ function createHost(columns = RENDER_WIDTH): DialogHost {
 		setWorkingIndicator: vi.fn(),
 		activeStatusIndicator: undefined,
 		setHiddenThinkingLabel: vi.fn(),
+		activeSelectorToken: undefined,
+		activeSelectorDispose: undefined,
 	} as unknown as DialogHost;
 
 	// Borrow the real implementations. These are private methods, so they are only reachable this
@@ -318,21 +348,38 @@ function createHost(columns = RENDER_WIDTH): DialogHost {
 	for (const name of [
 		"showExtensionSelector",
 		"showExtensionConfirm",
-		"hideExtensionSelector",
+		"pushExtensionDialog",
+		"removeExtensionDialog",
+		"showTopExtensionDialog",
+		"closeAllExtensionDialogs",
 		"flushExtensionDialogDecidedNotice",
 		"noteExtensionDialogResolvedElsewhere",
 		"buildPermissionDetailRows",
 		"resetExtensionUI",
 		"showExtensionInput",
-		"hideExtensionInput",
 		"showExtensionEditor",
-		"hideExtensionEditor",
+		"showExtensionCustom",
+		"disposeActiveSelector",
 	] as const) {
 		(host as unknown as Record<string, unknown>)[name] = (prototype[name] as (...args: unknown[]) => unknown).bind(
 			host,
 		);
 	}
 	return host;
+}
+
+/** The visible (top) dialog's component, if it is of `kind`. */
+function visibleDialog<T>(host: DialogHost, kind: string): T | undefined {
+	const top = host.extensionDialogs.at(-1);
+	return top?.kind === kind ? (top.component as T) : undefined;
+}
+
+/** Answer the visible selector the way a human does: move to the option, press enter. */
+function choose(host: DialogHost, option: "Yes" | "No"): void {
+	const selector = host.extensionSelector;
+	if (!selector) throw new Error("no visible selector");
+	if (option === "No") selector.handleInput("j");
+	selector.handleInput("\n");
 }
 
 /**
@@ -364,7 +411,7 @@ const LF_PICTURE = "␊";
  * The teardown is what settles the promise, so every caller must await it — an unawaited
  * `showExtensionConfirm` is exactly the stranding bug this suite exists to catch.
  */
-async function confirmLines(columns: number, title: string, message: string): Promise<string[]> {
+async function confirmLines(columns: number, title: string, message: string): Promise<readonly string[]> {
 	const host = createHost(columns);
 	const confirm = host.showExtensionConfirm(title, message);
 	const lines = host.extensionSelector?.render(columns) ?? [];
@@ -375,7 +422,7 @@ async function confirmLines(columns: number, title: string, message: string): Pr
 }
 
 /** Undo the word wrap: rows re-joined by the spaces the wrapper broke at. */
-function reflow(lines: string[]): string {
+function reflow(lines: readonly string[]): string {
 	return lines
 		.map((line) => stripAnsi(line).trim())
 		.join(" ")
@@ -418,6 +465,27 @@ describe("InteractiveMode permission dialog", () => {
 		for (const row of rows) expect(row.includes("\n")).toBe(false);
 	});
 
+	it("renders summary lines ahead of the typed Tool/Directory/Reason rows", () => {
+		// A workflow approval's description (Phases/Source/Args/Limits/warning) used to be dropped
+		// outright: `showExtensionConfirm` only read `detail`, never the positional `message` a
+		// description was folded into. `summary` is how the description reaches the same rows.
+		const host = createHost();
+		const detail: PermissionAskDetail = {
+			...detailFor("npm install"),
+			summary: ["Two phase demo workflow", "Phases: 1 Scan · 2 Check (model)", "Source: inline script (3 lines)"],
+		};
+
+		const rows = host.buildPermissionDetailRows(detail);
+
+		expect(rows.slice(0, 3)).toEqual([
+			"Two phase demo workflow",
+			"Phases: 1 Scan · 2 Check (model)",
+			"Source: inline script (3 lines)",
+		]);
+		expect(rows.some((row) => row.startsWith("Tool"))).toBe(true);
+		expect(rows.indexOf("Two phase demo workflow")).toBeLessThan(rows.findIndex((row) => row.startsWith("Tool")));
+	});
+
 	it("neutralizes a locally raised ask before it reaches the renderer", () => {
 		const host = createHost();
 		const rows = host.buildPermissionDetailRows(detailFor(`echo ${ESC}[2J\u202ehi`)).join("\n");
@@ -427,7 +495,7 @@ describe("InteractiveMode permission dialog", () => {
 		expect(rows).toContain("echo");
 	});
 
-	it("settles the first dialog's promise when a second one opens", async () => {
+	it("stacks a second dialog over the first and shows the first again once it closes", async () => {
 		const host = createHost();
 
 		const first = host.showExtensionConfirm("First", "message one");
@@ -435,18 +503,23 @@ describe("InteractiveMode permission dialog", () => {
 		expect(firstComponent).toBeDefined();
 
 		const second = host.showExtensionConfirm("Second", "message two");
+		const secondComponent = host.extensionSelector;
 
-		// The first promise resolves rather than hanging inside beforeToolCall forever.
-		await expect(first).resolves.toBe(false);
-		// ...and the second dialog is the one actually installed.
-		expect(host.extensionSelector).toBeDefined();
-		expect(host.extensionSelector).not.toBe(firstComponent);
+		// The second dialog is visible; the first stays open underneath rather than being answered for the human.
+		expect(secondComponent).not.toBe(firstComponent);
+		expect(await settledValueOf(first)).toBe(PENDING);
 
-		host.extensionSelectorSettle?.("Yes");
+		choose(host, "Yes");
 		await expect(second).resolves.toBe(true);
+		expect(host.extensionSelector).toBe(firstComponent);
+
+		choose(host, "No");
+		await expect(first).resolves.toBe(false);
+		expect(host.extensionDialogs).toHaveLength(0);
+		expect(host.statusReports.at(-1)).toEqual({ state: "idle", app: "draht" });
 	});
 
-	it("does not let the displaced dialog's abort tear down its successor", async () => {
+	it("does not let a hidden dialog's abort tear down the visible one", async () => {
 		const host = createHost();
 		const controller = new AbortController();
 
@@ -454,12 +527,63 @@ describe("InteractiveMode permission dialog", () => {
 		const second = host.showExtensionConfirm("Second", "message two");
 		const secondComponent = host.extensionSelector;
 
-		await expect(first).resolves.toBe(false);
 		controller.abort();
+		await expect(first).resolves.toBe(false);
 
 		expect(host.extensionSelector).toBe(secondComponent);
-		host.extensionSelectorSettle?.("No");
+		expect(host.extensionDialogs).toHaveLength(1);
+		choose(host, "No");
 		await expect(second).resolves.toBe(false);
+	});
+
+	it("settles every stacked dialog fail-closed when a session invalidate tears them down", async () => {
+		// Stacking keeps hidden dialogs open, so teardown must reach all of them, not just the visible one:
+		// a permission ask buried under an input must still resolve as a denial, never strand.
+		const host = createHost();
+
+		const confirm = host.showExtensionConfirm("Approve tool call?", "bash: not allowed", {
+			detail: detailFor("npm install"),
+		});
+		const input = host.showExtensionInput("Name?");
+		const editor = host.showExtensionEditor("Instructions");
+		expect(host.extensionDialogs).toHaveLength(3);
+
+		host.resetExtensionUI();
+
+		expect(await settledValueOf(confirm)).toBe(false);
+		expect(await settledValueOf(input)).toBeUndefined();
+		expect(await settledValueOf(editor)).toBeUndefined();
+		expect(host.extensionDialogs).toHaveLength(0);
+		expect(host.statusReports.at(-1)).toEqual({ state: "idle", app: "draht" });
+	});
+
+	it("keeps reporting a pending permission ask while a custom component is stacked over it", async () => {
+		const host = createHost();
+
+		const confirm = host.showExtensionConfirm("Approve tool call?", "bash: not allowed");
+		const custom = host.showExtensionCustom<string>(() => ({ render: () => [], invalidate() {} }));
+		await vi.waitFor(() => expect(host.extensionDialogs).toHaveLength(2));
+
+		expect(host.statusReports.at(-1)).toMatchObject({ state: "blocked", kind: "permission" });
+
+		host.resetExtensionUI();
+		await expect(custom).rejects.toThrow();
+		expect(await settledValueOf(confirm)).toBe(false);
+	});
+
+	it("rejects an inline custom component when a session invalidate tears it down", async () => {
+		const host = createHost();
+		const dispose = vi.fn();
+
+		const custom = host.showExtensionCustom<string>(() => ({ render: () => [], invalidate() {}, dispose }));
+		await vi.waitFor(() => expect(host.extensionDialogs).toHaveLength(1));
+		const confirm = host.showExtensionConfirm("Approve tool call?", "from inside the custom component");
+
+		host.resetExtensionUI();
+
+		await expect(custom).rejects.toThrow("Extension UI was reset");
+		expect(dispose).toHaveBeenCalledTimes(1);
+		expect(await settledValueOf(confirm)).toBe(false);
 	});
 
 	it("resolves to false on abort and reports the deciding surface exactly once", async () => {
@@ -485,8 +609,7 @@ describe("InteractiveMode permission dialog", () => {
 
 	it("settles the awaited promise when a session invalidate tears the dialog down", async () => {
 		// `setBeforeSessionInvalidate` and `/reload` both call `resetExtensionUI`, which calls
-		// `hideExtensionSelector` directly. That path used to drop the component without touching
-		// `extensionSelectorSettle`, stranding the promise `beforeToolCall` awaits — no dialog, no
+		// the dialog teardown directly. That path used to drop the component without settling it, stranding the promise `beforeToolCall` awaits — no dialog, no
 		// tool call, no way out. Fail-closed means it must settle, and settle as a DENIAL.
 		const host = createHost();
 
@@ -495,15 +618,23 @@ describe("InteractiveMode permission dialog", () => {
 		});
 		expect(host.extensionSelector).toBeDefined();
 
+		expect(host.statusReports.at(-1)).toEqual({
+			state: "blocked",
+			kind: "permission",
+			message: "Approve tool call?",
+			app: "draht",
+		});
+		expect(stripAnsi(host.extensionSelector!.render(RENDER_WIDTH).join("\n"))).toContain("npm install");
 		host.resetExtensionUI();
 
 		expect(await settledValueOf(confirm)).toBe(false);
+		expect(host.statusReports.at(-1)).toEqual({ state: "idle", app: "draht" });
 		expect(host.extensionSelector).toBeUndefined();
-		expect(host.extensionSelectorSettle).toBeUndefined();
+		expect(host.extensionDialogs).toHaveLength(0);
 	});
 
 	it("still delivers the human's choice even though hiding settles fail-closed", async () => {
-		// The fail-closed settle in `hideExtensionSelector` must not race the real answer: selecting
+		// The fail-closed teardown settle must not race the real answer: selecting
 		// `Yes` has to resolve `true`, not the `undefined` that teardown supplies.
 		const host = createHost();
 
@@ -554,9 +685,9 @@ describe("InteractiveMode permission dialog", () => {
 	});
 
 	it("treats a newline in the MESSAGE as a row break, under the row cap", async () => {
-		// CONTRACT (H4). A newline the caller wrote in the MESSAGE is a legitimate row break: the
-		// in-tree `formatMissingSessionCwdPrompt` prompt is written as five lines, and collapsing
-		// them into one middle-elided row hid WHICH session cwd was missing. So a message that
+		// CONTRACT (H4). A newline the caller wrote in the MESSAGE is a legitimate row break: a
+		// five-line missing-session-cwd prompt collapsed into one middle-elided row hid WHICH
+		// session cwd was missing. So a message that
 		// writes "Yes" on a line of its own does get a row reading "Yes" — four option-looking rows
 		// here, two of them the caller's own text.
 		//
@@ -607,7 +738,7 @@ describe("InteractiveMode permission dialog", () => {
 		host.noteExtensionDialogResolvedElsewhere("geist-console");
 		expect(host.notices).toEqual([]); // a dialog is open, so nothing is emitted yet
 
-		host.extensionSelectorSettle?.("Yes");
+		choose(host, "Yes");
 		expect(await settledValueOf(first)).toBe(true);
 		expect(host.extensionDialogDecidedBy).toBeUndefined();
 
@@ -642,16 +773,18 @@ describe("InteractiveMode permission dialog", () => {
 		}
 	});
 
-	it("renders the missing-session-cwd prompt as the five rows it was written as", async () => {
-		// `promptForMissingSessionCwd` passes `formatMissingSessionCwdPrompt(issue)`, a deliberately
-		// 5-line message. Neutralizing those newlines into U+240A collapsed all five into one row and
-		// then middle-elided it, so the operator could not see WHICH session cwd was missing.
-		const message = formatMissingSessionCwdPrompt({
-			sessionFile: "/Users/someone/.pi/sessions/abc.jsonl",
-			sessionCwd: "/Users/someone/projects/gone-project",
-			fallbackCwd: "/Users/someone/projects/other-project",
-		});
-		expect(message.split("\n")).toHaveLength(5);
+	it("renders a five-line caller message as the five rows it was written as", async () => {
+		// The shape the missing-session-cwd prompt had when this broke: a deliberately 5-line
+		// message. Neutralizing those newlines into U+240A collapsed all five into one row and then
+		// middle-elided it, so the operator could not see WHICH session cwd was missing. The in-tree
+		// prompt is one line today; the contract holds for any caller that writes its own breaks.
+		const message = [
+			"cwd from session file does not exist",
+			"/Users/someone/projects/gone-project",
+			"",
+			"continue in current cwd",
+			"/Users/someone/projects/other-project",
+		].join("\n");
 
 		for (const columns of [80, 120]) {
 			const lines = await confirmLines(columns, "Session cwd not found", message);
@@ -710,7 +843,7 @@ describe("InteractiveMode permission dialog", () => {
 	// --- H4: the other two dialog types strand their promise the same way ----------------------
 
 	it("settles an open ui.input when a session invalidate tears it down", async () => {
-		// `hideExtensionInput` only disposed and re-focused: nothing settled the `resolve` captured in
+		// Teardown used to only dispose and re-focus: nothing settled the `resolve` captured in
 		// `showExtensionInput`'s closure, so `resetExtensionUI` (session invalidate, `/reload`) left
 		// the awaiting extension hanging forever — regression 1 of the previous round, untouched.
 		const host = createHost();

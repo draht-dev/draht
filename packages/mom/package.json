@@ -1,7 +1,7 @@
 {
 	"name": "@draht/mom",
-	"version": "2026.7.30",
-	"description": "Slack bot that delegates messages to the pi coding agent",
+	"version": "2026.12.3-2",
+	"description": "Slack bot that delegates messages to the Draht coding agent",
 	"type": "module",
 	"bin": {
 		"mom": "dist/main.js"
@@ -19,11 +19,11 @@
 		"prepublishOnly": "bun run clean && bun run build"
 	},
 	"dependencies": {
-		"@anthropic-ai/sandbox-runtime": "^0.0.16",
+		"@anthropic-ai/sandbox-runtime": "^0.0.81",
 		"@draht/agent-core": "workspace:*",
 		"@draht/ai": "workspace:*",
 		"@draht/coding-agent": "workspace:*",
-		"@sinclair/typebox": "^0.34.0",
+		"@draht/schema": "workspace:*",
 		"@slack/socket-mode": "^2.0.0",
 		"@slack/web-api": "^7.0.0",
 		"chalk": "^5.6.2",
@@ -49,6 +49,6 @@
 		"directory": "packages/mom"
 	},
 	"engines": {
-		"node": ">=20.0.0"
+		"node": "^22.23.4 || ^24.22.1 || ^26.12.1"
 	}
 }

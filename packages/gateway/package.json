@@ -1,6 +1,7 @@
 {
 	"name": "@draht/gateway",
-	"version": "2026.7.30",
+	"private": true,
+	"version": "2026.12.3-2",
 	"type": "module",
 	"bin": {
 		"draht-gateway": "src/cli.ts"
@@ -19,7 +20,7 @@
 		"@draht/geist-console": "workspace:*",
 		"@draht/geist-core": "workspace:*",
 		"@draht/geist-protocol": "workspace:*",
-		"hono": "^4.12.5"
+		"hono": "^4.13.19"
 	},
 	"devDependencies": {
 		"@types/bun": "latest",

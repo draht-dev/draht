@@ -1,136 +1,50 @@
-/**
- * The OS process table, read the only way that survives review.
- *
- * Every class-3 claim in Phase 36 is a claim about processes: that one was
- * started, that one was not, that a whole group died, that a name did not cross
- * into a child's environment. The daemon's own bookkeeping cannot answer any of
- * them — a spawner that forgot a child reports the same thing as a spawner that
- * never made one — so the oracle is `ps`, and the way `ps` is called is itself
- * load-bearing. Four separate ways of getting it wrong were measured on this
- * machine before this module was written, and each one has a countermeasure
- * here:
- *
- *   1. **`-A` IS MANDATORY.** Without it `ps` lists only processes attached to
- *      the caller's controlling terminal. Every process this phase cares about
- *      is spawned `detached: true`, which calls `setsid()` and therefore has NO
- *      controlling terminal — measured: a live `bun` child appeared in
- *      `ps -Awwo …` and was absent from `ps -wwo …`, whose whole listing was
- *      122 rows against 1120. A scan without `-A` reports every detached child
- *      as "no such process", which turns every negative assertion green.
- *
- *   2. **A ZOMBIE IS NOT A LIVE PROCESS, AND `kill(pid, 0)` CANNOT TELL.**
- *      Immediately after `killpg(pgid, SIGKILL)` the group leader stays in the
- *      table as `Z  <defunct>`, keeping its pid, ppid and pgid, until its parent
- *      reaps it. Measured, with a stopped parent so the window is indefinite:
- *      unfiltered the group still had `(36443, 36442, 36443, 'Z', '<defunct>')`
- *      in it; Z-filtered it was empty. So "no row carries this pgid" is FALSE
- *      for a window whose length is the spawner's own reaping schedule — which
- *      is in-process state let back in through the back door — and
- *      `process.kill(pid, 0)` SUCCEEDS on that zombie, so the `alive()` helper
- *      in `session-resume.e2e.test.ts:188` reports a dead process as alive.
- *      {@link isProcessAlive} reads `stat=` instead.
- *
- *   3. **AN ENVIRONMENT YOU CANNOT SEE IS NOT AN ABSENT ENVIRONMENT.** macOS
- *      exposes a child's full environment through `ps -Eww` for ordinary
- *      binaries (`bun`, `node` and Homebrew `python3` all showed a planted
- *      canary) and NOTHING for SIP-protected platform binaries: `/bin/sh`,
- *      `/bin/bash` and `/bin/sleep` return argv and zero environment bytes —
- *      measured, `/bin/sh -c 'while :; do sleep 1; done'` gave 37 bytes, all of
- *      them argv. A canary assertion against a `/bin/sh` grandchild is therefore
- *      VACUOUSLY GREEN FOREVER. {@link envOf} returns a discriminated result
- *      rather than an empty map, and {@link assertEnvAbsent} refuses to conclude
- *      anything without a POSITIVE CONTROL: a name the harness DID declare,
- *      found in the same `ps` output, before any absence is believed.
- *
- *   4. **A REAP MUST NAME ITS TARGETS.** `pkill -f <pattern>` on a shared
- *      machine kills whatever else matched — several agents run draht e2es on
- *      this box concurrently. {@link reapPgids} signals only process groups the
- *      caller recorded, and {@link uniqueMarker} exists so that any scan for a
- *      literal is scoped to one run of one file.
- *
- * ## There is no exec oracle on this machine, and "no process was created"
- *
- * SIP is enabled here (`csrutil status` → enabled) and dtrace refuses to
- * initialise, so nothing can observe an `execve` that happened. A scan of the
- * process table cannot prove a process was never created: a process that execs
- * and exits between the refusal and the sample is invisible to every sample. A
- * machine-wide scan for a literal is worse than useless — it is also a race
- * against sibling agents, which is how a Phase 35 test went flaky.
- *
- * The only race-immune negatives available are therefore:
- *
- *   • a TRIPWIRE FILE the fixture itself writes when it runs (a shim that would
- *     have been resolved off `PATH`, an extension that would have loaded) —
- *     absence of the file is a claim about the whole window, not about a sample;
- *   • a SCOPE the caller holds: {@link descendantsOf} of a pid it spawned, or
- *     {@link liveGroupMembers} of a pgid it recorded. `detached: true` does NOT
- *     reparent on darwin — measured, a detached child had `pgid == pid` and kept
- *     `ppid = spawner` — so the daemon's descendants remain a sound, race-free
- *     scope for "this daemon started nothing else".
- *
- * Nothing in this module imports gateway source. It reads the kernel's view.
- */
+// The OS process table, read with `ps`: the oracle for process-level claims, since the daemon's own bookkeeping is not.
 
 import { randomBytes } from "node:crypto";
+import {
+	linkSync,
+	lstatSync,
+	readdirSync,
+	readFileSync,
+	readlinkSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
 
-/** One row of `ps -Awwo pid=,ppid=,pgid=,stat=,command=`. */
+/** One row of `ps -A -ww -o pid=,ppid=,pgid=,stat=,command=`. */
 export interface ProcessRow {
 	pid: number;
-	/** Parent. Still meaningful for a zombie, which is how a reaping race is seen. */
 	ppid: number;
-	/** Process GROUP. What `killpg` addresses, and what a teardown must clear. */
 	pgid: number;
-	/** `ps` state field: `S`, `Ss`, `R+`, `Z`, … A `Z` anywhere means defunct. */
 	stat: string;
-	/** Full argv as the kernel holds it, `<defunct>` for a zombie. */
 	command: string;
-	/** The whole row, kept so a failure message can show what was actually seen. */
 	raw: string;
 }
 
-/**
- * Raised when the process table could not be read or understood at all.
- *
- * Distinct from an empty result, exactly as `ListenerEnumerationError` is in
- * `listening-sockets.ts`: a caller that catches this and continues has turned
- * "the oracle is broken" into "the thing I was looking for is absent", which is
- * the failure mode this whole module exists to prevent.
- */
 export class ProcessTableError extends Error {
 	override readonly name = "ProcessTableError";
 }
 
-/** Raised when an environment was asked for and the platform will not show it. */
 export class EnvironmentNotVisibleError extends Error {
 	override readonly name = "EnvironmentNotVisibleError";
 }
 
-/**
- * Raised when an absence was asserted without a working oracle.
- *
- * The positive control is not a formality. `ps -Eww` on a SIP platform binary
- * returns argv and no environment; without a control, "the canary is not in this
- * output" is true of every SIP binary forever, whatever the child's environment
- * actually contains.
- */
 export class PositiveControlMissingError extends Error {
 	override readonly name = "PositiveControlMissingError";
 }
 
-/** `ps` right-aligns the numeric columns and pads `stat`; the command is the rest of the line. */
 const ROW = /^\s*(?<pid>\d+)\s+(?<ppid>\d+)\s+(?<pgid>\d+)\s+(?<stat>\S+)\s*(?<command>.*)$/;
 
 /**
- * Every process on this machine, as five parsed fields.
- *
- * `-A` for the reason at the top of this file, `-ww` so a long argv is not
- * truncated (a truncated argv makes `command.includes(marker)` false for exactly
- * the long command lines this phase spawns). One call per sample: helpers below
- * accept the rows so that several assertions can be made against ONE consistent
- * view of the table rather than against three different instants.
+ * `-A` is mandatory: without it `ps` lists only processes sharing the caller's controlling terminal, and everything
+ * spawned `detached: true` has none, so such a child reads as absent. `-ww` keeps a long argv from being truncated.
  */
+export const PS_ROWS_COMMAND = ["ps", "-A", "-ww", "-o", "pid=,ppid=,pgid=,stat=,command="] as const;
+
 export function psRows(): ProcessRow[] {
-	const out = Bun.spawnSync(["ps", "-Awwo", "pid=,ppid=,pgid=,stat=,command="]);
+	const out = Bun.spawnSync([...PS_ROWS_COMMAND]);
 	if (!out.success) {
 		throw new ProcessTableError(`ps -A exited ${out.exitCode}: ${out.stderr.toString().trim()}`);
 	}
@@ -139,8 +53,6 @@ export function psRows(): ProcessRow[] {
 	for (const raw of text.split("\n")) {
 		if (raw.trim().length === 0) continue;
 		const match = ROW.exec(raw);
-		// An unreadable row is a hole in the oracle exactly like a missing binary:
-		// silently skipping it is how a process becomes "absent".
 		if (!match?.groups) throw new ProcessTableError(`unparseable ps row: ${JSON.stringify(raw)}`);
 		rows.push({
 			pid: Number(match.groups.pid),
@@ -151,59 +63,33 @@ export function psRows(): ProcessRow[] {
 			raw,
 		});
 	}
-	// The table always contains launchd and this process. Zero rows means the
-	// call did not do what it says, not that the machine is empty.
 	if (rows.length === 0) throw new ProcessTableError("ps -A returned no rows at all");
 	return rows;
 }
 
-/** The row for `pid`, live or defunct, or `undefined` if the kernel has none. */
 export function rowFor(pid: number, rows: ProcessRow[] = psRows()): ProcessRow | undefined {
 	return rows.find((row) => row.pid === pid);
 }
 
-/** A process that has exited and not yet been reaped: present in the table, not running. */
 export function isZombie(row: ProcessRow): boolean {
 	return row.stat.includes("Z");
 }
 
-/**
- * Every row carrying `pgid`, INCLUDING zombies.
- *
- * Exported for diagnostics and for tests of {@link liveGroupMembers} itself. An
- * assertion about a teardown must use the live form; this one exists so a
- * failure message can say "the group is empty of live members but still holds a
- * defunct leader", which is a different bug from "the kill never happened".
- */
 export function groupMembers(pgid: number, rows: ProcessRow[] = psRows()): ProcessRow[] {
 	return rows.filter((row) => row.pgid === pgid);
 }
 
 /**
- * Every row carrying `pgid` that is still RUNNING.
- *
- * The `Z` filter is the whole point — see (2) at the top of this file. Without
- * it, "the group is gone" is false for as long as the spawner has not reaped,
- * and a suite that waits for the unfiltered set to empty is waiting on the
- * daemon's libuv, not on the kill.
+ * After `killpg` the leader stays in the table as `Z <defunct>`, keeping its pid, ppid and pgid, until its parent
+ * reaps it — so an unfiltered group is non-empty for as long as the spawner has not got round to reaping.
  */
 export function liveGroupMembers(pgid: number, rows: ProcessRow[] = psRows()): ProcessRow[] {
 	return groupMembers(pgid, rows).filter((row) => !isZombie(row));
 }
 
 /**
- * Every transitive child of `pid`, by walking `ppid`.
- *
- * Sound as a SCOPE for a negative because `detached: true` does not reparent on
- * darwin: a detached child gets its own session and `pgid == pid` but keeps
- * `ppid = spawner`. So "the daemon's descendants" is the set of processes the
- * daemon is responsible for, and asking whether one of them matches a marker is
- * a question about this run — unlike scanning a table that already holds ~1100
- * processes belonging to other agents.
- *
- * Zombies are INCLUDED: a defunct child is still something this pid produced,
- * and dropping it would make "nothing was started" true one instant after a
- * child exited.
+ * Every transitive child of `pid`, zombies included. Sound as a race-free scope for a negative because `detached: true`
+ * does not reparent on darwin: a detached child gets its own session and `pgid == pid` but keeps `ppid = spawner`.
  */
 export function descendantsOf(pid: number, rows: ProcessRow[] = psRows()): ProcessRow[] {
 	const byParent = new Map<number, ProcessRow[]>();
@@ -217,7 +103,6 @@ export function descendantsOf(pid: number, rows: ProcessRow[] = psRows()): Proce
 	const queue = [pid];
 	while (queue.length > 0) {
 		for (const child of byParent.get(queue.shift() as number) ?? []) {
-			// pid 0/1 self-parenting and pid reuse could otherwise loop forever.
 			if (seen.has(child.pid)) continue;
 			seen.add(child.pid);
 			found.push(child);
@@ -227,22 +112,12 @@ export function descendantsOf(pid: number, rows: ProcessRow[] = psRows()): Proce
 	return found;
 }
 
-/**
- * Whether `pid` names a RUNNING process.
- *
- * Replaces `kill(pid, 0)`, which succeeds on a zombie: a signal may be sent to a
- * process that has already exited and not been reaped, so the classic helper
- * answers "alive" for a process that is dead by every definition a teardown test
- * cares about. This reads `stat=` and treats `Z` as dead.
- *
- * A pid with no row at all is dead too — that is the ordinary end state.
- */
+/** Replaces `kill(pid, 0)`, which succeeds on a zombie and so reports a process that has already exited as alive. */
 export function isProcessAlive(pid: number, rows: ProcessRow[] = psRows()): boolean {
 	const row = rowFor(pid, rows);
 	return row !== undefined && !isZombie(row);
 }
 
-/** Wait until every pid is gone or defunct. Returns the rows that outlived the wait. */
 export async function waitForProcessesGone(pids: readonly number[], timeoutMs = 30_000): Promise<void> {
 	await waitForTable(
 		(rows) => pids.every((pid) => !isProcessAlive(pid, rows)),
@@ -251,7 +126,6 @@ export async function waitForProcessesGone(pids: readonly number[], timeoutMs = 
 	);
 }
 
-/** Wait until no member of `pgid` is still running. Zombies do not count. */
 export async function waitForGroupGone(pgid: number, timeoutMs = 30_000): Promise<void> {
 	await waitForTable(
 		(rows) => liveGroupMembers(pgid, rows).length === 0,
@@ -275,45 +149,25 @@ async function waitForTable(
 	}
 }
 
-/** A one-line rendering for failure messages. */
 export function describeRows(rows: readonly ProcessRow[]): string {
 	if (rows.length === 0) return "(none)";
 	return rows.map((row) => `${row.pid} [${row.stat}] ${row.command}`).join(" | ");
 }
 
-/**
- * What `ps -Eww` could see of a process's environment — or an explicit statement
- * that it could see none.
- *
- * There is deliberately no third answer, and in particular no empty map: an
- * empty map is indistinguishable from "this binary is SIP-protected and the
- * platform will never show you its environment", and a caller reading absence
- * out of that has proved nothing at all.
- */
+/** Either an environment or an explicit statement that none was visible; deliberately no empty-map third answer. */
 export type ProcessEnvironment =
 	| { visible: true; env: Map<string, string>; raw: string }
 	| { visible: false; reason: string; raw: string };
 
-/** `NAME=` at the start of a token: the only shape a variable can take. */
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 
 /**
- * The environment `ps -Eww -o command= -p <pid>` attributes to `pid`.
- *
- * macOS appends the environment to the argv with no delimiter between them, so
- * the split is a heuristic and is stated here rather than hidden: a token is the
- * start of a variable when it matches `NAME=`, and any token that does not is a
- * continuation of the previous variable's value (values legitimately contain
- * spaces — `DRAHT_STUB_TOOL_CALLS` is a JSON document). Tokens before the first
- * assignment are argv. The one input that would fool it is an argv element that
- * itself looks like `NAME=value`; no argv this phase builds has one, and a
- * caller that adds one gets a variable it can see and ignore, not a missed
- * absence.
- *
- * Throws when the pid has no row: "the process is gone" must never be readable
- * as "the process has a clean environment".
+ * macOS appends the environment to the argv with no delimiter, so the split is a heuristic: a token matching `NAME=`
+ * starts a variable, any other token continues the previous value (values legitimately contain spaces).
  */
 export function envOf(pid: number): ProcessEnvironment {
+	if (process.platform === "linux") return linuxEnvOf(pid);
+
 	const out = Bun.spawnSync(["ps", "-Eww", "-o", "command=", "-p", String(pid)]);
 	const raw = out.stdout.toString();
 	if (!out.success || raw.trim().length === 0) {
@@ -337,9 +191,6 @@ export function envOf(pid: number): ProcessEnvironment {
 	if (env.size === 0) {
 		return {
 			visible: false,
-			// Both halves are said, because the caller must not pick one: a SIP
-			// platform binary and a process with no environment at all produce
-			// byte-identical output here.
 			reason:
 				`ps -E showed no environment for pid ${pid}. On this platform that means either a SIP-protected ` +
 				"platform binary (/bin/sh, /bin/bash, /bin/sleep — argv only, zero environment bytes) or a process " +
@@ -351,29 +202,48 @@ export function envOf(pid: number): ProcessEnvironment {
 	return { visible: true, env, raw };
 }
 
+function linuxEnvOf(pid: number): ProcessEnvironment {
+	const path = `/proc/${pid}/environ`;
+	let raw: string;
+	try {
+		raw = readFileSync(path).toString();
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT" || code === "ESRCH") {
+			throw new ProcessTableError(`${path} names no running process`);
+		}
+		return {
+			visible: false,
+			reason: `${path} could not be read: ${(error as Error).message}`,
+			raw: "",
+		};
+	}
+
+	const env = new Map<string, string>();
+	for (const assignment of raw.split("\0")) {
+		const split = assignment.indexOf("=");
+		if (split <= 0) continue;
+		env.set(assignment.slice(0, split), assignment.slice(split + 1));
+	}
+	if (env.size === 0) {
+		return {
+			visible: false,
+			reason: `${path} was readable but held no environment assignments, so no absence may be concluded`,
+			raw,
+		};
+	}
+	return { visible: true, env, raw };
+}
+
 /** A name the harness DID declare, used to prove the oracle can see anything at all. */
 export interface PositiveControl {
 	name: string;
-	/** Optional: also require this exact value, so a same-named empty variable does not pass. */
 	value?: string;
 }
 
 /**
- * Assert that none of `canaries` reached `pid`'s environment — but only after
- * proving the environment can be read at all.
- *
- * `positiveControl` names something the spawner DECLARED. If it is not visible
- * in the same `ps` output, this throws instead of reporting an absence: an
- * oracle that cannot see a variable that IS there cannot testify that another
- * one is not. That rule is what stops the grandchild-environment canary from
- * passing forever while proving nothing.
- *
- * `canaries` may be names or a `name → value` table. Given values, the VALUES
- * are also searched in the raw bytes, which catches a leak that arrived under a
- * different name — the case a name-only check cannot see.
- *
- * Returns the visible environment so the caller can go on to make positive
- * assertions about it.
+ * Assert that no canary reached `pid`'s environment, once `positiveControl` proves that environment can be read at all.
+ * Given a `name → value` table the VALUES are also searched raw, catching a leak that arrived under another name.
  */
 export function assertEnvAbsent(
 	pid: number,
@@ -405,8 +275,7 @@ export function assertEnvAbsent(
 	}
 	if (!Array.isArray(canaries)) {
 		for (const [name, value] of Object.entries(canaries as Record<string, string>)) {
-			// Length-guarded: an empty or one-character canary value would match
-			// every process on the machine and make this assertion noise.
+			// A canary shorter than 8 characters matches almost every process's bytes.
 			if (value.length >= 8 && seen.raw.includes(value)) {
 				throw new Error(`pid ${pid}'s environment contains the value planted as ${name}: ${JSON.stringify(value)}`);
 			}
@@ -416,38 +285,306 @@ export function assertEnvAbsent(
 }
 
 /**
- * SIGKILL whole process GROUPS this run recorded, for `afterAll`.
- *
- * Groups, because a spawned session's grandchildren are its tools and signalling
- * the one pid a handle names leaves them running. Recorded pgids ONLY — never
- * `pkill -f` on a pattern: several agents run draht e2es on this machine at once
- * and a generic pattern reaps their sessions along with this run's.
- *
- * Every failure is swallowed on purpose: by teardown the usual outcome is ESRCH
- * because the group already died, and a teardown that throws hides the assertion
- * failure that brought it there.
+ * Recorded pgids only — never `pkill -f` on a pattern: several agents run draht e2es on this machine at once.
+ * Failures are swallowed because ESRCH is the usual outcome and a throwing teardown hides the assertion behind it.
  */
 export function reapPgids(pgids: Iterable<number>): void {
 	for (const pgid of pgids) {
 		if (!Number.isInteger(pgid) || pgid <= 1) continue;
 		try {
 			process.kill(-pgid, "SIGKILL");
-		} catch {
-			// Already gone, or never existed.
-		}
+		} catch {}
 	}
 }
 
-/**
- * A string no other process on this machine can be carrying.
- *
- * Any scan for a literal — a grandchild's argv, a tripwire's contents — is a
- * scan of a table shared with every other agent on this box, and a marker like
- * `trap-grandchild` matches a sibling agent's leftovers as readily as this run's
- * child. pid + wall clock + 48 random bits makes a collision impossible in
- * practice and makes a stale match from a previous run of the SAME file
- * impossible by construction.
- */
+/** Nothing else on this box can be carrying it, so a scan for the literal is scoped to this run. */
 export function uniqueMarker(label: string): string {
 	return `${label}-${process.pid}-${Date.now()}-${randomBytes(6).toString("hex")}`;
+}
+
+/** `/proc/<pid>/<entry>` read as `read` says, with "no such process" and "unreadable" kept apart: neither may read as an empty answer. */
+function procEntry<T>(pid: number, entry: "cmdline" | "exe" | "cwd", read: (path: string) => T): T {
+	const path = `/proc/${pid}/${entry}`;
+	try {
+		return read(path);
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT" || code === "ESRCH") {
+			throw new ProcessTableError(
+				`${path} names no running process, or a zombie or kernel thread that has no ${entry}`,
+			);
+		}
+		throw new ProcessTableError(`${path} could not be read: ${(error as Error).message}`);
+	}
+}
+
+function unsupportedPlatform(what: string): ProcessTableError {
+	return new ProcessTableError(
+		`${what} has a Linux branch and a macOS branch, and this platform is ${process.platform}`,
+	);
+}
+
+/** `ps -o <field>= -p <pid>`, trimmed. An empty answer means no such process, not an empty value. */
+function psField(pid: number, field: "command" | "comm"): string {
+	const out = Bun.spawnSync(["ps", "-ww", "-o", `${field}=`, "-p", String(pid)]);
+	const text = out.stdout.toString().trim();
+	if (!out.success || text.length === 0) {
+		throw new ProcessTableError(
+			`ps -o ${field}= found no process ${pid} (exit ${out.exitCode}): ${out.stderr.toString().trim()}`,
+		);
+	}
+	return text;
+}
+
+/**
+ * The argv the process was exec'd with, element by element, argv[0] included.
+ *
+ * Linux splits `/proc/<pid>/cmdline` on NUL, so empty and spaced elements survive. macOS has only `ps`, which joins the
+ * argv with spaces, so the macOS branch (UNEXECUTED on the box this was written on) splits on whitespace and is exact
+ * only for an argv whose elements hold none.
+ */
+export function argvOf(pid: number): string[] {
+	if (process.platform === "linux") {
+		const raw = procEntry(pid, "cmdline", (path) => readFileSync(path).toString());
+		// A zombie and a kernel thread both read as an empty cmdline; an empty argv would pass a "does not contain" check.
+		if (raw.length === 0)
+			throw new ProcessTableError(`/proc/${pid}/cmdline is empty: a zombie or kernel thread has no argv`);
+		const argv = raw.split("\0");
+		if (argv[argv.length - 1] === "") argv.pop();
+		return argv;
+	}
+	if (process.platform === "darwin") return psField(pid, "command").split(/\s+/);
+	throw unsupportedPlatform("argvOf");
+}
+
+/**
+ * The file the kernel ran, which is not argv[0]: a process started through a symlink reports the link in its argv and
+ * the target here. The macOS branch (UNEXECUTED here) reads `ps -o comm=`, which reports the path `execve` was given,
+ * so it is `realpath`'d to reach the same answer.
+ */
+export function exeOf(pid: number): string {
+	if (process.platform === "linux") return procEntry(pid, "exe", (path) => readlinkSync(path, "utf8"));
+	if (process.platform === "darwin") {
+		const comm = psField(pid, "comm");
+		if (!comm.startsWith("/"))
+			throw new ProcessTableError(`ps -o comm= reported ${JSON.stringify(comm)} for pid ${pid}, not a path`);
+		return realpathSync(comm);
+	}
+	throw unsupportedPlatform("exeOf");
+}
+
+/** The working directory the kernel holds for the process. The macOS branch (UNEXECUTED here) is `lsof -a -d cwd -Fn`. */
+export function cwdOf(pid: number): string {
+	if (process.platform === "linux") return procEntry(pid, "cwd", (path) => readlinkSync(path, "utf8"));
+	if (process.platform === "darwin") {
+		const out = Bun.spawnSync(["lsof", "-a", "-d", "cwd", "-p", String(pid), "-Fn"]);
+		const lines = out.stdout.toString().split("\n");
+		const field = lines.indexOf("fcwd");
+		const path = field === -1 ? undefined : lines[field + 1];
+		if (path === undefined || !path.startsWith("n/")) {
+			throw new ProcessTableError(
+				`lsof found no cwd for pid ${pid} (exit ${out.exitCode}): ${out.stderr.toString().trim() || out.stdout.toString().trim()}`,
+			);
+		}
+		return path.slice(1);
+	}
+	throw unsupportedPlatform("cwdOf");
+}
+
+/** A file this user does not own inside a directory this user does, or the reason none could be made. */
+export type ForeignOwnedFile = { path: string } | { unavailable: string };
+
+export class ForeignOwnedFileUnavailableError extends Error {
+	override readonly name = "ForeignOwnedFileUnavailableError";
+}
+
+const FOREIGN_FILE_NAME = "foreign-owned.yaml";
+
+function isOwnedByAnotherUid(path: string): boolean {
+	return lstatSync(path).uid !== process.getuid?.();
+}
+
+/**
+ * A hard link to an inode somebody else owns: the only way to put a foreign-owned file in a directory we own without
+ * privilege. The kernel may refuse (`fs.protected_hardlinks`, a device boundary), so every refusal is kept for the
+ * reason, and a link that turns out to be ours is removed rather than returned.
+ */
+export function hardlinkForeignFile(
+	candidates: readonly string[],
+	target: string,
+): { path: string } | { failures: string[] } {
+	const failures: string[] = [];
+	for (const candidate of candidates) {
+		try {
+			linkSync(candidate, target);
+		} catch (error) {
+			failures.push(
+				`hard link of ${candidate}: ${(error as NodeJS.ErrnoException).code ?? (error as Error).message}`,
+			);
+			continue;
+		}
+		if (isOwnedByAnotherUid(target)) return { path: target };
+		rmSync(target, { force: true });
+		failures.push(`hard link of ${candidate}: the inode is owned by this user`);
+	}
+	return { failures };
+}
+
+/** `sudo -n install -o 0` creates the file as root in one step; `-n` makes a missing grant a failure instead of a prompt. */
+function sudoInstallForeignFile(dir: string, target: string): { path: string } | { failure: string } {
+	const staging = join(dir, `.foreign-source-${randomBytes(4).toString("hex")}`);
+	try {
+		writeFileSync(staging, "", { mode: 0o600 });
+	} catch (error) {
+		return { failure: `sudo route needs to write ${staging}: ${(error as Error).message}` };
+	}
+	try {
+		const out = Bun.spawnSync(["sudo", "-n", "install", "-o", "0", "-g", "0", "-m", "0600", staging, target], {
+			stdin: "ignore",
+			timeout: 20_000,
+		});
+		if (!out.success) {
+			const said = out.stderr
+				.toString()
+				.trim()
+				.replace(/\s*\n\s*/g, " ");
+			return { failure: `sudo -n install exited ${out.exitCode ?? out.signalCode}: ${said || "no output"}` };
+		}
+		if (!isOwnedByAnotherUid(target)) {
+			rmSync(target, { force: true });
+			return { failure: "sudo -n install ran, but the file it made is owned by this user" };
+		}
+		return { path: target };
+	} catch (error) {
+		return { failure: `sudo could not be run: ${(error as Error).message}` };
+	} finally {
+		rmSync(staging, { force: true });
+	}
+}
+
+/** The image a container route runs, opt-in: a local image, so the route never pulls. */
+export const FOREIGN_UID_IMAGE_ENV = "DRAHT_FOREIGN_UID_IMAGE";
+
+/**
+ * Container uid 1 is never this user on the host: a rootful runtime keeps it as uid 1, and a rootless one maps it into
+ * the subuid range. So a file the container chowns to 1 is foreign-owned without this user holding any privilege.
+ */
+function containerForeignFile(
+	dir: string,
+	target: string,
+	env: NodeJS.ProcessEnv,
+): { path: string } | { failure: string } {
+	const image = env[FOREIGN_UID_IMAGE_ENV];
+	if (image === undefined || image === "") return { failure: `${FOREIGN_UID_IMAGE_ENV} is not set` };
+	const runtime = Bun.which("docker") ?? Bun.which("podman");
+	if (runtime === null)
+		return { failure: `${FOREIGN_UID_IMAGE_ENV} is set, but neither docker nor podman is on PATH` };
+	const script = `umask 077 && : > "$1" && chown 1:1 "$1" && chmod 0600 "$1"`;
+	const out = Bun.spawnSync(
+		[
+			runtime,
+			"run",
+			"--rm",
+			"--network",
+			"none",
+			"--pull",
+			"never",
+			"--user",
+			"0",
+			"-v",
+			`${dir}:${dir}`,
+			image,
+		].concat(["sh", "-c", script, "sh", target]),
+		{ stdin: "ignore", timeout: 60_000 },
+	);
+	if (!out.success) {
+		const said = out.stderr
+			.toString()
+			.trim()
+			.replace(/\s*\n\s*/g, " ");
+		return { failure: `${runtime} run ${image} exited ${out.exitCode ?? out.signalCode}: ${said || "no output"}` };
+	}
+	if (!isOwnedByAnotherUid(target)) {
+		rmSync(target, { force: true });
+		return { failure: `${runtime} run ${image} made a file owned by this user` };
+	}
+	return { path: target };
+}
+
+function linuxForeignOwnedFile(dir: string, target: string, env: NodeJS.ProcessEnv): ForeignOwnedFile {
+	const linked = hardlinkForeignFile(["/etc/passwd"], target);
+	if ("path" in linked) return linked;
+	const installed = sudoInstallForeignFile(dir, target);
+	if ("path" in installed) return installed;
+	const contained = containerForeignFile(dir, target, env);
+	if ("path" in contained) return contained;
+
+	let hardlinks = "unreadable";
+	try {
+		hardlinks = readFileSync("/proc/sys/fs/protected_hardlinks").toString().trim();
+	} catch {}
+	return {
+		unavailable: `${[...linked.failures, installed.failure, contained.failure].join("; ")} (fs.protected_hardlinks=${hardlinks})`,
+	};
+}
+
+/** UNEXECUTED on the box this was written on: the plan names `/private/var/db` as the source of a service-owned inode. */
+function darwinForeignOwnedFile(target: string): ForeignOwnedFile {
+	const root = "/private/var/db";
+	let candidates: string[];
+	try {
+		candidates = readdirSync(root)
+			.map((name) => join(root, name))
+			.filter((path) => {
+				try {
+					const stats = lstatSync(path);
+					return stats.isFile() && stats.uid !== process.getuid?.();
+				} catch {
+					return false;
+				}
+			})
+			.slice(0, 25);
+	} catch (error) {
+		return { unavailable: `${root} could not be listed: ${(error as Error).message}` };
+	}
+	const linked = hardlinkForeignFile(candidates, target);
+	if ("path" in linked) return linked;
+	return {
+		unavailable:
+			linked.failures.length > 0
+				? linked.failures.join("; ")
+				: `${root} holds no regular file owned by another user that this user can see`,
+	};
+}
+
+function ciIsSet(env: NodeJS.ProcessEnv): boolean {
+	const value = env.CI;
+	return value !== undefined && value !== "" && value !== "0" && value.toLowerCase() !== "false";
+}
+
+/**
+ * `<dir>/foreign-owned.yaml`, owned by a uid that is not ours, in a directory we own.
+ *
+ * Never a copy or a fake: the file is a root-made one (Linux, through `sudo -n`), one a container chowned to its uid 1
+ * (Linux, opt-in through {@link FOREIGN_UID_IMAGE_ENV}), or a hard link to an inode another user owns (macOS; Linux
+ * too when the kernel allows), and its owner is re-read with `lstat` before it is returned.
+ * With no way to make one the answer is `{unavailable}` and the reason, EXCEPT when `CI` is set: a skip there would
+ * leave the foreign-uid refusal unwitnessed, so it throws. Replaces any file already at that name.
+ *
+ * The macOS route is UNEXECUTED on the box this was written on.
+ */
+export function foreignOwnedFileIn(dir: string, env: NodeJS.ProcessEnv = process.env): ForeignOwnedFile {
+	const target = join(dir, FOREIGN_FILE_NAME);
+	rmSync(target, { force: true });
+	let result: ForeignOwnedFile;
+	if (process.platform === "linux") result = linuxForeignOwnedFile(dir, target, env);
+	else if (process.platform === "darwin") result = darwinForeignOwnedFile(target);
+	else result = { unavailable: `there is no route to a foreign-owned file on ${process.platform}` };
+
+	if ("unavailable" in result && ciIsSet(env)) {
+		throw new ForeignOwnedFileUnavailableError(
+			`CI is set, so a foreign-owned file in ${dir} is required and not skippable, and none could be made: ${result.unavailable}`,
+		);
+	}
+	return result;
 }

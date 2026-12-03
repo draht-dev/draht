@@ -1,0 +1,66 @@
+{
+	"name": "@draht/mcp",
+	"version": "2026.12.3-2",
+	"description": "Standalone Model Context Protocol client for draht and other applications",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./config-schema": {
+			"source": "./src/config-schema.ts",
+			"types": "./dist/config-schema.d.ts",
+			"import": "./dist/config-schema.js"
+		},
+		"./oauth": {
+			"source": "./src/oauth/index.ts",
+			"types": "./dist/oauth/index.d.ts",
+			"import": "./dist/oauth/index.js"
+		},
+		"./testing": {
+			"source": "./src/testing/index.ts",
+			"types": "./dist/testing/index.d.ts",
+			"import": "./dist/testing/index.js"
+		}
+	},
+	"sideEffects": false,
+	"files": [
+		"dist",
+		"README.md",
+		"CHANGELOG.md",
+		"THIRD_PARTY_NOTICES"
+	],
+	"scripts": {
+		"clean": "node ../../scripts/package-files.mjs clean dist",
+		"build": "tsc -p tsconfig.build.json",
+		"test": "vitest --run",
+		"prepublishOnly": "npm run clean && npm run build"
+	},
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"client"
+	],
+	"author": "Oskar Freye",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/draht-dev/draht.git",
+		"directory": "packages/mcp"
+	},
+	"engines": {
+		"node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+	},
+	"dependencies": {
+		"@draht/schema": "workspace:*",
+		"cross-spawn": "7.1.2"
+	},
+	"devDependencies": {
+		"@types/cross-spawn": "6.0.6",
+		"vitest": "4.1.12"
+	}
+}

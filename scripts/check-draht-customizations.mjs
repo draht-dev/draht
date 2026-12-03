@@ -16,10 +16,12 @@
  *      bun.lock carries no file:/link: text at all *and* its workspace
  *      manifest snapshot matches every package.json byte for byte — a file:
  *      sibling dep duplicates the package physically, breaks tsc, and makes
- *      the lockfile unreproducible
+ *      the lockfile unreproducible. bun.lock also resolves one version each of
+ *      react, react-dom and their types: a second one splits React for the
+ *      apps under the release's hoisted install
  *   4. Draht-only scripts exist on disk
  *   5. verify.sh branding check targets @mariozechner/pi-* (not @draht/*)
- *   6. .planning/ files are not modified vs main (branding guard must not touch them)
+ *   6. .planning/ files are not modified since branching from main (branding guard must not touch them)
  *   7. Repo-level subagents exist in .draht/agents/
  *   8. GSD sources exist in packages/coding-agent/src/gsd/
  *   9. GSD hooks exist in packages/coding-agent/hooks/gsd/
@@ -37,9 +39,10 @@
  *  15. All package.json author fields are draht authors (not upstream)
  *  16. No @mariozechner/pi* import paths in source files
  *  17. No @mariozechner/pi* references in README.md files
- *  18. No discord invite badge or stale "graciously donated by" domain credit
- *      in README.md files (draht has no discord community; the domain credit
- *      was replaced with a Spaceship referral link)
+ *  18. No Discord link other than the draht invite, and no stale "graciously
+ *      donated by" domain credit, in README.md files (upstream syncs bring back
+ *      pi's Discord badge and links; the domain credit was replaced with a
+ *      Spaceship referral link)
  *  19. system-prompt.ts uses APP_NAME (not a hardcoded "pi" product name) —
  *      upstream syncs tend to overwrite buildSystemPrompt() wholesale and
  *      reintroduce "operating inside pi" / "Pi documentation" / "pi docs"
@@ -55,12 +58,17 @@
  *      package.json, but Claude Code / Codex key update detection off the
  *      plugin manifest version, so a gap between the two writers freezes
  *      installed plugins on a stale version without anyone noticing.
+ *  22. DRAHT_AI_VERSION in packages/ai/src/utils/version.ts equals
+ *      packages/ai/package.json "version" — @draht/ai sends it in the detailed
+ *      User-Agent, and a release that does not stamp it ships a stale version.
  */
 
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { resolve, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadWorkspaces, topologicallySortPublicPackages } from "./publish-workspaces.mjs";
+import { AI_VERSION_MODULE, readAiVersionConstant } from "./release-helpers.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
@@ -479,6 +487,75 @@ for (const pkgPath of workspacePkgPaths) {
 	);
 }
 
+// ── 3e. No published package depends on a private workspace ─────────
+//
+// publish-workspaces.mjs refuses this at publish time, which during a release
+// is after the version commit and tag are already public. Catch it here, at
+// commit time, with the same resolver the publisher uses.
+
+console.log("\nPublished packages depend only on published workspaces");
+
+{
+	let publishGraphError = null;
+	try {
+		topologicallySortPublicPackages(loadWorkspaces(root));
+	} catch (error) {
+		publishGraphError = error instanceof Error ? error.message : String(error);
+	}
+	check(publishGraphError === null, `the public workspace graph is publishable${publishGraphError ? ` — ${publishGraphError}` : ""}`);
+}
+
+// ── 3f. bun.lock resolves one React ─────────────────────────────────
+//
+// React is a singleton: `react`, `react-dom` and every package with a React
+// peer have to load the same copy, and `@types/react` the same types. In
+// bun.lock the top-level key is what a package without a nested entry gets
+// under the release's hoisted install (`bun install --linker hoisted`). A
+// workspace that resolves a second version can take that slot — upstream pins
+// exact React versions in packages/chord, and "chord" sorts before
+// "geist-console" and "reels" — which pushes the version the apps use into
+// nested entries while their third-party React libraries (remotion,
+// @tanstack/react-virtual) keep resolving the top-level one. Nothing fails at
+// install time; hooks break at run time, and only in the release.
+
+console.log("\nbun.lock resolves one React");
+
+{
+	const SINGLETONS = ["react", "react-dom", "@types/react", "@types/react-dom"];
+	const lockPath = resolve(root, "bun.lock");
+	let lockPackages = null;
+	try {
+		lockPackages = JSON.parse(readFileSync(lockPath, "utf-8").replace(/,(\s*[}\]])/g, "$1")).packages ?? {};
+	} catch (err) {
+		fail(`bun.lock: could not read the resolved packages — ${err.message}`);
+	}
+	if (lockPackages) {
+		for (const name of SINGLETONS) {
+			// Keys are paths ("react", "@draht/reels/react"); the value's first
+			// element is the resolution ("react@19.2.7").
+			const resolved = new Map();
+			for (const [key, value] of Object.entries(lockPackages)) {
+				if (key !== name && !key.endsWith(`/${name}`)) continue;
+				const resolution = Array.isArray(value) ? value[0] : undefined;
+				if (typeof resolution !== "string" || !resolution.startsWith(`${name}@`)) continue;
+				const version = resolution.slice(name.length + 1);
+				resolved.set(version, [...(resolved.get(version) ?? []), key]);
+			}
+			check(
+				resolved.size <= 1,
+				`bun.lock: one version of ${name}` +
+					(resolved.size === 1 ? ` (${[...resolved.keys()][0]})` : "") +
+					(resolved.size > 1
+						? ` — found ${[...resolved].map(([version, keys]) => `${version} at ${keys.join(", ")}`).join(" and ")}` +
+							` (keep every workspace on the same range: a carried package follows the` +
+							` workspace's React, not upstream's exact pins; see "Chord and Durable"` +
+							` in .draht/prompts/rebase-upstream.md)`
+						: ""),
+			);
+		}
+	}
+}
+
 // ── 4. Draht-only scripts exist on disk ─────────────────────────────
 
 console.log("\nDraht-only scripts");
@@ -513,12 +590,25 @@ check(
 console.log("\n.planning/ integrity");
 
 try {
-	const diffOutput = execSync("git diff main -- .planning/", {
-		cwd: root,
-		encoding: "utf-8",
-		stdio: ["pipe", "pipe", "pipe"],
-	});
-	check(diffOutput.trim() === "", `.planning/ unchanged vs main`);
+	const run = (cmd) => execSync(cmd, { cwd: root, encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+	// `git diff main` reads the WORKING TREE, so on the branch that authors planning
+	// docs this fires on every edit and the pre-commit hook can never commit one.
+	if (run("git rev-parse --abbrev-ref HEAD") === "main" || run("git rev-parse HEAD") === run("git rev-parse main")) {
+		pass(`.planning/ check skipped (authoring branch)`);
+	} else {
+		// Main may have advanced independently; only this branch's planning edits count.
+		// During a merge the working tree also holds MERGE_HEAD's side, so the newest
+		// main commit reachable from either parent is the base.
+		let base = run("git merge-base main HEAD");
+		try {
+			const mergeHead = run("git rev-parse --verify --quiet MERGE_HEAD");
+			const mergeBase = run(`git merge-base main ${mergeHead}`);
+			if (run(`git rev-list --count ${base}..${mergeBase}`) !== "0") base = mergeBase;
+		} catch {
+			// No merge in progress.
+		}
+		check(run(`git diff ${base} -- .planning/`) === "", `.planning/ unchanged vs merge-base with main`);
+	}
 } catch {
 	// If not on a branch or main doesn't exist, skip
 	pass(`.planning/ check skipped (no main ref)`);
@@ -612,6 +702,7 @@ const requiredCommandPrompts = [
 	"pause-work",
 	"plan-phase",
 	"progress",
+	"questionnaire",
 	"quick",
 	"resolve-conflicts",
 	"resume-work",
@@ -658,8 +749,10 @@ const DUAL_CHANNEL_SKILLS = [
 	"atomic-reasoning",
 	"blast-radius",
 	"epistemics",
+	"explainers",
 	"typescript-discipline",
 	"unslop",
+	"writing-for-agents",
 ];
 
 function walkSkillFiles(dirAbs, prefix = "") {
@@ -987,7 +1080,9 @@ console.log("\nImport paths (no @mariozechner/pi* or @earendil-works/pi* imports
 
 const sourceExtensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
 const sourceDirs = ["packages", "scripts"];
-const importPattern = /@(mariozechner|earendil-works)\/pi[a-z0-9-]*/gi;
+// `@earendil-works/pi-images` is a published third-party dependency of @draht/durable (its WebAssembly image
+// library), not a rebrandable workspace package: its name stays, as `@silvia-odwyer/photon` does.
+const importPattern = /@(mariozechner|earendil-works)\/pi(?!-images(?![a-z0-9-]))[a-z0-9-]*/gi;
 
 // Files that intentionally reference upstream patterns (documentation, verification)
 const selfReferencingFiles = new Set([
@@ -1066,13 +1161,14 @@ for (const readmePath of readmeFiles) {
 	}
 }
 
-// ── 18. No discord badge / stale domain-donation credit in README.md files ──
+// ── 18. Only the draht Discord invite / no stale domain-donation credit in README.md files ──
 
 console.log(
-	"\nREADME branding (no discord badge, no stale domain-donation credit)",
+	"\nREADME branding (only the draht Discord invite, no stale domain-donation credit)",
 );
 
-const discordBadgePattern = /discord\.com\/invite/i;
+const DRAHT_DISCORD_INVITE = "https://discord.gg/AU2QnN9Fsu";
+const discordLinkPattern = /https?:\/\/(?:www\.)?discord(?:app)?(?:\.gg|\.com\/(?:invite|channels))\/[^\s)"'<>\]]+/gi;
 const staleDomainCreditPattern = /graciously donated by/i;
 
 for (const readmePath of readmeFiles) {
@@ -1080,10 +1176,13 @@ for (const readmePath of readmeFiles) {
 		const content = readFileSync(readmePath, "utf-8");
 		const relPath = relative(root, readmePath);
 
-		if (discordBadgePattern.test(content)) {
-			fail(`${relPath}: contains discord invite badge (no discord community exists)`);
+		const foreignDiscordLinks = (content.match(discordLinkPattern) ?? []).filter(
+			(link) => link !== DRAHT_DISCORD_INVITE,
+		);
+		if (foreignDiscordLinks.length > 0) {
+			fail(`${relPath}: contains non-draht Discord link(s): ${foreignDiscordLinks.join(", ")} (use ${DRAHT_DISCORD_INVITE})`);
 		} else {
-			pass(`${relPath}: no discord badge`);
+			pass(`${relPath}: no foreign Discord links`);
 		}
 
 		if (staleDomainCreditPattern.test(content)) {
@@ -1245,6 +1344,31 @@ for (const { pkgPath, manifestPath } of pluginManifestPairs) {
 	);
 }
 
+// ── 22. DRAHT_AI_VERSION matches packages/ai/package.json ────────────
+//
+// @draht/ai sends DRAHT_AI_VERSION in the detailed User-Agent. It is a source
+// constant rather than a runtime JSON import so binary bundles stay
+// self-contained, which means nothing keeps it current at runtime:
+// release-helpers.mjs setVersion stamps it, and this check makes any drift
+// (a writer that skipped it, a hand edit) a red check instead of a stale
+// version on the wire.
+
+console.log("\nDRAHT_AI_VERSION lockstep");
+
+{
+	const aiPkgPath = "packages/ai/package.json";
+	if (!existsSync(resolve(root, AI_VERSION_MODULE)) || !existsSync(resolve(root, aiPkgPath))) {
+		fail(`${AI_VERSION_MODULE}: cannot compare — ${AI_VERSION_MODULE} or ${aiPkgPath} not found`);
+	} else {
+		const constant = readAiVersionConstant(readFileSync(resolve(root, AI_VERSION_MODULE), "utf8"));
+		const aiVersion = readJson(aiPkgPath).version;
+		check(
+			constant === aiVersion,
+			`${AI_VERSION_MODULE}: DRAHT_AI_VERSION "${constant ?? "missing"}" matches ${aiPkgPath} version "${aiVersion}"`,
+		);
+	}
+}
+
 // ── Helpers ─────────────────────────────────────────────────────────
 
 /**
@@ -1341,7 +1465,15 @@ function walkDir(dir, visit) {
 				entry.name === "node_modules" ||
 				entry.name === ".git" ||
 				entry.name === "dist" ||
-				entry.name === ".next"
+				entry.name === ".next" ||
+				// `.claude/worktrees/<name>` holds FULL checkouts of other branches
+				// (`git worktree list` shows them), and `.gitignore` excludes `.claude/*`.
+				// Walking in audits some other branch's tree as if it were this one:
+				// six `pi-extension-*` packages renamed on main still fail from a
+				// worktree pinned before the rename, and no edit here can green it.
+				// `.worktrees/<name>` is the same thing in this repo's own layout.
+				entry.name === ".claude" ||
+				entry.name === ".worktrees"
 			)
 				continue;
 			walkDir(fullPath, visit);

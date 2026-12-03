@@ -2,6 +2,7 @@ import { type ExecFileException, execFile, spawnSync } from "child_process";
 import { existsSync, type FSWatcher, readFileSync, type Stats, statSync, unwatchFile, watchFile } from "fs";
 import { dirname, join, resolve } from "path";
 import { closeWatcher, FS_WATCH_RETRY_DELAY_MS, watchWithErrorHandler } from "../utils/fs-watch.ts";
+import { isWSL } from "../utils/wsl.ts";
 
 export type GitPaths = {
 	repoDir: string;
@@ -80,21 +81,17 @@ function resolveBranchWithGitAsync(repoDir: string): Promise<string | null> {
 	});
 }
 
-function isWslEnvironment(): boolean {
-	return process.platform === "linux" && !!(process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP);
-}
-
 function isWindowsMountedRepoPath(repoDir: string): boolean {
 	return /^\/mnt\/[a-z](?:\/|$)/i.test(repoDir);
 }
 
 function shouldPollGitHead(repoDir: string): boolean {
-	return isWslEnvironment() && isWindowsMountedRepoPath(repoDir);
+	return isWSL() && isWindowsMountedRepoPath(repoDir);
 }
 
 /**
  * Provides git branch and extension statuses - data not otherwise accessible to extensions.
- * Token stats, model info available via ctx.sessionManager and ctx.model.
+ * Context usage on ctx.getContextUsage(), token stats on ctx.sessionManager.getEntries(), model info on ctx.model.
  */
 export class FooterDataProvider {
 	private cwd: string;

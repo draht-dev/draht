@@ -1,128 +1,90 @@
 # CONTINUE HERE
 
-> Handoff written 2026-08-22. **29 commits** from one autonomous `/loop` run. **Phases 34 AND 35 are
-> complete.** `npm run check` is green. `npm test` still fails on **exactly one** test, deliberately —
-> the tailnet identity tripwire from Phase 33. Nothing else is red.
+> Rewritten 2026-10-31. **Phase 36 is `partial` until CI runs the foreign-uid registry case, and merged into local `main`** from branch
+> `feat/phase-36-spawn-wire` (worktree `/home/nix/work/draht-p36`), not yet pushed. A phone can start a session: `session_spawn`
+> on `/attach` launches the registered `draht` in the registered project, and the served console has a
+> project/harness picker. Next is Phase 37 (run lanes).
 
-## What is true now that was not
+## What is on the branch
 
-**Open the app; every draht session running on your machine is there; steer any of them.** That sentence —
-rev-8 §1, the one the product is defined by — now holds end to end:
+Ten commits, on `main`:
 
-- Oskar types `draht`. It registers a socket by default and appears on the phone.
-- An agent asks for permission on the Mac; the ask reaches the phone; a tap answers it; the tool runs; and
-  the session's own JSONL records what happened and who did it.
-- Past sessions appear as history, honestly labelled, and resume over the wire.
-- A phone that slept converges by delta on the same socket, without reconnecting.
+1. Spawn suites runnable on hosts whose child PATH has no coreutils (NixOS).
+2. The dead `command` → `SessionProcess` chain deleted; gate rule D keeps `spawn-primitive.ts` the
+   only process-creating site in gateway source, enforced by `npm run check`.
+3. The launcher wired into the shipped daemon: `--registry`, per-connection offer, one launcher per
+   daemon, only `draht` spawnable, project-local executables refused.
+4. Docs: spec §9.1, §15.2, §15.3, `geist.yaml.example`, gateway README and SPEC.
+5. Class-3 suites: `spawn-acceptance`, `spawn-adversarial`, `spawn-posture` (gateway e2e).
+6. Gate rule D rewritten deny-by-default.
+7. The console picker and its browser e2e.
+8. The session-resume and git-probe fixtures resolve `sleep`/`mv` too.
+9. Decision 36.1: a session resumed from the phone starts untrusted (`--no-approve`), like a spawn.
+10. A container route to a foreign-owned registry file, so the foreign-uid case runs without sudo.
 
-| Phase | Commits | State |
-|---|---|---|
-| 34 — The Ask Reaches the Phone | 16 | `complete` |
-| 35 — Every Session Is There | 13 | `complete` |
+The plan for waves 4-5 is appended to `.planning/phases/36-spawn/PLAN.md`.
 
-## Read this before trusting any green suite in this repo
+## Verifying it on this NixOS box
 
-**Nine separate suites in these two phases passed while the thing they named was broken.** Every one was
-caught by mutation — breaking the feature on purpose and checking the test noticed — and none by reading a
-passing run. The list, because the pattern is more useful than any single instance:
+```bash
+cd /home/nix/work/draht-p36
+npm run check                                   # exit 0
+cd packages/gateway && nix-shell -p openssl --run "env -u DRAHT_PERMISSION_MODE bun test"
+#   822 pass / 4 skip / 0 fail (reach-transport needs openssl; the skips are the foreign-uid
+#   registry file case, two LAN-interface cases and one root-only guard).
+LD_LIBRARY_PATH=$(cat /home/nix/work/chromium-ldpath.txt) \
+  node --test --test-concurrency=1 --test-timeout=300000 scripts/geist-console-*.e2e.test.mjs   # 74/0
+```
 
-- A permission relay suite passed **141/141** with the relay's decision hardcoded.
-- A decorator suite passed **17/17** with a fail-open inversion live.
-- A history reader that consumed all **376 MB** passed 21/21 **faster than baseline**, because every
-  assertion read counters the code kept about itself.
-- A status probe hardcoded to `unknown` passed **7/7** — nothing asserted the honest positive.
-- Half a split catch passed **10/10** — every explicit-flag test drove a bind that succeeded.
-- `fleet_resync` returning an **empty payload** passed 6/6, because the assertion waited long enough for
-  the delta stream to repair the view.
-- **Nine** hardening properties on the spawn primitive were deletable in ONE edit, suite green.
-- The lock format's readers were pinned and its only **writer** was not.
-- The soak log's `client_attach` relocation — the fix for a real asymmetry — was invisible because every
-  test client happened to carry the capability.
-
-**Mutate in an isolated rsync copy, never a `git worktree` and never the shared tree.** A worktree does not
-isolate this monorepo: `packages/<x>/node_modules/@draht/<y>` is a RELATIVE symlink resolved against its
-target's real path, so `@draht/*` imports run the shared tree's code — wrong in BOTH directions, which is
-worse than no mutation testing. And **copy `packages/*/dist`, never symlink it**: suites run `npm run
-build` in `beforeAll` and tsc follows a dist symlink back into the real tree. Both mistakes were mine, both
-are in `~/.claude/.../memory/parallel-wave-orchestration.md`, and the second one silently overwrote real
-build artifacts before it was caught.
-
-**Sanity-check isolation before trusting any mutation result** — make a change you know must fail and
-confirm it fails.
-
-## The two defects that failed OPEN
-
-Everything else in both phases failed closed. These did not:
-
-1. **An ask recorded as `expired` still ran its command.** The registry ended it, the wire and the JSONL
-   said `expired`, and the local dialog stayed on screen — so a late answer executed against a durable
-   record saying it was refused. Cause: `undefined` from the relay meant "spent, keep waiting", which is
-   right for a refused raise and catastrophic for an ended ask. Now two different values.
-2. **Two connections could both resume one session id, and both start a process.** Measured on the shipped
-   daemon: `{ok:true, code:"resumed"}` twice, two draht processes on one session JSONL. The in-flight guard
-   was per-connection, and the spawner read "a socket exists" as its own success — so the loser saw the
-   winner's socket and reported success with its own dead child's pid.
+The worktree lives under `/home/nix/work`, not `/srv/work`: the spawn primitive refuses any
+group-writable component of the executable path, and `/srv/work` is group-writable. geist-core has three
+status-probe failures on this box at `2c0482bad` too: `GIT_CANDIDATES` in `status-probe.ts` lists no
+NixOS path, so the fleet status is always `unknown` here (owner question 9 in `DECISIONS-PENDING.md`).
 
 ## Still open — needs Oskar
 
-**Two product decisions from Phase 35, recorded in `.planning/phases/35-default-on/PLAN.md`:**
-
-1. **The `--continue` twin.** `continueRecent` reopens the most recent session FILE, so a second
-   `draht -c` in one project reuses the header id and therefore the socket name. It degrades with a notice
-   now instead of refusing to start — but the second window is silently NOT on your phone. Decoupling
-   socket identity from session identity is recorded as named debt.
-2. **Is a resumed session the daemon's child?** A daemon restart during Phase 39's 7-day soak takes every
-   resumed session with it if they are children; detaching them means the daemon cannot enforce TERM→KILL.
-   Related: a resumed session is an rpc-mode headless process, not the interactive draht a terminal runs.
-
-**Four decisions still in `.planning/DECISIONS-PENDING.md`:** Phase 42 batching, GSEC-04 and GSEC-05
-amendment sign-off, the Phase 44 threat model.
-
-**The hardware residuals, unchanged since Phase 33:**
-
-```bash
-# THIS CLEARS THE RED TEST
-node scripts/geist-tailscale-serve.mjs --capture-identity --peer <node> \
-  --out packages/gateway/src/__tests__/fixtures/tailnet-identity.captured.json
-#    then set DEFAULT_TAILNET_IDENTITY_HEADER in
-#    packages/gateway/src/gateway/middleware/tailnet-identity.ts
-
-node scripts/geist-tailscale-serve.mjs --verify --peer <node>   # reachability spike
-node scripts/geist-device-evidence.mjs                          # class-4 device evidence
-```
-
-`~/.draht/gateway.config.json` still holds `host: "0.0.0.0"` with `tokens.default: "test"`. Nothing
-listens on 7878 and the bind refusal prevents a wide bind — but the token is the literal string `test`.
+- **Push `main`.** Local `main` also holds the unpushed 2026-10-31 upstream sync from another session,
+  so the push waits for that session. The first CI run after it is the first class-3 evidence for the
+  registry-owned-by-another-uid FILE case, which needs `sudo -n` on the gateway shard (Blacksmith).
+- **Mark Phase 36 `complete`** once that CI run executes the foreign-uid FILE case green (Oskar's call). It
+  already ran here: `cd packages/gateway && DRAHT_TEST_SHORT_ROOT=<a 0700 dir under /home/nix/work>
+  DRAHT_FOREIGN_UID_IMAGE=docker.io/library/python:3.11-slim bun test src/__tests__/spawn-adversarial.e2e.test.ts`
+  (17/17; rootless podman chowns the file to a subuid; the image must already be local).
+- 36.1 and 36.3 are DECIDED (2026-10-31): resume starts untrusted (`6a9f2917d`); credentials are scoped by
+  environment only in v1, the `auth.json` file half waits for the Milestone 6 sandbox.
+- The six reversible orchestrator calls and eleven new questions under "Phase 36 waves 4–5" in
+  `DECISIONS-PENDING.md`. The ones that bite first: the installed `~/.local/bin/draht` cannot be
+  declared (symlink chain), and on NixOS spawned sessions get no coreutils unless `DRAHT_RESUME_PATH`
+  is set.
+- Unchanged from before: 36.2, 36.4, 36.5, the Phase 35 product decisions, the hardware residuals, and
+  the literal `test` token in the Mac's `~/.draht/gateway.config.json`.
 
 ## Carried forward, with owners
 
-- **A `select`/`input` carrying a `tool_permission` detail still writes the wrong decision word** —
-  under-reporting locally, a fabricated grant remotely. Closing it is a protocol revision.
+- A `select`/`input` carrying a `tool_permission` detail still writes the wrong decision word.
   **Owner: Phase 37 opens the wire, Phase 38 freezes it at 1.0. It must not survive the freeze.**
-- **The foreign-uid busy-lock refusal is unwitnessed** — it needs a second uid. Three ways to close it are
-  costed in `session-resume.e2e.test.ts`'s notes; none is free.
-- **The sockets-directory uid refusal is covered by reading only** — stated plainly in
-  `socket-ownership-hygiene.e2e.test.ts` with the reason.
-- **Replay starvation**: `pendingFor` truncates at 16 and nothing re-drives the remainder, so a client at
-  the cap sees the same first 16 on every reconnect. Verified unreachable today (one pending ask per
-  session), but the doc comment reads as if a later burst carries them.
+- `registry` answers empty for a refused registry with no error field. Due before the 1.0 freeze.
+- `loadProjectContextFiles` walks cwd and every ancestor with no trust parameter (accepted bounded risk).
+- Replay starvation: `pendingFor` truncates at 16 and nothing re-drives the remainder.
+- Gate rule D is a text scanner: a reflective `Function` constructor and the regex/division ambiguity
+  still defeat it; closing them needs an AST-based scanner (question 16).
+
+## Runtime facts worth keeping
+
+- **Bun 1.4's `realpathSync` rewrites `\` to `/` before the syscall**; anything deciding security from a
+  path must lstat a backslash-bearing path instead. The shipped binary is `bun build --compile`.
+- **windows-x64 is a shipped target** and `canonical-path.ts` is POSIX-only (junctions never resolve).
+- `kill(pid, 0)` succeeds on a zombie; `ps` without `-A` hides detached children; macOS exposes no
+  environment for SIP-protected binaries, so an env canary against `/bin/sh` is vacuous there.
+- On NixOS the constructed child PATH (`DEFAULT_RESUME_PATH`) holds only `/bin/sh` and `/usr/bin/env`;
+  a fixture calling a missing utility goes vacuous, not red (the stdout-flood test did).
+- No privilege-free foreign-owned inode exists on this box (no `sudo`: no_new_privs;
+  `protected_hardlinks=1`; `/tmp` is a separate mount), unlike macOS's `/private/var/db`.
 
 ## Next
 
-**Phase 36 — Start Work From the Phone, Without Handing Out a Shell.** It inherits a large head start:
-Phase 35 built the hardened spawn primitive early, because `session_resume` is already a client naming an
-id and causing a process to start. `packages/gateway/src/session/spawn-primitive.ts` exists, the unguarded
-`["draht","start"]` PATH spawn is gone, and **no route on the daemon creates a process from an HTTP
-request**. What Phase 36 adds is the harness/project registry and `session_spawn` on top of it.
-
-```bash
-cd /Users/exe008/draht/draht-mono
-git log --oneline -29
-npm run check                 # expect exit 0
-```
-
-To restart the autonomous loop:
+Push `main` when the upstream sync is pushed, then **Phase 37** (run lanes). To restart the loop:
 
 ```
-/loop /draht:resume-work with /draht:orchestrate ultracode workflows. they can use fable 5 advisors for difficult problems
+/loop /draht:resume-work with /draht:orchestrate
 ```

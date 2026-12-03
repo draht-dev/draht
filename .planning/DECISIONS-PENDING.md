@@ -7,6 +7,19 @@
 > **Status 2026-08-21:** the Phase 34 seam question is **resolved from the spec** and no longer blocks —
 > rev-8 §4 already answered it. Four decisions remain open for Oskar: Phase 42 batching, GSEC-04/05
 > amendment sign-off, and the Phase 44 threat model.
+>
+> **Status 2026-08-22:** four MORE are open, from Phase 36 (spawn) — added below. They were escalated
+> before wave 2 and lived only inside `phases/36-spawn/PLAN.md`, where nobody would find them. None
+> blocks waves 1-3, which are all evidence class 2; **36.1 and 36.3 must be answered before wave 5's
+> class-3 acceptance can mean anything**, because that suite asserts the posture they decide.
+>
+> **Status 2026-10-01:** Phase 42 batching is **DECIDED** (see below) — batched writes, default chunk
+> size 200, invalid sizes rejected before anything is mutated.
+>
+> **Status 2026-10-31:** Phase 36 waves 4-5 landed and are merged into local `main` (not pushed). The class-3
+> suites assert the SPAWN posture as shipped; 36.1 (resume) and 36.3 (`auth.json`) are still open and are
+> recorded as residuals on R36-SPAWN.5 and R36-SPAWN.4, not presumed. The orchestrator's six reversible calls
+> and eleven new questions are at the end of this file.
 
 ## Phase 34 — which seam relays a permission ask to the phone (RESOLVED 2026-08-21, see below)
 
@@ -98,7 +111,14 @@ the seam is settled.
 
 ---
 
-## Phase 42 — batching vs. per-path callback
+## Phase 42 — batching vs. per-path callback (DECIDED 2026-10-01, see below)
+
+> **DECIDED — batched, chunk size 200, invalid sizes rejected.** Writes go through
+> `git checkout-index --stdin -z` in chunks of `writeChunkSize` (default
+> `DEFAULT_RESTORE_WRITE_CHUNK_SIZE = 200`), deletes stay per-path in-process. The callback is renamed
+> `onPathsRestored(paths: readonly string[])`, firing once per batch and once per delete. `writeChunkSize`
+> is validated once, at `restore()`'s entry point, before anything is mutated; an invalid size (not a
+> positive safe integer) fails the whole call with `status: "failed"` and no snapshot taken.
 
 **Confidence:** high
 
@@ -332,3 +352,255 @@ Consequential amendments (paste-ready):
 - Session-private $TMPDIR breaks any workflow that hands a file to an unsandboxed process via a hardcoded `/tmp/known-path`; intended (that IS the socket/plant route) but may surface as a confusing 'file not found' across a sandbox boundary.
 
 ---
+
+---
+
+## Phase 36.1 — does RESUME also get `--no-approve`, or only SPAWN? (DECIDED 2026-10-31)
+
+> **DECIDED (Oskar, 2026-10-31): resume too.** Implemented in `6a9f2917d`; the posture suite resumes a
+> trusted project from the phone and asserts no extension loads and no `SYSTEM.md` reaches the provider.
+>
+> **Follow-up question:** resume does not take `--context-root`, so a resumed session still reads
+> ancestor `AGENTS.md`/`CLAUDE.md` files above the project, up to `/`. A phone spawn excludes them.
+> Give resume `--context-root <the session's cwd>` too? Landing site: the resume argv in
+> `SessionSpawner.resume()`.
+
+**Confidence:** medium — this is a product call, not a correctness one.
+
+**Ask:** A phone-initiated SPAWN starts untrusted (`--no-approve` defeats any standing `trust.json` grant
+and `defaultProjectTrust: "always"`). Should a phone-initiated RESUME do the same? Recommended: yes, with
+the cost stated.
+
+### Recommendation
+
+Give resume the same flag. Both verbs are driven by `session_resume`/`session_spawn` over the attach wire,
+so in both the phone is the actor. The distinction that tempts you the other way — "the user already
+trusted this project locally" — is exactly the assumption the flag exists to refuse: a standing grant is
+evidence about a past local decision, not about who is holding the phone now.
+
+### Rationale
+
+The flag is on the argv, not conditioned on origin, so this is one line either way (the resume argv in
+`spawn-primitive.ts`). Today a phone-resumed session in a project with a standing grant loads
+`.draht/extensions` — arbitrary code — plus `.draht/settings.json`, `.draht/SYSTEM.md` and ancestor
+`.agents/skills`. That is the same exposure the spawn path was hardened against, reachable by a verb that
+already ships.
+
+### Rejected alternatives
+
+- **Only spawn gets it.** Leaves the exposure above live on a shipped verb, and makes the security posture
+  depend on which frame a client happened to send for the same project.
+- **Condition the flag on whether the project was trusted before the daemon started.** Adds a stateful
+  distinction that cannot be tested from the wire and that a reader of the argv cannot see.
+
+### Risks carried
+
+Resumed sessions stop loading project extensions and project settings. If any of your workflows resume a
+session from the phone and expect its project extensions, this breaks them — visibly, not silently. That
+is the whole cost, and it is why this is your call rather than mine.
+
+---
+
+## Phase 36.2 — what is the LOCAL re-grant path for a phone-spawned session?
+
+**Confidence:** high on the recommendation, low on urgency.
+
+**Ask:** R36-SPAWN.5 requires trust to be granted only through the local machine. Nothing today turns a
+running untrusted spawned session into a trusted one without restarting it. Recommended: defer, record.
+
+### Recommendation
+
+Defer to Phase 37, where the wire opens, and record it as named debt now. Do not build a re-grant path in
+Phase 36.
+
+### Rationale
+
+Every mechanism that would carry a grant is either not built yet or is the wrong place. A wire field would
+be a trust grant delivered over the network, which R36-SPAWN.5 forbids outright. A local CLI verb needs a
+way to name a running session, which is what Phase 37 adds. And the practical workaround exists today: the
+operator trusts the project locally and the next spawn picks it up.
+
+### Risks carried
+
+Until then, a phone-spawned session in an untrusted project stays untrusted for its whole life. That is
+the correct failure direction, but it will read as a bug the first time you hit it.
+
+---
+
+## Phase 36.3 — `DRAHT_CODING_AGENT_DIR` crosses into the child, and it is the root for `auth.json` (DECIDED 2026-10-31)
+
+> **DECIDED (Oskar, 2026-10-31): environment-only for v1.** `credentialEnv` scopes the environment; the
+> file half is deferred to the Milestone 6 sandbox (see item 11 below).
+
+**Confidence:** high that this needs an answer; medium on which one.
+
+**Ask:** The spawned child inherits `DRAHT_CODING_AGENT_DIR`, whose directory holds `auth.json` — every
+provider credential you have. Per-harness `credentialEnv` (wave 3) narrows the ENVIRONMENT; it does
+nothing about the FILE. Recommended: scope the child's agent dir, accepting that harnesses must then be
+given credentials explicitly.
+
+### Recommendation
+
+Give a spawned session its own agent dir containing only what its harness declares, rather than the
+operator's. The environment half is already narrowable per harness; the file half should follow the same
+rule, or the narrowing is decorative — a child that cannot read `ANTHROPIC_API_KEY` from its environment
+can still read it out of `auth.json`.
+
+### Rationale
+
+This is the one place where "the phone cannot hand out a shell" stops being true in a way the wire cannot
+show you. Everything else in Phase 36 constrains what the child is *started* with; this is what the child
+can *read* once running. A harness that needs a provider credential should declare it, exactly as it
+declares its executable.
+
+### Rejected alternatives
+
+- **Leave it and rely on `credentialEnv`.** The environment narrowing is then defeated by one file read.
+- **Strip `auth.json` from the inherited dir at spawn time.** Mutates the operator's own state to protect
+  a child; a crash mid-spawn leaves the operator without credentials.
+
+### Risks carried
+
+Spawned sessions stop working until their harness declares credentials — a real setup cost, paid once per
+harness. If you would rather ship spawn working-by-default and tighten later, say so and I will record
+that as the decision rather than treat it as an oversight.
+
+---
+
+## Phase 36.4 — is a spawned session the daemon's CHILD?
+
+**Confidence:** medium.
+
+**Ask:** `detached` is a documented open decision on the spawn path and unresolved for resume.
+Recommended: detached, i.e. NOT the daemon's child.
+
+### Recommendation
+
+Detached. Deciding it for resume decides it for spawn, since wave 3 shares the whole post-spawn block
+between both origins.
+
+### Rationale
+
+Phase 39 runs a 7-day soak. If sessions are the daemon's children, a single daemon restart during that
+week takes every running session with it — which contradicts the product sentence the phase is built on
+("every draht session running on your machine is there"). Detached also gives `pgid == pid`, which is what
+makes `stop()`'s group signalling reach the whole tree; without it the child sits in the daemon's own
+process group and a group signal would hit the daemon.
+
+### Rejected alternatives
+
+- **Daemon's child.** Simpler lifecycle and guaranteed cleanup, at the cost of losing every session on any
+  daemon restart. Acceptable only if you consider a restart rare enough to not matter across a 7-day soak.
+
+### Risks carried
+
+The daemon cannot guarantee TERM→KILL for a session it did not parent and did not record — an orphan
+survives a daemon crash. The lock file's pid and `processStartedAtMs` are what let a restarted daemon
+re-adopt them, so this is bounded, but it is not free.
+
+---
+
+## Phase 36.5 — harden the dormant `geist-acp` launch surface now, or wait for Phase 38?
+
+**Confidence:** high.
+
+**Ask:** `packages/geist-acp/src/acp-harness-session.ts:462` spawns `launchSpec.cmd` by bare PATH lookup
+with no `env` option, so the child inherits the daemon's full environment — including every stored
+provider credential. There is no production caller today, only tests. Recommended: harden it now, ahead
+of Phase 38's composition root making it reachable from a phone.
+
+### Recommendation
+
+Resolve the launch executable to an absolute path and construct the child's environment rather than
+inheriting the daemon's, and add a structural gate that fails if a full-environment or PATH-based spawn
+is reintroduced anywhere on this surface. Do this as bounded work now, not as an emergency rewrite at
+Phase 38's activation gate.
+
+### Rationale
+
+`geist-acp` is dormant but not isolated: Phase 38's `runGeist()` composition root is exactly where this
+call becomes reachable from a phone, at which point a credential-inheritance bug here is a remote
+exposure, not a test-only one. Fixing it before that composition exists removes a latent
+executable-selection and credential-inheritance path while the surface still has no caller to break, and
+keeps Phase 38 from having to carry a security rewrite on its own activation gate.
+
+### Risks carried
+
+A structural gate against full-environment/PATH-based spawn can be satisfied narrowly (e.g. only this one
+call site) and still leave a sibling launch path unguarded if `geist-acp` grows one before Phase 38 lands;
+the gate's scope must be revisited whenever a new launch path is added, not assumed to cover it.
+
+---
+
+**Owner-governance note, 2026-10-01:** the geist/0.5 wire batch (D36-05 in an earlier draft of this
+bundle) was recorded as **DECIDED** by an advisor without Oskar's approval, and has since shipped in
+`8a6e3b293`. Whether to ratify that decision after the fact is an open question for Oskar, not a blocker
+on anything downstream — nothing here is waiting on it.
+
+---
+
+## Phase 36 waves 4–5 — orchestrator calls and owner questions (2026-10-31)
+
+Phase 36's acceptance landed on branch `feat/phase-36-spawn-wire`. The calls below were made by the
+orchestrator to keep it moving. Each is reversible at the landing site named; none answers 36.1–36.5,
+which stay open above.
+
+**Reversible orchestrator calls (say "revert N" to undo):**
+
+1. **Spawn is offered iff something exists at the registry path, decided per `/attach` connection.** No
+   file: no `session-spawn`/`registry` capability. A present but refused file: both ports, and every
+   frame answers a typed `refused` naming the rule. Landing site: `onOpen` in `routes/fleet.ts`.
+2. **Only `draht` is spawnable in v1** (`V1_SPAWNABLE_HARNESS_IDS`, `session/session-launcher.ts`). The
+   other harnesses would spawn, publish no socket and time out after the handshake deadline. The filter
+   matches a NAME, not an identity: a `draht` entry pointing at `draht-acp` passes it and times out.
+3. **A harness executable inside any declared project root is refused**, not only inside the requested
+   project. Cost: a dev checkout that is also a declared project cannot be the harness. Landing site:
+   `resolveHarnessLaunch` in `session/harness-resolver.ts`.
+4. **`--registry` must be absolute**; without it the daemon reads `~/.geist/config.yaml`, never cwd. A
+   bad HOME yields no registry and one warning; a bad explicit path exits.
+5. **The dead `command` → `SessionProcess` chain is deleted.** `POST /sessions` still refuses a body
+   carrying `command` (400) and still validates `cwd`, which nothing uses any more. Gate rule D now
+   fails `npm run check` on any process-creating API in gateway source outside `spawn-primitive.ts`.
+6. **The console gained a project/harness picker**, because the Goal sentence ("pick project, pick
+   harness") had no renderer.
+
+**Owner questions:**
+
+7. **One `harness.agents` map, two launch contracts.** Spawn appends draht's own CLI flags, so the
+   spawnable `draht` entry must name the draht CLI; the dormant `geist-acp` reads the same map as an ACP
+   stdio launch table, where `draht` names `draht-acp`. Needed before Phase 38 activates `geist-acp`.
+   Landing site: a per-entry kind on `AgentLaunchSpecSchema`, or a separate `spawn:` block.
+8. **The installed draht cannot be declared.** `~/.local/bin/draht` → `~/.draht/runtime/current/draht`
+   is a symlink chain, and the no-follow rule refuses it; today the operator must name a non-symlink
+   path (a release directory changes on every update). Landing site: the `install.sh` layout, or the
+   resolver's follow policy.
+9. **NixOS: spawned and resumed sessions get no coreutils, `git` or `rg`.** `DEFAULT_RESUME_PATH` is the
+   FHS list; on NixOS it holds only `/bin/sh` and `/usr/bin/env`. The operator override is
+   `DRAHT_RESUME_PATH`. Add `/run/current-system/sw/bin` to the default, or document the override? The
+   same holds for geist-core's `GIT_CANDIDATES` (`status-probe.ts`): no NixOS path, so every fleet row
+   reads `unknown` on NixOS, and three geist-core probe tests fail here.
+10. **A harness with no `credentialEnv` spawns a session that cannot answer.** Refuse it at resolve time
+    instead (one line in `resolveHarnessLaunch`)?
+11. **(Answered by the 36.3 decision: deferred to Milestone 6.) 36.3 has a second half the original note missed.** Scoping the child's agent directory keeps
+    `auth.json` out of `DRAHT_CODING_AGENT_DIR`, but a spawned session that runs `bash` can still read
+    the operator's file by absolute path — it runs as the same user. Between the two, only the
+    permission gate stands (the session runs in the mode the daemon forwards, `auto` when none is set),
+    and only the Milestone 6 sandbox closes it structurally. This weakens the case for scoping the
+    directory alone.
+12. **`registry` answers empty for a refused registry and has no error field**, so a picker cannot say
+    why it is empty. A wire change, due before the Phase 38 1.0 freeze. Landing site: `RegistryFrameSchema`.
+13. **`session_spawn` strips unknown keys rather than refusing them.** Proven inert (a smuggled
+    `command` never runs). Recommendation: leave it.
+14. **`/sessions/:id/ws` and `/sessions/:id/stream` are now no-op endpoints** kept for the Adler client.
+    Keep, or remove with the Adler surface?
+15. **CI assumption:** the registry-owned-by-another-uid FILE case needs `sudo -n` on the gateway shard
+    (Blacksmith ubuntu-2404) and fails under `CI` without it. Unverified until the first CI run.
+16. **Gate rule D is a text scanner, and two shapes still defeat it.** It is deny-by-default now (any
+    `Bun`/`process` member outside a measured allowlist, any module load it cannot read), but a
+    reflective `Function` constructor reached through `.constructor`, and the regex-versus-division
+    ambiguity after `)` or `}`, get past any tokenizer heuristic. Closing them means blanking from a
+    TypeScript AST. Worth it, or is review the backstop for those shapes?
+17. **The attach bridge relays any server frame type from an attached session's own socket**, including
+    `session_spawned` and `registry`, so on a wide screen the attached session's process could answer
+    the page's pending spawn. It runs as the user already, so it gains nothing — but the bridge could
+    drop frame types a session has no business sending. Landing site: the relay in `attach-bridge.ts`.

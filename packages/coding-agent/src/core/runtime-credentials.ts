@@ -1,9 +1,11 @@
-import type { Credential, CredentialInfo, CredentialStore } from "@draht/ai";
+import type { AuthOperationOptions, Credential, CredentialInfo, CredentialStore } from "@draht/ai";
 
 /** Async credential store overlay for non-persistent runtime API keys. */
 export class RuntimeCredentials implements CredentialStore {
 	private readonly store: CredentialStore;
 	private readonly overrides = new Map<string, string>();
+	/** Modifications not yet written or failed, for example an OAuth refresh. */
+	private readonly pendingModifications = new Set<Promise<void>>();
 
 	constructor(store: CredentialStore) {
 		this.store = store;
@@ -21,13 +23,15 @@ export class RuntimeCredentials implements CredentialStore {
 		return this.overrides.has(providerId);
 	}
 
-	async read(providerId: string): Promise<Credential | undefined> {
+	async read(providerId: string, options?: AuthOperationOptions): Promise<Credential | undefined> {
+		options?.signal?.throwIfAborted();
 		const override = this.overrides.get(providerId);
-		return override ? { type: "api_key", key: override } : this.store.read(providerId);
+		return override ? { type: "api_key", key: override } : this.store.read(providerId, options);
 	}
 
-	async list(): Promise<readonly CredentialInfo[]> {
-		const entries = new Map((await this.store.list()).map((entry) => [entry.providerId, entry]));
+	async list(options?: AuthOperationOptions): Promise<readonly CredentialInfo[]> {
+		const entries = new Map((await this.store.list(options)).map((entry) => [entry.providerId, entry]));
+		options?.signal?.throwIfAborted();
 		for (const providerId of this.overrides.keys()) {
 			entries.set(providerId, { providerId, type: "api_key" });
 		}
@@ -37,12 +41,30 @@ export class RuntimeCredentials implements CredentialStore {
 	modify(
 		providerId: string,
 		fn: (current: Credential | undefined) => Promise<Credential | undefined>,
+		options?: AuthOperationOptions,
 	): Promise<Credential | undefined> {
-		return this.store.modify(providerId, fn);
+		const modification = this.store.modify(providerId, fn, options);
+		const pending = modification.then(
+			() => undefined,
+			() => undefined,
+		);
+		this.pendingModifications.add(pending);
+		void pending.finally(() => this.pendingModifications.delete(pending));
+		return modification;
 	}
 
-	async delete(providerId: string): Promise<void> {
+	/**
+	 * Resolves when every modification started so far is written or failed. An OAuth refresh may
+	 * already have spent the single-use refresh token, so exiting before its result is written would
+	 * leave only the spent token in auth.json.
+	 */
+	async settled(): Promise<void> {
+		await Promise.all(this.pendingModifications);
+	}
+
+	async delete(providerId: string, options?: AuthOperationOptions): Promise<void> {
+		options?.signal?.throwIfAborted();
+		await this.store.delete(providerId, options);
 		this.overrides.delete(providerId);
-		await this.store.delete(providerId);
 	}
 }

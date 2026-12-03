@@ -2,6 +2,268 @@
 
 ## [Unreleased]
 
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(tui,coding-agent): Shift+Backspace/Delete in Input and /tree, printable keys in p2 and examples (badlogic/pi-mono#12740)
+- fix(tui): terminate fd options with -- before @ file autocomplete queries (badlogic/pi-mono#12720)
+- fix(tui,coding-agent): decode shifted and CSI-u printable keys in Input and /tree search (badlogic/pi-mono#12728)
+- fix(tui): Input.setValue is an undo step and ends the current edit
+- fix(tui): prefilled input fields put the cursor after the text (badlogic/pi-mono#12677)
+- fix(tui): keep the quote color after list bullets inside blockquotes (badlogic/pi-mono#12697)
+- fix(tui): use 256 colors under GNU screen despite an inherited COLORTERM
+- fix(tui): append Kitty images without a full redraw in regular mode (badlogic/pi-mono#12597)
+- fix(tui): keep Kitty image IDs within signed 32-bit range (badlogic/pi-mono#12596)
+- fix(tui,coding-agent): apply autocomplete on follow-up submit
+- feat(tui,coding-agent): report session resume command via OSC 7577 (badlogic/pi-mono#12557)
+- fix(coding-agent,tui): name the configured keys in key hints (badlogic/pi-mono#12541)
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- fix(tui): do not emit OSC 8 hyperlinks for URLs over 8192 characters (badlogic/pi-mono#12475)
+- fix(tui): skip synthetic right-click paste in Tabby on Windows (badlogic/pi-mono#12473)
+- fix(tui): keep Markdown after an unclosed currency dollar sign (badlogic/pi-mono#12472)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.27-1] - 2026-11-27
+
+### Changed
+
+- fix(coding-agent): correct the fallbacks for unsaved bash output files (badlogic/pi-mono#12461)
+- fix(coding-agent,tui): stop temp file write failures from crashing pi (badlogic/pi-mono#12452)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.21-1] - 2026-11-21
+
+### Changed
+
+- fix(tui): move repeated prompts to the front of editor history instead of duplicating them (badlogic/pi-mono#12370)
+- fix(tui): keep the SIGTSTP listener tied to terminal ownership (badlogic/pi-mono#12339)
+- fix(coding-agent): handle external SIGTSTP like Ctrl+Z (badlogic/pi-mono#12283)
+- fix(coding-agent,tui): cursor keys in selector search keep the selection (badlogic/pi-mono#12334)
+- fix(tui): Enter on a Tab menu for an absolute path no longer submits (badlogic/pi-mono#12312)
+- fix(tui,coding-agent): make fullscreen scroll frames O(viewport) (badlogic/pi-mono#11968)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+
+## [2026.11.14-1] - 2026-11-14
+
+### Changed
+
+- fix(tui): hide terminal images covered by overlays (badlogic/pi-mono#12109)
+- fix(tui): keep Kitty images across fullscreen full redraws (badlogic/pi-mono#12047)
+- fix(tui): keep hard breaks after inline Markdown images as separate rows (badlogic/pi-mono#12045)
+- fix(tui): keep short paste markers intact when renumbering after backspace (badlogic/pi-mono#11947)
+- fix(tui): draw fullscreen Kitty images after the rows they cover on every terminal (badlogic/pi-mono#11890)
+
+## [2026.11.5-1] - 2026-11-05
+
+### Changed
+
+- fix(tui): prevent cursor marker leaks (badlogic/pi-mono#9441)
+- fix(tui): detect Alacritty for OSC 8 hyperlinks without TERM_PROGRAM (badlogic/pi-mono#11777)
+- fix(tui): hide HTML comments in Markdown rendering (badlogic/pi-mono#11755)
+- fix(coding-agent,tui): reuse syntax highlighting and rendered Markdown blocks
+- fix: remove vulnerable dependency chains
+- fix(tui): detect Orca terminals as Kitty-image capable (badlogic/pi-mono#9329)
+- fix(tui): drop space after styled word at wrap boundary, reset strikethrough at line end (badlogic/pi-mono#11591)
+- fix(tui): treat ESC+Return with native Shift held as Shift+Enter
+- fix(tui): stop writing OSC 133 prompt markers in regular mode (badlogic/pi-mono#11565)
+- fix(tui,coding-agent): handle selection page keys in all scrolling lists
+- fix(tui): stop bare URLs at CJK punctuation (badlogic/pi-mono#10934)
+- fix(tui): fall back to raw LaTeX when display math is wider than the content width (badlogic/pi-mono#11487)
+- fix(tui): recognize kitty F1-F12 sequences and ignore F13+ keys (badlogic/pi-mono#11468)
+- fix: harden handling of untrusted URLs, terminal text, and streamed data
+- fix(tui): bound image line search by tallest registered image
+- fix(tui): crop boxed images scrolled above the fullscreen viewport
+- fix(tui): use iterm2 word characters for fullscreen double-click selection (badlogic/pi-mono#11340)
+- docs(tui): remove stale comment about Rex's Kitty images
+- fix(tui): stop nested blockquote rendering from growing exponentially (badlogic/pi-mono#11321)
+- fix(tui,coding-agent): rank contiguous fuzzy matches and search session fields separately
+
+### Fixed
+
+- rebrand pi references left by the 2026-11-01 upstream sync
+
+## [2026.10.23-1] - 2026-10-23
+
+### Changed
+
+- fix(tui): escape regex metacharacters in single-segment fd queries (badlogic/pi-mono#11212)
+- fix(tui): restore terminal modes when the process exits without stop()
+- fix(tui): stop unclosed display math from swallowing Markdown tables
+- feat(tui): enable Kitty images for Rex
+- fix(tui): render CJK emphasis next to punctuation (badlogic/pi-mono#10730)
+- feat(tui): detect Rex terminal for OSC 8 hyperlinks
+- fix(tui): let unhandled wheel input scroll the transcript under a focused overlay
+- fix(tui): keep delayed terminal replies out of keyboard input
+- feat(coding-agent): publish configuration schemas (badlogic/pi-mono#9880)
+- feat(tui,coding-agent): use only the terminal cursor when showHardwareCursor is enabled
+- feat(tui,coding-agent): report program status via OSC 7501
+- fix(tui): detect Herdr as supporting OSC 8 hyperlinks
+- fix(coding-agent): apply outputPad to all transcript blocks (badlogic/pi-mono#10557)
+- fix(tui): keep Home/End for the editor in fullscreen mode
+- fix(tui,coding-agent): convert non-PNG images for Kitty in Image
+- fix(tui): preserve WezTerm images while scrolling
+- fix(tui): reduce memory retained per rendered message
+- fix(tui): preserve ANSI order at slice boundaries
+- bump Node.js for Oct 2026 security releases
+
+### Fixed
+
+- enable kitty images in herdr (badlogic/pi-mono#10774)
+- support override colorFn options in CompactionStatusIndicator (badlogic/pi-mono#10810)
+- clear fullscreen selection on transcript rebuild (badlogic/pi-mono#10567)
+- complete slash commands after leading whitespace (badlogic/pi-mono#10218)
+- enforce patched Node versions per release line
+
+## [2026.10.19-1] - 2026-10-19
+
+### Added
+
+- reopen autocomplete after items that continue completion
+
+## [2026.10.4-1] - 2026-10-04
+
+### Added
+
+- configurable fullscreen wheel scrolling with auto acceleration
+- accelerate Alt-modified wheel scrolling (badlogic/pi-mono#9166)
+- alt mode scrollbar but prettier (badlogic/pi-mono#8801)
+- add clickable jump-to-end indicator to fullscreen transcript
+- prettier Working... spinner (badlogic/pi-mono#8799)
+- search improvements (badlogic/pi-mono#8800)
+- add large transcript render benchmark
+- add unbound single-line transcript scrolling actions (badlogic/pi-mono#7903)
+- add fullscreen transcript search (badlogic/pi-mono#7913)
+- add half-page transcript scrolling
+- select words and lines with multi-click (closes badlogic/pi-mono#7725)
+- render LaTeX math in Markdown
+- add configurable prompt history actions
+- add configurable fullscreen scrollbars
+- add fullscreen transcript navigation
+- add draggable transient scrollbars
+- add stacked alt-screen flashes (badlogic/pi-mono#7361)
+- add alternate-screen viewport layouts
+
+### Changed
+
+- changelog coverage for the v0.99.2 upstream sync
+- fix(coding-agent,tui): paste Finder file paths instead of icons (badlogic/pi-mono#10136)
+- feat(coding-agent,tui): System theme (badlogic/pi-mono#10067)
+- feat: build with TypeScript 7 and run sources with plain node
+- feat(tui,coding-agent): add color values and theme styling (badlogic/pi-mono#8398)
+- fix(coding-agent): update runtime dependencies (badlogic/pi-mono#9341)
+- feat(tui): Simplify clipboard handling (badlogic/pi-mono#9163)
+- fix(coding-agent): selector save keybindings (badlogic/pi-mono#9149)
+- fix(tui): remove coding-agent config reads from pi-tui
+- feat(tui): render relational algebra join symbols & fix(coding-agent): type error in test (badlogic/pi-mono#9050)
+- correct Unreleased CHANGELOG classification errors
+- feat(tui): allow disable copy on fullscreen, ctrl + x copies selection (badlogic/pi-mono#8731)
+- feat(tui): add terminal capability overrides closes badlogic/pi-mono#8665
+- feat(coding-agent): bundle Node runtime (badlogic/pi-mono#8474)
+- feat(settings-selector): ctrl + s persists /model
+- fix(coding-agent): keep model and thinking level changes session scoped (badlogic/pi-mono#8356)
+- feat(tui): add reusable mouse interaction support
+- fix(tui): apply PI_TUI_ESC_TIMEOUT only to lone ESC
+- fix(tui): prevent split Alt+Enter from interrupting (badlogic/pi-mono#7899)
+- Clarify TUI test runner and remove stale Vitest  config (badlogic/pi-mono#7732)
+- feat(coding-agent): rename UI mode to TUI mode
+- fix(tui): detect Windows Shift+Enter
+- fix(tui): include Darwin native rebuild sources
+- feat(tui): add Darwin native build recipe
+- feat(coding-agent): switch UI modes at runtime (badlogic/pi-mono#7555)
+- Revert "feat(tui): add switchable terminal renderers (badlogic/pi-mono#7440)" (badlogic/pi-mono#7473)
+- feat(tui): add switchable terminal renderers (badlogic/pi-mono#7440)
+- fix(tui): align grapheme widths with terminal cells (badlogic/pi-mono#6987)
+- feat(tui): add alternate-screen renderer
+
+### Fixed
+
+- use draht names for temp files and TUI logs
+- reduce render cost of theme changes and streaming
+- keep cursor visible when overlays close after stop
+- choose Kitty image dimensions by aspect distortion (badlogic/pi-mono#9957)
+- autocomplete paths after opening wrappers like ( and backticks
+- restore skill prefix autocomplete, closes badlogic/pi-mono#9944
+- prevent jump-to-end label from shifting when scrollbar hides (badlogic/pi-mono#9842)
+- preserve fullscreen images in WezTerm
+- rank skill autocomplete by bare name (badlogic/pi-mono#9120)
+- improve LaTeX compatibility and layouts
+- handle CJK punctuation in file autocomplete (badlogic/pi-mono#9746)
+- reduce fuzzy search latency
+- keep list selection unchanged on mouse hover
+- make fullscreen transcript search scale linearly
+- wrap SIGWINCH self-signal so restricted seccomp policies do not crash startup (badlogic/pi-mono#8898)
+- detect Zed terminal capabilities (badlogic/pi-mono#8828)
+- rename PI_* env vars to DRAHT_* and drop stale upstream refs
+- confirm search-input submit without depending on the confirm keybinding
+- widen the CSI-prefix replay test's real-timer margin
+- make alt screen not segment on - and / (badlogic/pi-mono#8676)
+- chunk large main-screen renders closes badlogic/pi-mono#8028
+- autocomplete orders nested results (badlogic/pi-mono#8669)
+- let drag select text over the editor
+- prevent wrapped table link color leaks (badlogic/pi-mono#8363)
+- nit spacing
+- fit text padding to narrow widths, closes badlogic/pi-mono#8252
+- avoid duplicate VS Code right-click paste
+- route selection copy through the host clipboard (badlogic/pi-mono#8110)
+- handle generic SGR mouse releases
+- give focused fullscreen overlays wheel and viewport keys
+- handle LaTeX control spaces across line endings
+- parse multiline LaTeX arguments
+- avoid repainting idle fullscreen sessions on focus loss (badlogic/pi-mono#7892)
+- stop recompositing full-width rows in the alt-screen painter
+- small correctness leftovers from the sync
+- correct multi-click text selection (badlogic/pi-mono#7733)
+- reduce mouse tracking in terminal multiplexers
+- correct LaTeX whitespace and matrix layouts
+- skip OSC 8 scan for plain prefixes (badlogic/pi-mono#7665)
+- include Windows native rebuild sources
+- avoid throttling keyboard input
+- close truncated OSC 8 links (badlogic/pi-mono#7657)
+- add iterm payload size for xterm.js image addon (badlogic/pi-mono#7612)
+- add editor viewport key aliases (closes badlogic/pi-mono#7574)
+- honor nested stack minimum sizes
+- correct terminal progress clear sequence (badlogic/pi-mono#7581)
+- detect truecolor for Windows consoles
+- handle batched color scheme reports (badlogic/pi-mono#7550)
+- cache recently offscreen Kitty images
+- skip clipped rows during layout painting
+- optimize alternate-screen image and layout redraws
+- normalize source filenames
+- clip Kitty images to layout boundaries
+- preserve spaces in settings searches
+- prevent phantom alt-screen selections
+- reduce default mouse wheel scroll speed
+
+## [2026.9.5-1] - 2026-09-05
+
+### Changed
+
+- fix(tui): wrap SIGWINCH self-signal so restricted seccomp policies do not crash startup (#8898)
+- fix(tui): detect Zed terminal capabilities (#8828)
+- fix(tui): chunk large main-screen renders closes #8028
+- fix(tui): autocomplete orders nested results (#8669)
+- fix(tui): prevent wrapped table link color leaks (#8363)
+- fix(tui): fit text padding to narrow widths, closes #8252
+- fix(tui): apply PI_TUI_ESC_TIMEOUT only to lone ESC
+- fix(tui): prevent split Alt+Enter from interrupting (#7899)
+- fix(tui): skip OSC 8 scan for plain prefixes (#7665)
+- fix(tui): close truncated OSC 8 links (#7657)
+- fix(tui): add iterm payload size for xterm.js image addon (#7612)
+- fix(tui): correct terminal progress clear sequence (#7581)
+- fix(tui): detect truecolor for Windows consoles
+- fix(tui): handle batched color scheme reports (#7550)
+- fix(tui): preserve spaces in settings searches
+
 ## [2026.7.30] - 2026-07-30
 
 ### Changed

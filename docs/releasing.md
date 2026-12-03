@@ -2,13 +2,17 @@
 
 **Lockstep versioning**: All packages always share the same version number. Every release updates all packages together.
 
-**Version scheme**: CalVer, always suffixed — `YYYY.M.D-N`, where `N` starts at `1` for the first release of a day and increments for same-day follow-ups (`scripts/release.mjs` → `computeNextVersion` in `scripts/lib/version-stamp.mjs`). The bare `YYYY.M.D` form is retired: it sorted *above* every same-day `-N` under semver, which broke fielded update comparators. There are no `release:patch`/`release:minor` commands and no semver semantics.
+**Version scheme**: CalVer, always suffixed — `YYYY.M.D-N`, where `N` starts at `1` for the first release of a day and increments for same-day follow-ups (`scripts/release.mjs` → `computeNextVersion` in `scripts/lib/version-stamp.mjs`). The day is always the UTC calendar day, regardless of the releaser's timezone. The bare `YYYY.M.D` form is retired: it sorted *above* every same-day `-N` under semver, which broke fielded update comparators. There are no `release:patch`/`release:minor` commands and no semver semantics.
 
 ## Steps
 
-1. **Update CHANGELOGs**: Ensure all changes since the last release are documented in the `[Unreleased]` section of each affected package's CHANGELOG.md (conventional-commit collection in the script assists, but the `[Unreleased]` sections are the source of truth).
+1. **Verify the release evidence contract**: Read [`.planning/RELEASE-EVIDENCE.md`](../.planning/RELEASE-EVIDENCE.md), declare the exact release scope, and record the required evidence level for every included release-critical capability. Every such capability must hold E2 or stronger evidence; E0/E1 fixture or unit evidence is never operational. Active-deployment, soak, hardware, and privacy claims require separate E3/E4 records. The release is blocked if any included capability is below its declared threshold.
 
-2. **Run the release script**:
+2. **Verify the immutable release gate**: Before creating a commit or tag, require a clean pinned install, build, complete `check`, canonical tests, publication-readiness checks, artifact inputs, and successful required CI bound to the exact release commit. `.github/workflows/scheduled-release.yml` runs `npm run check` itself before invoking the release script, so scheduled runs satisfy this step. A local `scripts/release.mjs` run does not run `npm run check` as part of the script; an operator running it manually must run `npm run check` separately and must not treat a successful dry run or script exit as satisfying this step on its own.
+
+3. **Update CHANGELOGs**: Ensure all changes since the last release are documented in the `[Unreleased]` section of each affected package's CHANGELOG.md (conventional-commit collection in the script assists, but the `[Unreleased]` sections are the source of truth).
+
+4. **Run the release script**:
    ```bash
    npm run release        # or: npm run release:dry to preview
    ```
@@ -21,6 +25,19 @@ polls the matching GitHub release and refuses to publish npm packages until
 partial or failed binary workflow therefore leaves no new npm version pointing
 at unavailable native assets. `--dry-run` prints this choreography but performs
 none of its commits, tags, pushes, polling, or publication.
+
+## Scheduled releases
+
+`.github/workflows/scheduled-release.yml` checks for unreleased commits every night at 03:17 UTC. It skips a run when the only commit after the latest tag is the release script's `chore: add [Unreleased] section for next cycle` commit. A manual run can force a release candidate.
+
+Scheduled runs are disabled until the repository variable `DRAHT_RELEASES_ENABLED` is set to `true`. They also require two Actions secrets:
+
+- `DRAHT_RELEASE_TOKEN`: a dedicated GitHub PAT with repository contents write access. The workflow uses this token for checkout and release pushes. Do not replace it with `GITHUB_TOKEN`: GitHub suppresses tag-triggered workflows for tags pushed with the default workflow token, so `build-binaries.yml` would never run.
+- `NPM_TOKEN`: an npm automation or granular access token that can publish every public package in the `@draht` scope and the unscoped Draht packages.
+
+The scheduled job installs the pinned release toolchain, builds, runs `npm run check`, and confirms that its checkout still matches `origin/main`. It then calls the same `npm run release` command used locally. `release.mjs` runs the isolated test suite before it creates a commit or tag, waits for the tag-triggered binary release, verifies every asset and attestation, and only then publishes to npm.
+
+Manual workflow runs ignore `DRAHT_RELEASES_ENABLED`, but still require both secrets. This keeps the schedule dormant during initial setup without creating a second release path.
 
 ## Binaries
 

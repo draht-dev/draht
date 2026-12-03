@@ -36,10 +36,13 @@
  *    when an operator declares them.
  *  - **R36-SPAWN.5 — project trust is honoured.** A resumed session re-enters a
  *    cwd chosen by a remote frame; a project the operator has explicitly marked
- *    untrusted is refused rather than entered.
+ *    untrusted is refused rather than entered, and one that is trusted is
+ *    entered untrusted all the same (`--no-approve`, as for a spawn).
  *  - **R36-SPAWN.7 — numeric deadlines, and TERM→KILL of the PROCESS TREE.** The
  *    child is spawned into its own process group precisely so a teardown can
  *    reach what it started, and a signal-trapping child is killed anyway.
+ *  - **stdout stays `"ignore"`, so "first output" is stderr alone.** MEASURED: an rpc
+ *    session writes 444 B to stdout before it binds and 9 132 after one turn, 0 to stderr.
  *
  * ## Two things this file deliberately does NOT do
  *
@@ -62,6 +65,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize, resolve as resolvePath, sep } from "node:path";
 import type { HistorySession } from "@draht/geist-core";
+import { buildSpawnArgv, NO_APPROVE_FLAG } from "./spawn-argv.js";
 
 /**
  * Where an operator points this daemon at the draht it should resume with.
@@ -102,6 +106,9 @@ export const RESUME_PATH_ENV = "DRAHT_RESUME_PATH";
  */
 export const DEFAULT_RESUME_PATH = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
 
+/** `spawn()` to a live pid — a bound on a call that normally returns one synchronously. Fatal: `spawn_failed`. */
+export const DEFAULT_SPAWN_DEADLINE_MS = 2_000;
+
 /**
  * How long a resumed session has to publish its socket before it is torn down.
  *
@@ -111,10 +118,13 @@ export const DEFAULT_RESUME_PATH = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
  * a bound rather than a hope — the point of R36-SPAWN.7 is that the number
  * exists and that something happens when it elapses.
  */
-export const DEFAULT_RESUME_DEADLINE_MS = 30_000;
+export const DEFAULT_HANDSHAKE_DEADLINE_MS = 30_000;
 
-/** How long a `SIGTERM`ed process group has before it is `SIGKILL`ed. */
-export const DEFAULT_TEARDOWN_GRACE_MS = 2_000;
+/** Pid to the first byte of stderr. Fatal: `timeout`. */
+// KEEP IT EQUAL to the handshake deadline: a healthy session is silent for the 3–6 s it takes to bind.
+export const DEFAULT_FIRST_OUTPUT_DEADLINE_MS = DEFAULT_HANDSHAKE_DEADLINE_MS;
+
+export const DEFAULT_STOP_DEADLINE_MS = 2_000;
 
 /** How often a pending resume checks whether the socket has appeared. */
 const READY_POLL_MS = 100;
@@ -166,6 +176,15 @@ export const DECLARED_CREDENTIAL_ENV: readonly string[] = [
  * starts emitting escape sequences into a JSONL.
  */
 const BASE_ENV_NAMES: readonly string[] = ["HOME", "LANG", "LC_ALL", "LC_CTYPE", "LOGNAME", "TMPDIR", "TZ", "USER"];
+
+/**
+ * Draht's permission mode, passed on so the operator's `DRAHT_PERMISSION_MODE` reaches the
+ * sessions this daemon starts the same way it reaches the ones started in a terminal. Unset on the
+ * daemon, it stays unset, and the session starts in auto like any other. `yolo` is the exception:
+ * a session started from the board runs with nobody watching it, so dropping every approval there
+ * takes the operator listing the name in `DRAHT_RESUME_ENV_ALLOW`.
+ */
+const FORWARDED_PERMISSION_MODE_ENV = "DRAHT_PERMISSION_MODE";
 
 /**
  * Names that are refused even when an operator declares them.
@@ -525,6 +544,8 @@ export interface ChildEnvironmentOptions {
 	agentDir: string;
 	/** The session's own working directory, used as the fallback `HOME`/`TMPDIR` are not. */
 	cwd: string;
+	/** Per-harness scoping. `undefined` = every declared credential (resume, unchanged). `[]` = NONE. */
+	credentialEnv?: readonly string[];
 }
 
 /**
@@ -550,6 +571,15 @@ export function buildChildEnvironment(options: ChildEnvironmentOptions): Record<
 		if (typeof value === "string" && value.length > 0) child[name] = value;
 	}
 
+	const permissionMode = env[FORWARDED_PERMISSION_MODE_ENV];
+	if (
+		typeof permissionMode === "string" &&
+		permissionMode.length > 0 &&
+		permissionMode.trim().toLowerCase() !== "yolo"
+	) {
+		child[FORWARDED_PERMISSION_MODE_ENV] = permissionMode;
+	}
+
 	// Set, never copied: the daemon's own agent directory is what makes the
 	// resumed session's socket land in the directory this daemon watches. A
 	// resume whose child published somewhere else would spawn successfully and
@@ -561,7 +591,12 @@ export function buildChildEnvironment(options: ChildEnvironmentOptions): Record<
 		.map((name) => name.trim())
 		.filter((name) => name.length > 0 && ENV_NAME.test(name));
 
-	for (const name of [...DECLARED_CREDENTIAL_ENV, ...extra]) {
+	// A harness's credentials never carry the permission mode: `yolo` crosses only on the operator's
+	// own `DRAHT_RESUME_ENV_ALLOW` declaration.
+	const credentials = (options.credentialEnv ?? DECLARED_CREDENTIAL_ENV).filter(
+		(name) => name !== FORWARDED_PERMISSION_MODE_ENV,
+	);
+	for (const name of [...credentials, ...extra]) {
 		if (isForbiddenEnvName(name)) continue;
 		const value = env[name];
 		if (typeof value === "string" && value.length > 0) child[name] = value;
@@ -711,10 +746,14 @@ export interface SessionSpawnerOptions {
 	agentDir: string;
 	/** The daemon's environment. Read for the declared names only. */
 	env?: NodeJS.ProcessEnv;
-	/** How long a child has to publish its socket. Defaults to 30 s. */
+	spawnDeadlineMs?: number;
+	handshakeDeadlineMs?: number;
+	firstOutputDeadlineMs?: number;
+	stopDeadlineMs?: number;
+	/** Aliases for the handshake and stop deadlines, kept working for callers that pass them. */
 	deadlineMs?: number;
-	/** How long a `SIGTERM`ed group has before `SIGKILL`. Defaults to 2 s. */
 	teardownGraceMs?: number;
+	detached?: boolean;
 	/** Resolution seam. Tests inject one; nothing else should. */
 	resolveExecutable?: () => ResolvedExecutable;
 }
@@ -722,6 +761,35 @@ export interface SessionSpawnerOptions {
 /** What one spawn produced. */
 export interface SpawnOutcome {
 	pid: number;
+}
+
+/** Structural, not `harness-resolver.ts`'s `ResolvedHarnessLaunch`: that file already imports from this one. */
+export interface SessionLaunchRequest {
+	/** Minted by the daemon. Never supplied by a client. */
+	sessionId: string;
+	/** Canonical absolute, already ownership-walked and root-contained by the resolver. */
+	executable: string;
+	leadingArgs: readonly string[];
+	/** Canonical absolute. The spawn's cwd AND its `--context-root`. */
+	projectRoot: string;
+	/** Required, so forgetting it is a compile error rather than every key the daemon holds. */
+	credentialEnv: readonly string[];
+}
+
+interface StartRequest {
+	sessionId: string;
+	executable: string;
+	argv: string[];
+	cwd: string;
+	env: Record<string, string>;
+	/** A fixed daemon-side literal naming the origin. Never free text, never a client's. */
+	what: "the resumed session" | "the spawned session";
+}
+
+interface SpawnedProcess {
+	/** The `detached` option AS PASSED. Without it the child sits in the DAEMON'S group. */
+	groupSignallable: boolean;
+	stopping?: Promise<void>;
 }
 
 /**
@@ -733,16 +801,23 @@ export class SessionSpawner {
 	readonly #socketDir: string;
 	readonly #agentDir: string;
 	readonly #env: NodeJS.ProcessEnv;
-	readonly #deadlineMs: number;
-	readonly #teardownGraceMs: number;
+	readonly #spawnDeadlineMs: number;
+	readonly #handshakeDeadlineMs: number;
+	readonly #firstOutputDeadlineMs: number;
+	readonly #stopDeadlineMs: number;
+	readonly #detached: boolean;
 	readonly #resolveExecutable: () => ResolvedExecutable;
+	readonly #spawned = new Map<number, SpawnedProcess>();
 
 	constructor(options: SessionSpawnerOptions) {
 		this.#socketDir = options.socketDir;
 		this.#agentDir = options.agentDir;
 		this.#env = options.env ?? process.env;
-		this.#deadlineMs = options.deadlineMs ?? DEFAULT_RESUME_DEADLINE_MS;
-		this.#teardownGraceMs = options.teardownGraceMs ?? DEFAULT_TEARDOWN_GRACE_MS;
+		this.#spawnDeadlineMs = options.spawnDeadlineMs ?? DEFAULT_SPAWN_DEADLINE_MS;
+		this.#handshakeDeadlineMs = options.handshakeDeadlineMs ?? options.deadlineMs ?? DEFAULT_HANDSHAKE_DEADLINE_MS;
+		this.#firstOutputDeadlineMs = options.firstOutputDeadlineMs ?? DEFAULT_FIRST_OUTPUT_DEADLINE_MS;
+		this.#stopDeadlineMs = options.stopDeadlineMs ?? options.teardownGraceMs ?? DEFAULT_STOP_DEADLINE_MS;
+		this.#detached = options.detached ?? true;
 		this.#resolveExecutable = options.resolveExecutable ?? (() => resolveDrahtExecutable(this.#env));
 	}
 
@@ -772,6 +847,10 @@ export class SessionSpawner {
 	 *                                      falls through to print mode, the process
 	 *                                      answers once and exits, and the socket
 	 *                                      appears and vanishes
+	 *   --no-approve                       a phone started this: no standing
+	 *                                      `trust.json` grant or `defaultProjectTrust`
+	 *                                      loads the project's extensions, settings,
+	 *                                      SYSTEM.md or skills (shared with a spawn)
 	 *
 	 * `stdin` is a pipe that is opened and never written. `"ignore"` gives rpc
 	 * mode an immediate EOF on the channel it reads its requests from.
@@ -795,20 +874,76 @@ export class SessionSpawner {
 		}
 
 		const resolved = this.#resolveExecutable();
-		const argv = [...resolved.leadingArgs, "--session", session.path, "--attachable", "--mode", "rpc"];
+		const argv = [
+			...resolved.leadingArgs,
+			"--session",
+			session.path,
+			"--attachable",
+			"--mode",
+			"rpc",
+			NO_APPROVE_FLAG,
+		];
 		const env = buildChildEnvironment({ env: this.#env, agentDir: this.#agentDir, cwd: session.cwd });
 
+		return this.#startAndAwaitSocket({
+			sessionId: session.id,
+			executable: resolved.executable,
+			argv,
+			cwd: session.cwd,
+			env,
+			what: "the resumed session",
+		});
+	}
+
+	/**
+	 * Start a session nobody has run before, from a registry harness (R36-SPAWN.1).
+	 *
+	 * No `#resolveExecutable`: that seam finds the DAEMON'S OWN draht and is
+	 * resume's. A launch's executable comes from the registry, in the request.
+	 */
+	async launch(request: SessionLaunchRequest): Promise<SpawnOutcome> {
+		if (!existsSync(request.projectRoot)) {
+			throw new SpawnRefusedError("cwd_missing", `this project root no longer exists: ${request.projectRoot}`);
+		}
+		// `--no-approve` only makes the child untrusted; re-entering a directory the operator said no to
+		// is a different refusal, and it belongs before any process exists.
+		if (projectExplicitlyUntrusted(this.#agentDir, request.projectRoot)) {
+			throw new SpawnRefusedError("refused", `this project is marked untrusted: ${request.projectRoot}`);
+		}
+
+		return this.#startAndAwaitSocket({
+			sessionId: request.sessionId,
+			executable: request.executable,
+			argv: buildSpawnArgv(request),
+			cwd: request.projectRoot,
+			env: buildChildEnvironment({
+				env: this.#env,
+				agentDir: this.#agentDir,
+				cwd: request.projectRoot,
+				credentialEnv: request.credentialEnv,
+			}),
+			what: "the spawned session",
+		});
+	}
+
+	/**
+	 * Everything after the argv: spawn, wait for this child's own lock and socket, or refuse.
+	 *
+	 * Shared by both origins, never copied — a second copy is how a resumed
+	 * process and a launched one stop being indistinguishable to the fleet.
+	 */
+	async #startAndAwaitSocket({ sessionId, executable, argv, cwd, env, what }: StartRequest): Promise<SpawnOutcome> {
 		let child: ChildProcess;
 		try {
-			child = spawn(resolved.executable, argv, {
-				cwd: session.cwd,
+			child = spawn(executable, argv, {
+				cwd,
 				env,
 				// Its own process group, so teardown can reach the whole tree rather
 				// than the one pid we happen to hold — a draht session spawns tools.
 				// It also means the child outlives a daemon restart, which is the
 				// posture recorded as still-open in the plan: a resumed session is a
 				// session, not a daemon worker.
-				detached: true,
+				detached: this.#detached,
 				stdio: ["pipe", "ignore", "pipe"],
 				shell: false,
 			});
@@ -828,11 +963,13 @@ export class SessionSpawner {
 		// pipes: a child that dies with our write end open surfaces as EPIPE on
 		// `stdin`, which is also an unhandled `error` event.
 		let stderr = "";
+		let saidAnything = false;
 		// Drained forever, retaining only a bounded prefix. Closing the read end
 		// instead would give the child EPIPE on stderr, and the default disposition
 		// of SIGPIPE is to terminate — a "cleanup" that kills the session we just
 		// started.
 		child.stderr?.on("data", (chunk: Buffer) => {
+			saidAnything = true;
 			if (stderr.length < 2048) stderr += chunk.toString("utf8");
 		});
 		child.stderr?.on("error", () => {});
@@ -847,15 +984,27 @@ export class SessionSpawner {
 			stderr += String(error);
 		});
 
+		const spawnDeadline = Date.now() + this.#spawnDeadlineMs;
+		while (child.pid === undefined && exited === null && Date.now() < spawnDeadline) {
+			await sleep(READY_POLL_MS);
+		}
 		const pid = child.pid;
 		if (pid === undefined) {
-			// The listeners above are already attached, so the `error` event that is
-			// about to arrive is swallowed rather than thrown into the event loop.
-			throw new SpawnRefusedError("spawn_failed", "the child process was created with no pid");
+			throw new SpawnRefusedError(
+				"spawn_failed",
+				`the child process was created with no pid within ${this.#spawnDeadlineMs} ms${describeChildOutput(stderr)}`,
+			);
 		}
+		// Held locally too: the teardown below must reach the group of a child that has already been forgotten.
+		const record: SpawnedProcess = { groupSignallable: this.#detached };
+		this.#spawned.set(pid, record);
+		if (exited === null) child.once("exit", () => this.#spawned.delete(pid));
+		else this.#spawned.delete(pid);
 
-		const socketPath = join(this.#socketDir, `${session.id}.sock`);
-		const deadline = Date.now() + this.#deadlineMs;
+		const socketPath = join(this.#socketDir, `${sessionId}.sock`);
+		const startedAt = Date.now();
+		const deadline = startedAt + this.#handshakeDeadlineMs;
+		const firstOutputDeadline = startedAt + this.#firstOutputDeadlineMs;
 		try {
 			while (Date.now() < deadline) {
 				// ── WHOSE SOCKET IS IT ───────────────────────────────────────────────
@@ -870,7 +1019,7 @@ export class SessionSpawner {
 				// ONE stat and ONE small read of TWO known names. Not a readdir, and
 				// therefore still not a second reaper racing the fleet observer
 				// (R35-ALWAYS.10).
-				const owner = lockOwnerPid(this.#socketDir, session.id);
+				const owner = lockOwnerPid(this.#socketDir, sessionId);
 				if (owner === pid && existsSync(socketPath)) {
 					this.#release(child);
 					return { pid };
@@ -895,20 +1044,26 @@ export class SessionSpawner {
 					}
 					throw new SpawnRefusedError(
 						"spawn_failed",
-						`the resumed session exited before publishing its socket: ${describeExit(exited)} ${stderr.trim()}`.trim(),
+						`${what} exited before publishing its socket: ${describeExit(exited)} ${stderr.trim()}`.trim(),
+					);
+				}
+				if (!saidAnything && Date.now() >= firstOutputDeadline) {
+					throw new SpawnRefusedError(
+						"timeout",
+						`${what} published no socket and never said a word within ${this.#firstOutputDeadlineMs} ms`,
 					);
 				}
 				await sleep(READY_POLL_MS);
 			}
 		} catch (error) {
-			await this.#teardown(pid);
+			await this.#stopRecorded(pid, record);
 			throw error;
 		}
 
-		await this.#teardown(pid);
+		await this.#stopRecorded(pid, record);
 		throw new SpawnRefusedError(
 			"timeout",
-			`the resumed session did not publish its socket within ${this.#deadlineMs} ms`,
+			`${what} did not publish its socket within ${this.#handshakeDeadlineMs} ms${describeChildOutput(stderr)}`,
 		);
 	}
 
@@ -929,7 +1084,7 @@ export class SessionSpawner {
 	}
 
 	/**
-	 * TERM, then KILL, and both to the PROCESS GROUP (R36-SPAWN.7).
+	 * TERM, then KILL, to the PROCESS GROUP when this spawner made one (R36-SPAWN.7).
 	 *
 	 * The negative pid is the whole point: a draht session spawns tools, and
 	 * signalling only the pid we hold leaves them running with the socket
@@ -937,20 +1092,41 @@ export class SessionSpawner {
 	 * rather than conditional on the process still existing, because a child that
 	 * traps TERM is exactly the case a deadline exists for — a measured
 	 * `trap '' TERM; sleep 3600` survives TERM for as long as you care to wait.
+	 * @throws {RangeError} for a pid no process can have: `kill(0)` signals the CALLER'S own group and `kill(-1)` every process this uid owns.
 	 */
-	async #teardown(pid: number): Promise<void> {
-		try {
-			process.kill(-pid, "SIGTERM");
-		} catch {
-			// Already gone, or never had a group; the KILL below is still tried.
+	async stop(pid: number): Promise<void> {
+		if (!Number.isInteger(pid) || pid <= 1) {
+			throw new RangeError(`stop() takes the pid of a spawned process; ${pid} names no process`);
 		}
-		await sleep(this.#teardownGraceMs);
+		const known = this.#spawned.get(pid);
+		return known === undefined ? this.#signalDown(pid, false) : this.#stopRecorded(pid, known);
+	}
+
+	#stopRecorded(pid: number, record: SpawnedProcess): Promise<void> {
+		record.stopping ??= this.#signalDown(pid, record.groupSignallable);
+		return record.stopping;
+	}
+
+	async #signalDown(pid: number, groupSignallable: boolean): Promise<void> {
+		const target = groupSignallable ? -pid : pid;
 		try {
-			process.kill(-pid, "SIGKILL");
+			process.kill(target, "SIGTERM");
+		} catch (error) {
+			// Nothing there to escalate against. `EPERM` still gets the KILL: the target exists.
+			if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+		}
+		await sleep(this.#stopDeadlineMs);
+		try {
+			process.kill(target, "SIGKILL");
 		} catch {
 			// Gone, which is the outcome this wanted.
 		}
 	}
+}
+
+function describeChildOutput(stderr: string): string {
+	const said = stderr.trim();
+	return said.length === 0 ? " and never said a word" : ` after printing: ${said}`;
 }
 
 function describeExit(exit: { code: number | null; signal: NodeJS.Signals | null }): string {

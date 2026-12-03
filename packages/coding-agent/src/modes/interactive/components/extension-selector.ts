@@ -126,6 +126,7 @@ export interface ExtensionSelectorOptions {
 	 */
 	detailRows?: readonly string[];
 	onToggleToolsExpanded?: () => void;
+	description?: string;
 }
 
 /**
@@ -254,6 +255,11 @@ export class ExtensionSelectorComponent extends Container {
 		} else {
 			this.addChild(new Spacer(1));
 		}
+		if (opts?.description) {
+			// Trusted caller-authored prose (e.g. the /bug dialog), not extension input, so it may wrap.
+			this.addChild(new Text(theme.fg("text", opts.description), 1, 0));
+			this.addChild(new Spacer(1));
+		}
 
 		if (opts?.timeout && opts.timeout > 0 && opts.tui) {
 			this.countdown = new CountdownTimer(
@@ -287,12 +293,26 @@ export class ExtensionSelectorComponent extends Container {
 
 	private updateList(): void {
 		this.listContainer.clear();
-		for (let i = 0; i < this.options.length; i++) {
+
+		const maxVisible = 10;
+		// Center the window on the selection, then clamp it to the list boundaries.
+		const startIndex = Math.max(
+			0,
+			Math.min(this.selectedIndex - Math.floor(maxVisible / 2), this.options.length - maxVisible),
+		);
+		const endIndex = Math.min(startIndex + maxVisible, this.options.length);
+
+		for (let i = startIndex; i < endIndex; i++) {
 			const isSelected = i === this.selectedIndex;
 			const text = isSelected
 				? theme.fg("accent", "→ ") + theme.fg("accent", this.options[i])
 				: `  ${theme.fg("text", this.options[i])}`;
 			this.listContainer.addChild(new Text(text, 1, 0));
+		}
+
+		if (startIndex > 0 || endIndex < this.options.length) {
+			const scrollInfo = theme.fg("muted", `  (${this.selectedIndex + 1}/${this.options.length})`);
+			this.listContainer.addChild(new Text(scrollInfo, 0, 0));
 		}
 	}
 

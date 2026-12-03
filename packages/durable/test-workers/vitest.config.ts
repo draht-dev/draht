@@ -1,0 +1,67 @@
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+import { encodeRgba, initPhoton } from "../test/image-fixtures.ts";
+
+const source = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+// vitest resolves `@vitest/*` from the project root, not from its own files, and this pool loads vitest through that
+// resolver. draht has two vitest majors: an install that hoists the other one to the repository root (the release's
+// `bun install --linker hoisted`) would hand this suite its `@vitest/expect`. Resolve them from the vitest that runs;
+// a package it does not depend on (`@vitest/ui`, a coverage provider) falls through to the usual resolution.
+const vitestRequire = createRequire(createRequire(import.meta.url).resolve("vitest/package.json"));
+
+function fromRunningVitest(id: string): string | null {
+	try {
+		return vitestRequire.resolve(id);
+	} catch {
+		return null;
+	}
+}
+
+let photo: Uint8Array<ArrayBuffer> | undefined;
+
+/**
+ * A 4000x3000 JPEG for images.test.ts, made here in Node on its first request (`env.PHOTO`): made in the isolate,
+ * its 46 MiB of pixels would count against the memory the test is about.
+ */
+function twelveMegapixels(): Uint8Array<ArrayBuffer> {
+	if (photo !== undefined) return photo;
+	initPhoton();
+	const width = 4000;
+	const height = 3000;
+	const rgba = new Uint8Array(width * height * 4);
+	for (let index = 0; index < width * height; index++) {
+		const x = index % width;
+		const y = Math.floor(index / width);
+		rgba.set([(x * 7) % 256, (y * 5) % 256, (x + y) % 256, 255], index * 4);
+	}
+	photo = new Uint8Array(encodeRgba(rgba, width, height, "jpeg"));
+	return photo;
+}
+
+// Runs in workerd: the Durable Object storage, alarms, and eviction are Cloudflare's own.
+export default defineConfig({
+	root: source("."),
+	plugins: [
+		cloudflareTest({
+			wrangler: { configPath: source("./wrangler.jsonc") },
+			miniflare: { serviceBindings: { PHOTO: () => new Response(twelveMegapixels()) } },
+		}),
+	],
+	test: { include: ["*.test.ts"] },
+	resolve: {
+		conditions: ["source"],
+		alias: [
+			{ find: /^(@vitest\/.+)$/, replacement: "$1", customResolver: fromRunningVitest },
+			{ find: /^@draht\/durable$/, replacement: source("../src/index.ts") },
+			{ find: /^@draht\/durable\/testing$/, replacement: source("../src/testing/index.ts") },
+			{
+				find: /^@draht\/durable\/storage\/sqlite\/cloudflare$/,
+				replacement: source("../src/storage/sqlite/cloudflare.ts"),
+			},
+		],
+	},
+	ssr: { resolve: { conditions: ["source"] } },
+});

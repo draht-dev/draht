@@ -2,6 +2,572 @@
 
 ## [Unreleased]
 
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(ai,mcp,p2): close browser connections left open when loopback servers close (badlogic/pi-mono#12744)
+- test(ai): replace retired google/gemini-2.5-flash in OpenRouter tests
+- feat(ai): add openrouter-images API for POST /images
+- feat(ai): rename chat image API to openrouter-chat-images
+- refactor(ai): extract shared OpenRouter image helpers
+- refactor(ai): use postJsonRequest in openrouter-images
+- fix(ai): retry Bedrock "Too many tokens" throttling (badlogic/pi-mono#12574)
+- fix(ai): detect OpenCode Go body size limit as context overflow (badlogic/pi-mono#12700)
+- fix(ai): narrow OpenRouter empty-stop retries to MALFORMED_RESPONSE
+- fix(ai): retry native Google MALFORMED_RESPONSE stops
+- fix(ai): keep URL-safe base64 Google thought signatures on replay (badlogic/pi-mono#12689)
+- fix(ai): retry "upstream SSE stream failed" gateway errors (badlogic/pi-mono#12688)
+- refactor(ai): simplify reasoning_details merging
+- fix(ai): preserve reasoning_details signatures
+- fix(codemode): pass sessionId to classifier and image model calls
+- fix(ai): keep Codex WebSocket continuation when max output tokens change
+- fix(ai): image models test allows image models of other providers (Radius) beside OpenRouter's
+- fix(ai): preserve the deprecated Ant Ling thinking format
+- fix(ai): price image output tokens at the image rate
+- feat(ai): add Radius decision and image models to static catalog
+- feat(ai): report image output tokens in usage
+- fix(ai): report reasoning tokens in image and decision usage
+- fix(ai): check finish_reason and cost in openrouter-images
+- feat(ai): add image model support to Radius provider
+- feat(ai): add pi-image API (badlogic/pi-mono#12535)
+- fix(ai): replay GitHub Copilot reasoning_opaque in openai-completions (badlogic/pi-mono#12505)
+- feat(ai,coding-agent): add image generation options
+- fix(ai,coding-agent): update tests and defaults for removed catalog models
+- fix(ai): Together models removed from the upstream catalog
+- fix(ai): Qwen Token Plan test expects low effort on DeepSeek V4 Flash 0731 and V4 Pro 0813
+- fix(ai): Baseten test no longer names GLM-5.2-Fast, which the live model listing dropped
+- refresh the model catalog from live sources
+- docs(ai): record why OpenAI models have no prompt cache warming (badlogic/pi-mono#12558)
+- fix(ai): stop sending earlier reasoning to Bedrock Kimi K3 models (badlogic/pi-mono#12555)
+- feat(ai): keep the prompt cache across effort and tool changes on GitHub Copilot (badlogic/pi-mono#12539)
+- fix(ai): send models.dev reasoning effort for Bedrock flat reasoning_effort models (badlogic/pi-mono#12551)
+- feat(ai,coding-agent): load Ant Ling models from models.dev
+- fix(ai,coding-agent): replace models removed from the upstream catalog (badlogic/pi-mono#12552)
+- docs(ai): explain which OpenRouter stops are retried
+- feat(ai): post pi-decision requests to /decision
+- feat(ai): rename pi-classifier API to pi-decision
+- fix(ai): retry OpenRouter empty stops with a failing native_finish_reason
+- fix(ai): avoid overflow matches inside longer identifiers (badlogic/pi-mono#12438)
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- fix(ai,coding-agent): report HTTP error responses to onResponse (badlogic/pi-mono#12502)
+- fix(ai): take Claude thinking off support from Anthropic's models.dev entry (badlogic/pi-mono#12489)
+- fix(ai,coding-agent): add Copilot gpt-6-luna-decisions and filter classifiers by account (badlogic/pi-mono#12495)
+- fix(ai): replace models removed from the upstream catalog in tests (badlogic/pi-mono#12492)
+- feat(ai): expose OpenRouter classifier responseId and reported cost
+- fix(ai): record OpenRouter native_finish_reason
+- fix(ai): support xhigh thinking on Gemini 4 Hydrogen and Neon
+- remove leftover Google Gemini CLI and Antigravity login support
+
+### Fixed
+
+- OpenRouter chat image models use the openrouter-chat-images API in the committed catalog
+- remove pi references leaked by upstream sync
+
+## [2026.11.27-1] - 2026-11-27
+
+### Changed
+
+- fix(ai): classify finish_reason "error" in the retry classifier, not in provider messages (badlogic/pi-mono#12455)
+- fix(ai): drop shut down Groq models and undocumented mistral-medium-3.5 (badlogic/pi-mono#12453)
+- fix(ai): drop shut down gpt-5-chat-latest from the OpenAI catalog (badlogic/pi-mono#12450)
+- fix(ai,coding-agent): replace retired Mistral models devstral-medium-latest and pixtral-12b (badlogic/pi-mono#12449)
+- fix(ai): pin Codex request effort to the initial selection (badlogic/pi-mono#12437)
+- docs(coding-agent): clarify xhigh and max in thinkingLevelMap (badlogic/pi-mono#12435)
+- fix(ai): retry "request rate increased too quickly" errors (badlogic/pi-mono#12434)
+- feat(ai): add classifier model support to Radius provider
+- feat(ai): add pi-classifier API (badlogic/pi-mono#12421)
+- fix(ai): preserve declared dialect in non-strict Anthropic tools
+- fix(ai): send empty assistant content for affected Workers AI models
+- fix(ai): distinguish Google prompt blocks from incomplete streams (badlogic/pi-mono#12357)
+- fix(ai): replay Responses tool calls with status "completed"
+
+### Fixed
+
+- send non-null assistant content to Workers AI models that require it
+- remove pi references leaked by upstream sync
+
+## [2026.11.21-1] - 2026-11-21
+
+### Changed
+
+- regenerate model catalog for the upstream sync
+- fix(ai): Gemini 3+ detection for prefixed Google model IDs, add compat.supportsStrictMode (badlogic/pi-mono#12371)
+- fix(ai): resolve Bedrock SSO credentials through HTTPS_PROXY (badlogic/pi-mono#12365)
+- fix(ai): merge createProvider model catalog once per publish, not per read (badlogic/pi-mono#12366)
+- fix(ai): report OpenAI Decisions cache read and write tokens (badlogic/pi-mono#12358)
+- fix(ai): retry more temporary provider failures
+- fix(ai): retry gateway provider-unavailable and partial-response errors (badlogic/pi-mono#12352)
+- fix(ai): retry Cloudflare 525 errors
+- fix(ai): remove abort listeners after retry backoff (badlogic/pi-mono#12348)
+- feat(ai,coding-agent): report reasoning items OpenAI drops from requests
+- fix(ai,coding-agent): make system the default instruction role in openai-completions (badlogic/pi-mono#12134)
+- fix(ai,coding-agent): keep Codex prompt cache across thinking level changes
+- fix(ai): send Codex system prompt as leading developer item
+- feat(ai): send strict tools to Claude on GitHub Copilot (badlogic/pi-mono#12332)
+- fix(ai): send strict on GitHub Copilot Responses tools (badlogic/pi-mono#12329)
+- fix(ai): add qwen4-max-preview to qwen-token-plan-individual models (badlogic/pi-mono#12313)
+- fix(ai): use Codex's context windows for GPT-6.2 (500K Sol, 272K Astra)
+- feat(ai,coding-agent): add GPT-6.2 Astra and GPT-6.2 Sol
+- fix(ai): recover from the Codex websocket 60-minute connection limit (badlogic/pi-mono#12229)
+- fix(ai): send Mistral tools non-strict unless compat.supportsStrictMode is set
+- fix(ai): Together Kimi K3 test expects the upstream 1M output limit
+
+## [2026.11.14-1] - 2026-11-14
+
+### Changed
+
+- fix(ai): send reasoning_effort and read reasoning tokens for GitHub Copilot (badlogic/pi-mono#12110)
+- fix(ai): retry provider errors that report only a Node socket error code (badlogic/pi-mono#12136)
+- fix(ai): move Qwen Token Plan to current gateways and model lists (badlogic/pi-mono#12112)
+- fix(ai): Google custom fetch follow-ups (badlogic/pi-mono#12108)
+- fix(ai): pass custom fetch to the Google GenAI SDK adapters (badlogic/pi-mono#12103)
+- fix(ai): keep root additionalProperties in non-strict Anthropic tool schemas (badlogic/pi-mono#12100)
+- fix(ai): retry provider errors reading "Connection closed." (badlogic/pi-mono#12093)
+- fix(ai): fall back from strict tool schemas with untyped nodes
+- fix llama.cpp default port (badlogic/pi-mono#12001)
+- fix(ai): default Anthropic message threads by endpoint, not provider id
+- fix(durable): clean up provider resources when a harness closes (badlogic/pi-mono#11961)
+- fix(ai): update reported Claude Code version
+- fix(ai,coding-agent): warn instead of failing when a provider is signed out during model refresh
+- feat(ai): add Claude Fable 5.2
+- fix(ai): keep long-context price tier for Azure OpenAI models (badlogic/pi-mono#11949)
+- fix(ai): remember strict tool limit rejections per session
+- feat: prompt cache warming in p2 (badlogic/pi-mono#11857)
+- fix(ai): replace removed Fireworks Nemotron model in providers test
+- fix(ai): update Fireworks tests for removed Nemotron model
+- fix(ai): omit empty tools array for tool history on openai-completions (badlogic/pi-mono#11891)
+- fix(ai): retry streams cut short after the reply had begun (badlogic/pi-mono#11885)
+- fix(ai,coding-agent): remove "(legacy)" marker from OpenAI Codex provider name
+- feat(schema): TypeBox parity for extra types (badlogic/pi-mono#11833)
+- feat(ai): lazy OAuth flow and Bedrock loaders for code-split Node bundles
+- fix(ai): resolve variable lazy imports against the module URL
+
+### Fixed
+
+- refresh the model catalog for current Qwen Token Plan and GitHub Copilot models
+- remove pi references leaked by upstream sync
+
+## [2026.11.5-1] - 2026-11-05
+
+### Changed
+
+- feat(ai,agent,coding-agent): validate tool arguments with pi-schema, drop TypeBox
+- fix(ai): allow prompt cache keys for compatible proxies (badlogic/pi-mono#9442)
+- feat(ai): add Qwen Token Plan Individual CN provider (badlogic/pi-mono#7989)
+- feat(ai): add requiresNonNullAssistantContent compat flag (badlogic/pi-mono#8118)
+- fix(ai): mark Claude Sonnet 5 as not supporting temperature (badlogic/pi-mono#7961)
+- fix(ai): send session-id instead of session_id on OpenAI Responses (badlogic/pi-mono#11793)
+- fix(ai): preserve aborted stop reason during lazy setup (badlogic/pi-mono#8635)
+- fix(ai): add glm-5.3 to qwen-token-plan-individual models (badlogic/pi-mono#11785)
+- fix(ai): keep the underlying cause in connection error messages (badlogic/pi-mono#11783)
+- fix(ai): use Azure Foundry 1.05M context window for GPT-6 models (badlogic/pi-mono#11781)
+- Anthropic message threads (badlogic/pi-mono#11545)
+- fix(ai): remove Codex SSE retry abort listener after backoff (badlogic/pi-mono#11725)
+- fix(ai): leave room for OpenRouter's input overcount when clamping max tokens (badlogic/pi-mono#11712)
+- regenerate OpenCode catalog data for drop_block
+- feat(ai): add Microsoft-Decision-1 classifier to GitHub Copilot (badlogic/pi-mono#11679)
+- fix(ai): keep root $defs in Anthropic non-strict tool schemas
+- fix(ai): send drop_block for OpenCode Zen and Go Claude models
+- fix: remove vulnerable dependency chains
+- fix(ai): do not retry Zhipu usage limit errors (code 1308) (badlogic/pi-mono#11572)
+- feat(ai): refactor provider definitions (badlogic/pi-mono#11368)
+- fix(ai): remove adaptive thinking metadata test that duplicated generator logic
+- fix(ai): use Anthropic Messages for OpenRouter ~anthropic latest aliases
+- fix(ai): detect LiteLLM ContextWindowExceededError as context overflow (badlogic/pi-mono#11494)
+- fix(ai): fall back on Bedrock strict tool limits
+- fix(ai): declare GPT-5.4 and GPT-5.5 tools at the top level
+- fix(ai): use OpenCode protocol-specific endpoints (badlogic/pi-mono#11434)
+- fix(ai): remove unused root bedrock-provider shims
+- feat(ai): add GPT-6.1 Terra
+- fix: harden handling of untrusted URLs, terminal text, and streamed data
+- fix(ai): treat Kimi K3.1 Pro models as Kimi K3 family
+- fix(ai,chord,durable,coding-agent): parse streamed tool-call arguments incrementally (fixes badlogic/pi-mono#9265)
+- fix(ai): preserve literal data in Gemini tool schemas
+- fix(ai): send const as enum in Gemini tool schemas
+- fix(ai): do not count faux cache writes as input tokens
+- fix(ai): send fixed low top-level effort with Anthropic per-message effort
+- feat(ai): carry responseModel on pi-messages terminal events (badlogic/pi-mono#11265)
+- feat(coding-agent): confirm device-code browser and clipboard actions
+- fix(ai): hold Anthropic system updates past dropped assistant messages
+- fix(ai): use OpenRouter-reported total cost (badlogic/pi-mono#10286)
+- feat(ai): add totalFromProvider flag to usage cost (badlogic/pi-mono#11178)
+- fix(ai): expect compat on OpenRouter decision models in catalog test
+- feat(ai,coding-agent): image input for System One classifiers
+
+### Fixed
+
+- rebrand pi references left by the 2026-11-01 upstream sync
+- rebrand pi references left by the 2026-10-31 upstream sync
+
+## [2026.10.23-1] - 2026-10-23
+
+### Added
+
+- add copy code login method to Anthropic OAuth (badlogic/pi-mono#10194)
+- validate hybrid prompts with confined model comparisons
+
+### Changed
+
+- feat(coding-agent): default NVIDIA to Nemotron 3.5 Super VL (badlogic/pi-mono#10910)
+- refresh the model catalog from live provider listings
+- fix(ai,agent,coding-agent,durable): client identity follow-ups
+- feat(ai,agent,coding-agent): move client identity and provider attribution into pi-ai
+- fix(ai): match retryable status codes only as standalone numbers
+- fix(ai): retry Codex CLI stream disconnect errors relayed by proxies
+- fix(ai): handle ChatGPT Business workspace usage limit errors
+- fix(ai,coding-agent): drop models retired upstream
+- fix(ai): drop Codex models rejected for ChatGPT accounts (badlogic/pi-mono#11173)
+- fix(ai): expect xhigh thinking for Grok 4.3 and Grok 4.5
+- fix(ai): keep the prompt cache across tool changes on Responses (badlogic/pi-mono#11142)
+- fix(ai): recover from Copilot request-size overflow
+- feat(ai): add MiniMax-M3.1-Flash and hide only old MiniMax models
+- feat: Durable and pi-ai telemetry; Context.telemetry is always a span
+- fix(ai): update GLM-4.6V Coding Plan cache read price in test
+- docs(ai,coding-agent): generate models.json reference from schemas (badlogic/pi-mono#11038)
+- fix(ai): retry more gateway upstream failure errors
+- fix(ai): treat whitespace-only tool output as empty
+- fix(ai): retry node-fetch 'request to ... failed' errors
+- fix(ai): drop thinking from other models instead of sending it as text (badlogic/pi-mono#11000)
+- fix(ai): keep images of error tool results for Anthropic and Bedrock Claude
+- feat(ai): use Chat Completions for the kimi-coding provider
+- fix(ai): support off thinking level on Claude Haiku 5.5 and Opus 5
+- fix(ai): retry "The service is temporarily unavailable" errors
+- fix(ai): report malformed final tool-call arguments instead of keeping the parsed prefix (badlogic/pi-mono#10944)
+- fix(ai): use 500K context window for Codex GPT-6.1 Sol
+- feat(ai): remove unused assistant-message frame API
+- fix(ai): send only thinking on/off toggle for Xiaomi MiMo models
+- fix(ai): send thinkingLevel for Gemini 4 models
+- fix(ai): order thinking before text when a completions chunk has both
+- fix(ai): retry gateway 'Unable to forward upstream stream' errors
+- feat(ai): keep the prompt cache when changing thinking level on OpenAI GPT-6 (badlogic/pi-mono#10930)
+- fix(ai): move OpenCode providers to inference endpoints
+- fix(ai): repair invalid \u escapes in tool-call arguments
+- fix(ai): retry "The upstream provider returned an error"
+- fix(ai): fall back on Anthropic strict tool limits
+- feat(ai,coding-agent): list only the OpenRouter models a key may use (badlogic/pi-mono#10672)
+- test(ai): e2e repro for radius dropping replayed Claude thinking
+- fix(ai): use models.dev metadata for Claude 5.5 models
+- fix(ai): apply Mistral request timeout only to response headers
+- feat(coding-agent): publish configuration schemas (badlogic/pi-mono#9880)
+- fix(ai): pin Kimi K3 Moonshot pricing and expect Haiku 5.5 adaptive thinking
+- fix(ai): keep prompt-length pricing tiers from all model catalogs
+- feat(ai): add Claude Haiku 5.5
+- fix(ai): retry Mistral finish_reason error
+- fix(ai): fall back to a free port for Anthropic OAuth callback
+- fix(ai): type empty OpenAI classifier catalogs
+- feat(ai,coding-agent): add OpenAI Decisions classifier and classifier images
+- fix(ai): compare faux prompt-cache usage per message
+- fix(ai): keep AssistantMessageEventStream assignable from plain event streams
+- fix(ai): replace bundled Radius catalog with gateway catalog
+- feat: record response, tool execution, and durable task times
+- fix(ai): update output limit assertions for token estimate
+- fix(ai): estimate request context at 3.5 characters per token
+- fix(ai): retry transient server-busy provider errors
+- fix(ai): let caller headers override Codex originator and User-Agent (badlogic/pi-mono#10429)
+- feat(ai): let apps name themselves in OpenAI logins (badlogic/pi-mono#10433)
+- fix(ai): retry HTTP/2 pending stream cancellation
+- feat(ai): support Azure Foundry Chat Completions deployments (badlogic/pi-mono#9714)
+- fix(ai,coding-agent): persist rotated OAuth tokens when a refresh is cancelled
+- feat(ai): add per-thinking-level sampling parameters (badlogic/pi-mono#9776)
+- fix(coding-agent): default NVIDIA to Nemotron 3 Ultra
+- fix(ai): drop stale thinking blocks on Bedrock Claude replays
+- fix(ai): keep models.dev pricing tiers for Amazon Bedrock models
+- fix(ai): fail Sign in with ChatGPT when the callback port is taken
+- feat(ai): add Cloudflare Clef classifiers to Workers AI (badlogic/pi-mono#10316)
+- fix(ai): use dashed Claude model IDs for Cloudflare AI Gateway
+- feat(ai): define Anthropic mid-conversation tools inline
+- fix(ai): retry "Selected model is at capacity" provider errors
+- fix(ai): update Together DeepSeek V4 Pro model ID (badlogic/pi-mono#10336)
+- fix(ai): drop mismatched item ids when replaying grammar tool calls
+- bump Node.js for Oct 2026 security releases
+
+### Fixed
+
+- send an originator OpenAI accepts on the Codex browser login
+- identify as draht in the Bedrock user agent
+- stamp DRAHT_AI_VERSION from packages/ai/package.json
+- only list announced removals as still unavailable
+- OpenRouter reasoning test uses deepseek-r1-0528, deepseek-r1 left the catalog
+- use mimo-v2.6 models in Xiaomi tests
+- use claude-sonnet-4.5 in OpenRouter tests
+- update Xiaomi replay test for removed reasoning_effort
+- send reasoning effort to OpenAI models on Bedrock Converse (badlogic/pi-mono#10142)
+- enforce patched Node versions per release line
+
+## [2026.10.8-1] - 2026-10-08
+
+### Changed
+
+- refresh model ids to Opus 5.5, Sonnet 5, Fable 5.1 and GPT-6
+
+### Fixed
+
+- show draht logo on OAuth callback pages
+
+## [2026.10.4-1] - 2026-10-04
+
+### Added
+
+- Anthropic workload identity federation (badlogic/pi-mono#10242)
+- add alternative sign in for the openai provider
+- report token usage and cost for System One classify results
+- Discount jev (badlogic/pi-mono#10119)
+- add image input limits (closes badlogic/pi-mono#9631)
+- refresh generated image model catalog
+- refresh generated image model catalog
+- move service wire semantics into Chord
+- add deepseek-v4-flash-vision-exp
+- add simple tool choice option
+- add assistant message frame reducer
+- add strict tool schema conversion
+- AI Gateway transport over the Cloudflare AI binding (badlogic/pi-mono#7901)
+- preserve Codex end_turn for debugging (badlogic/pi-mono#7766)
+- preserve structured metadata for Bedrock provider errors (badlogic/pi-mono#7286)
+
+### Changed
+
+- changelog coverage for the v0.99.2 upstream sync
+- convert inline type-position import() to top-level import type
+- rebrand remaining pi prose and TUI env wording
+- advance the Copilot login clock only after the device code
+- drop the stale Fireworks tool-references assertion
+- regenerate model catalog from live data
+- feat(ai,durable): add lightweight pi-ai/models entry and avoid TypeBox in durable
+- feat(ai,coding-agent): add GPT-6.1 Sol and make it the Codex default
+- feat(ai): expose Jev on Vercel AI Gateway and OpenCode Zen
+- feat(ai,coding-agent): share OAuth callback server and sign-in page
+- feat(coding-agent): codemode and MCP
+- feat(coding-agent): Virtual models (badlogic/pi-mono#10035)
+- feat(ai,coding-agent): add Claude Sonnet 5.5 support
+- fix(ai,coding-agent): update Fireworks tests and default for removed models
+- fix(ai): upgrade openai SDK to 7.19.0 (badlogic/pi-mono#10044)
+- fix(ai): ignore empty Mistral content deltas
+- feat(tui,coding-agent): add color values and theme styling (badlogic/pi-mono#8398)
+- feat(ai): serve Jev classifier through OpenRouter and Cloudflare Workers AI
+- feat(ai,coding-agent): unify image and classifier model infrastructure (badlogic/pi-mono#9948)
+- feat: expose provider stream events to extensions (badlogic/pi-mono#9901)
+- feat(ai,coding-agent): add new Copilot models
+- feat(ai,coding-agent): add GPT-6 Sol and Luna support
+- feat(ai,coding-agent): add Claude Opus 5.5 support
+- feat(ai,coding-agent): add Grok 4.7 support
+- fix(ai): exclude Cerebras from supportsStrictMode (badlogic/pi-mono#9804)
+- feat(ai,coding-agent): add Meta provider with Muse subscription OAuth (badlogic/pi-mono#9096)
+- feat(coding-agent): add prompt cache warming (badlogic/pi-mono#9668)
+- feat(ai): ship Radius model catalog
+- feat(agent): add Pico storage foundation
+- fix(ai): preserve DeepSeek V4 effort metadata
+- fix(ai): update tests for current model catalogs
+- fix(ai): derive Google thinking levels from models.dev
+- Mid conversation system messages (badlogic/pi-mono#9548)
+- fix(coding-agent): export extension event hook types (badlogic/pi-mono#9642)
+- feat(ai): enable Fireworks Messages deferred tool loading
+- fix(ai): update DeepSeek Flash catalog
+- fix(ai): preserve Fireworks thinking and native effort levels
+- fix: cap agent retry backoff
+- fix(coding-agent): update runtime dependencies (badlogic/pi-mono#9341)
+- fix(ai): route Copilot GPT models through Responses (badlogic/pi-mono#9253)
+- feat(ai): add GPT-6 Astra support
+- fix(ai): remove unnecessary Chord dependency
+- feat(ai): preserve Anthropic per-turn thinking effort
+- feat(ai): add vllmPriority compat flag for vLLM scheduler priority (badlogic/pi-mono#9004)
+- feat: add delta-backed replicated state
+- feat: isolate Chord context API
+- feat: consolidate Chord public API
+- feat: move facet services into Chord
+- correct Unreleased CHANGELOG classification errors
+- feat(agent,ai): add narrow subpath exports so clients skip the barrel
+- fix(ai): keep cloudflare ai gateway workers-ai models when models.dev drops them
+- fix(ai): retain reasoning details in thinking signature
+- feat(ai): opeani completions reasoning details (badlogic/pi-mono#8246)
+- feat(ai): generalize openai-completions thinking token budget fields (badlogic/pi-mono#8275)
+- fix(ai): remove unused opentelemetry dependency
+- fix(ai): update cloudflare gateway sonnet test id (badlogic/pi-mono#8260)
+- fix(ai): use Chinese ZAI Coding Plan catalog
+- feat(ai): route xAI models through Responses and default to Grok 4.6 (badlogic/pi-mono#8124)
+- feat(ai): support UUIDv7 follower timestamps
+- fix(ai): replace Mistral SDK with native transport
+- feat(ai): use additional_tools for deferred tools
+- replace sync placeholder catalog entries with models.dev data
+- feat(ai): add Qwen Token Plan Individual provider (badlogic/pi-mono#7659)
+- feat: extract telemetry package
+- feat(ai): support thinking_token_budget on openai-completions (badlogic/pi-mono#7638)
+- feat: add typed telemetry contracts
+- fix(ai): update Groq Qwen reasoning override
+- fix(ai): separate deferred request options
+- fix(ai): route Copilot Grok 4.5 through Responses, closes badlogic/pi-mono#7560
+- fix(ai): remove OAuth refresh lock test
+- fix(ai): bound OAuth refresh duration
+- add openai background mode responses (badlogic/pi-mono#7339)
+- fix(coding-agent): make model refresh cancellation caller-owned
+- feat(ai): add Baseten provider
+- fix(ai): support streams without finish reasons
+- feat: search index sqlite
+
+### Fixed
+
+- send the draht originator on the Codex OAuth authorize URL
+- use exponential backoff when Retry-After is unparseable
+- send Anthropic tools non-strict when schema has rejected keywords
+- detect Z.AI CN endpoint context overflow errors
+- brand the openai-chatgpt sign-in flow for draht
+- replace removed Together Kimi K2.6 with Kimi K3
+- reject unfinished Responses tool calls instead of running them
+- allow empty thinking signatures for OpenCode qwen3.8-flash
+- send requested thinking level to Mistral reasoning models
+- update tests for removed OpenCode Go Kimi K2.6
+- price OpenAI Fast mode service tier like priority
+- apply model samplingParams in direct stream()/complete() calls
+- price Vercel AI Gateway 1-hour cache writes correctly
+- stabilize Copilot Claude Opus 5.5 effort levels
+- stabilize Claude Opus 5.5 effort levels
+- update reported Claude Code version
+- omit empty text parts from multimodal user messages
+- update strict mode test expectations
+- default unknown providers to non-strict tools (closes badlogic/pi-mono#9816)
+- detect z.ai prompt-too-long errors
+- mock Radius in model generation tests
+- scope bodyless overflow errors to Cerebras
+- preserve Vercel AI Gateway unsigned thinking
+- retry Azure peak-load capacity errors
+- retry Cloudflare 520 responses
+- preserve thinking replay through renamed Anthropic models
+- avoid unsupported Gemini thinking levels
+- send Baseten session affinity headers
+- price Bedrock one-hour cache writes
+- identify Responses error providers
+- enable GLM-5.2 reasoning on Mistral
+- remove retired GPT-5.4 Codex models
+- send OpenRouter session affinity headers by default
+- accept Fireworks models in adaptive thinking metadata test
+- send Codex Off reasoning effort
+- send OpenCode session header
+- use reasoning_effort for reasoning-capable mistral-medium-* models
+- optimize EventStream queue
+- keep Copilot tests aligned with current model catalog
+- remove Grok Build 0.1 from built-in xAI model catalog (badlogic/pi-mono#9093)
+- preserve provider thinking level in frames
+- restore stream compatibility
+- add Qwen3.8 Flash to individual token plan
+- repair Baseten and coding-agent test checks
+- process unterminated Codex SSE terminal events
+- keep Baseten GLM-5.2 text-only (badlogic/pi-mono#8293)
+- use completions API for all Fireworks GLM models
+- route GitHub Copilot Fable 5 through Anthropic Messages
+- bump claude code user agent version
+- add supportsMaxOutputTokens compat flag for openai-responses (badlogic/pi-mono#8941)
+- match subdomains and root domains in NO_PROXY (badlogic/pi-mono#8737)
+- splice live PAYG cost for zai glm-4.7 and glm-5-turbo
+- rename PI_* env vars and rebrand user-agent/originator header to draht
+- rebuild model data manifest after catalog reconciliation
+- set supportsStrictMode for Cloudflare AI Gateway Responses models
+- set supportsAdditionalTools for OpenAI/Codex tool-search models
+- route Fireworks Kimi K3 through openai-completions
+- fix Z.ai GLM-5.2/5.3 reasoning effort and GLM-5.3 pricing
+- restore Qwen Token Plan deepseek-v4-pro-0813 and qwen3.8-max
+- add DeepSeek V4 Flash Vision Exp and fix low thinking level
+- enable low thinking level for OpenCode DeepSeek V4 Flash
+- drop deprecated Xiaomi MiMo V2 models from tracked catalog
+- refresh generated image model catalog
+- merge indexed Mistral tool call chunks
+- remove retired Fireworks turbo router test
+- serialize thinking signature once (badlogic/pi-mono#8671)
+- omit tool_choice without tools closes badlogic/pi-mono#8607
+- derive OpenRouter reasoning controls (badlogic/pi-mono#8614)
+- concatenate openai completions reasoning deltas (badlogic/pi-mono#8605)
+- update glm 5.3 price
+- cloudflare gateway type, include workers
+- derive Z.AI reasoning effort metadata
+- round-trip Bedrock redacted reasoning (badlogic/pi-mono#8314)
+- fallback cost not via stream options (badlogic/pi-mono#8352)
+- prevent copilot policy login rate limits (badlogic/pi-mono#8254)
+- anthropic fallback usage (badlogic/pi-mono#8319)
+- anthropic fallback usage (badlogic/pi-mono#8308)
+- update Baseten GLM input modalities
+- forward Azure Responses tool choice
+- anthropic refusal error and fallbacks (badlogic/pi-mono#8258)
+- add Qwen Token Plan Individual DeepSeek V4 Pro 0813
+- remove deprecated Xiaomi models
+- bedrock response to include smithy headers (badlogic/pi-mono#8243)
+- honor Google thinking level maps
+- expose low thinking level for DeepSeek V4 Flash on opencode/opencode-go (badlogic/pi-mono#8181)
+- track kimi cached tokens (badlogic/pi-mono#8119)
+- retry Copilot GET /models once on 429 during login
+- enable Copilot model policies sequentially during login
+- preserve Google length stops with tool calls
+- use pi user agent for Kimi Coding requests
+- bound Copilot policy update concurrency
+- expose low reasoning effort for native DeepSeek V4 Flash (badlogic/pi-mono#7807)
+- detect DeepSeek base URLs case-insensitively (badlogic/pi-mono#7933)
+- declare Cloudflare Responses strict tools (badlogic/pi-mono#7934)
+- sanitize empty Bedrock tool argument keys (badlogic/pi-mono#7882)
+- update stale Gemini test model
+- send max_tokens to DeepSeek APIs
+- preserve Responses tool-call namespaces
+- retry upstream request buffer failures
+- update OpenCode completions fixture
+- stop Google OAuth login when cancelled during discovery
+- honour refresh cancellation in draht's Google OAuth providers
+- lift brace-expansion and ai's undici out of advisory ranges
+- update Kimi model catalog source
+- correct Fireworks GLM prompt caching, closes badlogic/pi-mono#7676
+- remove stale adaptive thinking model expectation
+- update Anthropic abort test model
+- replace qwen3.8-max-preview with qwen3.8-max on token plan (badlogic/pi-mono#7670)
+- restore Copilot models from account policy (badlogic/pi-mono#7672)
+- test composite OAuth refresh cancellation
+- avoid stale Copilot model in overflow test
+- validateToolArguments() coerces nullable union (badlogic/pi-mono#7373)
+- preserve Gemini 3 tool call IDs (badlogic/pi-mono#7494)
+- retry transient provider errors in Google adapters (badlogic/pi-mono#7471)
+- update Z.AI model test references
+- route Fireworks Kimi K3 through OpenAI compatibility
+- scope Codex sockets to accounts
+- preserve Anthropic initial stream block content (badlogic/pi-mono#7358)
+- keep signed empty text/thinking blocks in google history (badlogic/pi-mono#7362)
+- treat only plain objects as provider error bodies (badlogic/pi-mono#7205)
+- update GPT-5.6 pricing
+
+## [2026.9.5-1] - 2026-09-05
+
+### Added
+
+- geist/0.5 — session_spawn, registry_resync, and the corpus
+- add @draht/x-markdown package for X post conversion
+
+### Changed
+
+- guard the optional refresh signal in the stalled-OAuth test
+- feat(ai): add simple tool choice option
+- fix(ai): prevent copilot policy login rate limits (#8254)
+- fix(ai): retry Copilot GET /models once on 429 during login
+- fix(ai): enable Copilot model policies sequentially during login
+- fix(ai): bound Copilot policy update concurrency
+- fix(ai): restore Copilot models from account policy (#7672)
+- fix(ai): process unterminated Codex SSE terminal events
+- fix(ai): route GitHub Copilot Fable 5 through Anthropic Messages
+- fix(ai): bump claude code user agent version
+- fix(ai): match subdomains and root domains in NO_PROXY (#8737)
+- fix(ai): omit tool_choice without tools closes #8607
+- fix: track kimi cached tokens (#8119)
+- fix(ai): preserve Google length stops with tool calls
+- fix(ai): sanitize empty Bedrock tool argument keys (#7882)
+- fix(ai): send max_tokens to DeepSeek APIs
+- fix(ai): retry upstream request buffer failures
+- fix(ai): bound OAuth refresh duration
+- fix(ai): preserve Gemini 3 tool call IDs (#7494)
+- fix(ai): retry transient provider errors in Google adapters (#7471)
+- fix(ai): scope Codex sockets to accounts
+- fix(ai): preserve Anthropic initial stream block content (#7358)
+- fix(ai): keep signed empty text/thinking blocks in google history (#7362)
+- fix(ai): treat only plain objects as provider error bodies (#7205)
+- fix: validateToolArguments() coerces nullable union (#7373)
+- sync model catalog overrides and test references
+
+### Fixed
+
+- restore sharded model catalog aggregator
+
 ## [2026.7.30] - 2026-07-30
 
 ### Added

@@ -30,6 +30,7 @@ Check domain language compliance and bounded context boundaries.
 2. Determine the list of changed files and produce a scope summary
 3. **Find the spec.** Take the first source that applies:
    - a spec path, issue, or plan named in `$ARGUMENTS` (a GSD phase/task/plan number → that PLAN.md)
+   - an in-progress phase in `.planning/STATE.md` → its plans whose tasks match the diff
    - issue references in the reviewed commits' messages (`#123`, `Closes #45`), fetched with `gh issue view` when available; paste the issue text into the spec-reviewer prompt, since subagents may not reach the tracker
    - a spec file under `docs/`, `specs/`, or `.planning/` whose name matches the branch or the feature
    - none found → spec-reviewer is skipped, and the report says no spec was available

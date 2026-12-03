@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- omit credential-resolver shell commands from failure messages so inline secrets are not copied into diagnostics
+
 ## [2026.12.3-2] - 2026-12-03
 
 ### Fixed

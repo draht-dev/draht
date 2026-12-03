@@ -31,3 +31,20 @@ export const HAS_USERNS =
 	spawnSync("unshare", ["--user", "--map-root-user", "--net", "--mount", "--", "true"], {
 		stdio: "ignore",
 	}).status === 0;
+
+/**
+ * CI sets this for its test shards, after enabling user namespaces on the
+ * runners that run these suites (.github/workflows/ci.yml). There a missing
+ * prerequisite fails every test file that imports this module, instead of
+ * skipping the sandbox suites while the job stays green.
+ */
+const REQUIRE_SANDBOX_ENV = "DRAHT_TEST_REQUIRE_SANDBOX";
+
+if (process.env[REQUIRE_SANDBOX_ENV] === "1" && (!HAS_PYTHON3 || !HAS_USERNS)) {
+	const missing = [!HAS_PYTHON3 && "python3", !HAS_USERNS && "unprivileged user namespaces for `unshare`"].filter(
+		(name): name is string => typeof name === "string",
+	);
+	throw new Error(
+		`${REQUIRE_SANDBOX_ENV}=1, but this host lacks ${missing.join(" and ")}: the sandbox tests would be skipped`,
+	);
+}

@@ -13,21 +13,21 @@ This catalog routes to sibling skills; it does not activate them all.
 
 ## Two Kinds of Sibling Skills
 
-- **18 support skills** — load the relevant discipline or explicitly chosen workflow: `atomic-reasoning`, `blast-radius`, `brainstorming`, `ddd-workflow`, `debugging-workflow`, `epistemics`, `explainers`, `gsd-workflow`, `judge`, `loop-workflow`, `model-tiering`, `saga-spawner`, `tdd-workflow`, `test-audit`, `typescript-discipline`, `unslop`, `verification-gate`, `writing-for-agents`.
-- **25 command skills** — explicit actions, including ad-hoc work and optional GSD lifecycle stages: `new-project`, `init-project`, `map-codebase`, `discuss-phase`, `plan-phase`, `execute-phase`, `verify-work`, `next-milestone`, `pause-work`, `resume-work`, `progress`, `quick`, `fix`, `review`, `atomic-commit`, `orchestrate`, `orchestrate-loop`, `resolve-conflicts`, `grill`, `why`, `create-verification-skill`, `triage`, `questionnaire`, `speak`, `budget`.
+- **19 support skills** — load the relevant discipline or explicitly chosen workflow: `atomic-reasoning`, `blast-radius`, `brainstorming`, `ddd-workflow`, `debugging-workflow`, `epistemics`, `explainers`, `gsd-workflow`, `judge`, `loop-workflow`, `model-tiering`, `pr`, `saga-spawner`, `tdd-workflow`, `test-audit`, `typescript-discipline`, `unslop`, `verification-gate`, `writing-for-agents`.
+- **26 command skills** — explicit actions, including ad-hoc work and optional GSD lifecycle stages: `new-project`, `init-project`, `map-codebase`, `discuss-phase`, `plan-phase`, `execute-phase`, `verify-work`, `next-milestone`, `pause-work`, `resume-work`, `progress`, `handoff`, `quick`, `fix`, `review`, `atomic-commit`, `orchestrate`, `orchestrate-loop`, `resolve-conflicts`, `grill`, `why`, `create-verification-skill`, `triage`, `questionnaire`, `speak`, `budget`.
 
 Every skill's frontmatter `name` matches its directory name, so `skills/<name>/` and the name you invoke are always the same string.
 
 ## Repository Layout
 
 - `skills/<name>/SKILL.md` — every skill has one; frontmatter (`name`, `description`) plus instructions.
-- `skills/<name>/command.md` — the 25 command skills only. This is the full prompt template; the command skill's `SKILL.md` is a thin wrapper that reads it.
-- The 18 support skills have no `command.md` — their `SKILL.md` is self-contained.
+- `skills/<name>/command.md` — the 26 command skills only. This is the full prompt template; the command skill's `SKILL.md` is a thin wrapper that reads it.
+- The 19 support skills have no `command.md` — their `SKILL.md` is self-contained.
 - This file, `skills/draht/SKILL.md`, is itself a plain skill (no `command.md`) — it is discovered and loaded the same way any discipline skill is.
 
 ## How the Catalog Composes
 
-An explicitly selected command may use supporting disciplines; ordinary requests do not need a command workflow. `plan-phase` and `execute-phase` both assume `atomic-reasoning` and `tdd-workflow`; every command that ends with a completion claim assumes `verification-gate`; `fix` applies the `debugging-workflow` protocol; `orchestrate-loop` is `loop-workflow` applied to one goal; `why` leans on `epistemics` for every claim it reports; `triage` borrows `debugging-workflow`'s cause-first discipline for its bounded trace and `epistemics` for labeling what it carries into a ticket; `create-verification-skill` generates the project-local harness whose evidence `verification-gate` demands and `verify-work`'s verifier drives; `review`'s refutation step escalates to `blast-radius`'s rung-4 script when a Critical finding hinges on library or runtime behavior; `why`, `review`, `plan-phase`, `verify-work`, and `blast-radius` reach for `explainers` when their output is a graph; `grill` offers `questionnaire` for a decision that belongs to someone outside the session; `create-verification-skill` words its generated skill by `writing-for-agents`. When in doubt about which disciplines a command skill pulls in, open that command skill's `command.md` — the disciplines it expects are named in its own text.
+An explicitly selected command may use supporting disciplines; ordinary requests do not need a command workflow. `plan-phase` and `execute-phase` both assume `atomic-reasoning` and `tdd-workflow`; every command that ends with a completion claim assumes `verification-gate`; `fix` applies the `debugging-workflow` protocol; `orchestrate-loop` is `loop-workflow` applied to one goal; `why` leans on `epistemics` for every claim it reports; `triage` borrows `debugging-workflow`'s cause-first discipline for its bounded trace and `epistemics` for labeling what it carries into a ticket; `create-verification-skill` generates the project-local harness whose evidence `verification-gate` demands and `verify-work`'s verifier drives; `review`'s refutation step escalates to `blast-radius`'s rung-4 script when a Critical finding hinges on library or runtime behavior; `why`, `review`, `plan-phase`, `verify-work`, and `blast-radius` reach for `explainers` when their output is a graph; `grill` offers `questionnaire` for a decision that belongs to someone outside the session; `create-verification-skill` words its generated skill by `writing-for-agents`; `saga-spawner` writes beat PR bodies by `pr`, which reaches for `explainers` and `blast-radius`; `orchestrate-loop` and `saga-spawner` apply `loop-workflow`'s red-first rule before their first worker. When in doubt about which disciplines a command skill pulls in, open that command skill's `command.md` — the disciplines it expects are named in its own text.
 
 ## Situation → Skill
 
@@ -50,8 +50,9 @@ An explicitly selected command may use supporting disciplines; ordinary requests
 
 | Situation | Skill |
 |---|---|
-| Pausing work and writing a handoff document | `pause-work` |
-| Resuming a paused project from its handoff document | `resume-work` |
+| Handing the current work to a fresh session, another host, or a colleague | `handoff` |
+| Pausing a GSD project into `.planning/CONTINUE-HERE.md` | `pause-work` |
+| Resuming a paused GSD project from `.planning/CONTINUE-HERE.md` | `resume-work` |
 | Checking current position in the roadmap | `progress` |
 | Guided setup of repository code and documentation budgets in `.draht/budgets.json` | `budget` |
 | Complete an ad-hoc task directly with relevant verification | `quick` |
@@ -81,6 +82,7 @@ An explicitly selected command may use supporting disciplines; ordinary requests
 | Choosing which model tier should run a session vs its subagents | `model-tiering` |
 | Putting a human in the loop — permission prompts and finished turns queued as cards to swipe through | `judge` |
 | Advancing a repo unattended — saga graph, beats, scheduled or cloud routines | `saga-spawner` |
+| Writing a pull request body — summary, before/after evidence, merge danger | `pr` |
 | Writing testable code — the red → green → refactor cycle | `tdd-workflow` |
 | Writing, changing, reviewing, or sweeping tests — gating new tests and cutting low-value ones | `test-audit` |
 | Writing or editing TypeScript — modelling state, narrowing, casts, exhaustiveness | `typescript-discipline` |
@@ -102,14 +104,15 @@ A few sibling pairs are easy to reach for incorrectly:
 - `blast-radius` vs `review` — `review` audits a diff for defects across the board and merges subagent findings; `blast-radius` investigates one change's impact beyond the diff, reducing its safety to a single fact proven by running real code. `review`'s refutation step borrows blast-radius's rung-4 bar for Critical findings; the phrase "uncertainty × blast radius" in the planning commands is a risk-ordering heuristic, not this skill.
 - `create-verification-skill` vs `verify-work` — `verify-work` is the recurring phase acceptance gate; `create-verification-skill` is the one-time generator of the `verify-<app>` skill that `verify-work`'s verifier then drives. Generate once, drive every phase.
 - `triage` vs `fix` — `fix` starts from a bug you already own and ends in a landed fix; `triage` starts from someone else's report and ends in one verdict: a classification, a typed dedupe outcome, and at most one tracker issue. A `[triage:bug]` marker with its tracker link is a ready entry into `fix`; `triage` never fixes, and `fix` never files tickets.
+- `handoff` vs `pause-work` — `handoff` writes a self-contained document to the temp directory and needs no project state; `pause-work` writes `.planning/CONTINUE-HERE.md` and updates `.planning/STATE.md` for a GSD project that `resume-work` picks up.
 - `unslop` vs `writing-for-agents` — `unslop` edits prose a person reads; `writing-for-agents` covers text an agent reads, where the wording decides what the agent does and when it loads the material.
 
 ## Host Invocation
 
 | Host | How to invoke a draht skill |
 |---|---|
-| Claude Code | `/draht:<command>` slash commands for the 25 command skills (for example `/draht:plan-phase`); the 18 discipline skills load automatically by description match or on request |
-| Codex | `$draht:<command>` prompts, or `/skills` and pick the wrapper, for the 25 command skills; discipline skills load automatically or by name |
+| Claude Code | `/draht:<command>` slash commands for the 26 command skills (for example `/draht:plan-phase`); the 19 discipline skills load automatically by description match or on request |
+| Codex | `$draht:<command>` prompts, or `/skills` and pick the wrapper, for the 26 command skills; discipline skills load automatically or by name |
 | Any Agent-Skills-compatible host | invoke the sibling skill directly by name — every `SKILL.md` in this tree is self-contained and portable |
 | draht CLI (`@draht/coding-agent`) | work directly with the coding tools, or explicitly invoke a bundled command |
 

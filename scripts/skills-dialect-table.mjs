@@ -27,10 +27,10 @@ export const PLUGIN_ROOT_RENDER = {
 	codex: "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-$HOME/.draht/codex-marketplace/plugins/draht}}",
 };
 
-// ── 19 discipline skills — line-scoped dialect spans ────────────────────────
-// 6 of the 19 discipline skills have any host-specific span; the other 13
+// ── 20 discipline skills — line-scoped dialect spans ────────────────────────
+// 6 of the 20 discipline skills have any host-specific span; the other 14
 // (blast-radius, brainstorming, ddd-workflow, draht, epistemics, explainers,
-// judge, loop-workflow, tdd-workflow, test-audit, typescript-discipline,
+// judge, loop-workflow, pr, tdd-workflow, test-audit, typescript-discipline,
 // unslop, writing-for-agents)
 // render identically for every host and have no entry here. saga-spawner
 // carries an asymmetric pair: the canonical "strongest tier" line renders
@@ -115,7 +115,7 @@ export const DISCIPLINE_DIALECT = {
 	],
 };
 
-// ── 25 command templates — line-scoped dialect spans ────────────────────────
+// ── 26 command templates — line-scoped dialect spans ────────────────────────
 // Lines that differ only by the plugin-root token (e.g. every tool-note line
 // in discuss-phase, init-project, next-milestone, pause-work, progress,
 // resume-work) are not listed — PLUGIN_ROOT_TOKEN handles those generically.
@@ -363,9 +363,9 @@ export const COMMAND_DIALECT = {
 			codex: "   - **Codex subagent** with ``security-auditor` agent prompt` and prompt:",
 		},
 		{
-			canonical: "   - **(If spec context exists)** dispatch the `spec-reviewer` role with prompt:",
-			claude: '   - **(If spec context exists)** Task tool with `subagent_type: "spec-reviewer"` and prompt:',
-			codex: "   - **(If spec context exists)** Codex subagent using the `spec-reviewer` agent prompt and prompt:",
+			canonical: "   - **(If step 3 found a spec)** dispatch the `spec-reviewer` role with prompt:",
+			claude: '   - **(If step 3 found a spec)** Task tool with `subagent_type: "spec-reviewer"` and prompt:',
+			codex: "   - **(If step 3 found a spec)** Codex subagent using the `spec-reviewer` agent prompt and prompt:",
 		},
 	],
 	triage: [
@@ -424,7 +424,7 @@ export const COMMAND_DIALECT = {
 	],
 };
 
-// ── 25 command-wrapper skills (codex-only) — one shared span ────────────────
+// ── 26 command-wrapper skills (codex-only) — one shared span ────────────────
 // Claude never renders these files at all (no wrapper skills on the claude
 // side), so there is no "claude" field: only "codex" is ever read.
 export const WRAPPER_DIALECT = [

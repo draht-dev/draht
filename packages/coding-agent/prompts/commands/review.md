@@ -8,7 +8,7 @@ Code review and security audit of recent changes, using subagents for parallel a
 
 ## Usage
 ```
-/review [scope]
+/review [scope | git ref] [spec path or issue]
 ```
 
 Scope: $ARGUMENTS
@@ -23,18 +23,21 @@ Check domain language compliance and bounded context boundaries.
 
 ## Steps
 1. Identify the scope:
-   - If argument given: use those files/directories/description as scope
+   - If the argument names a git ref (commit, branch, tag, `HEAD~3`): review `git diff <ref>...HEAD` and list `git log <ref>..HEAD --oneline`
+   - If the argument names files, directories, or a description: use that as scope
    - If no argument: run `git diff --stat` and `git diff --cached --stat` to find changes
+   - Before dispatching anything, confirm a ref resolves (`git rev-parse <ref>`) and the diff is non-empty. A bad ref or an empty diff stops the review here, not inside parallel subagents; with nothing uncommitted, suggest passing a ref such as the default branch.
 2. Determine the list of changed files and produce a scope summary
-3. **Detect spec context.** Look for a relevant plan:
-   - If `$ARGUMENTS` mentions a phase/task/plan number → load that PLAN.md
-   - If `.planning/STATE.md` references an in-progress phase → check its plans for tasks matching the diff
-   - If no plan applies → spec-reviewer is skipped
+3. **Find the spec.** Take the first source that applies:
+   - a spec path, issue, or plan named in `$ARGUMENTS` (a GSD phase/task/plan number → that PLAN.md)
+   - issue references in the reviewed commits' messages (`#123`, `Closes #45`), fetched with `gh issue view` when available; paste the issue text into the spec-reviewer prompt, since subagents may not reach the tracker
+   - a spec file under `docs/`, `specs/`, or `.planning/` whose name matches the branch or the feature
+   - none found → spec-reviewer is skipped, and the report says no spec was available
 4. **Delegate to subagents in parallel:**
    Use the `subagent` tool in **parallel mode** with these tasks:
    - `reviewer` agent: "Review the following code changes for correctness, type safety, conventions, and potential issues. Scope: <scope summary and file list>. Read each changed file. For each finding: cite the exact file and line, explain the issue, suggest the fix. Prioritize: Critical / Important / Minor. Treat comment-heavy new code as a design defect, not a style nit: comments exist only for constraints the code cannot express — if new code needed narration to be understood (step-by-step comments, diff restatements, 'removed X' / 'this handles Y' breadcrumbs), report the finding as 'code needed narration' at Important or higher; the fix is rewriting the code until the comments are unnecessary, not deleting the comments. End with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`. Do NOT run draht, draht-tools, or pi commands."
    - `security-auditor` agent: "Audit the following code changes for security vulnerabilities. Scope: <scope summary and file list>. Check injection, auth bypass, secrets, unsafe deserialization, path traversal, prototype pollution. Report severity / file / line / fix. End with `STATUS: ...`. Do NOT run draht, draht-tools, or pi commands."
-   - **(If spec context exists)** `spec-reviewer` agent: "Review the diff against plan at <plan file path>. ONLY spec compliance — does the diff implement exactly what the <test>/<action>/<done> sections asked? Flag omissions and over-builds. End with `STATUS: ...`."
+   - **(If step 3 found a spec)** `spec-reviewer` agent: "Review the diff against the spec at <spec path, issue URL, or pasted issue text>. ONLY spec compliance — does the diff implement exactly what the spec asked (for a GSD plan, its <test>/<action>/<done> sections)? Flag omissions and over-builds. End with `STATUS: ...`."
 
 5. Read each subagent's final `STATUS:` line.
 6. Collect and merge results.
@@ -57,4 +60,4 @@ Check domain language compliance and bounded context boundaries.
 - Cite file paths and line numbers precisely
 - Do not restate the diff — focus on findings
 - If no issues found, state that explicitly
-- spec-reviewer only runs when a spec exists — ad-hoc reviews skip it
+- spec-reviewer runs only when step 3 finds a spec; otherwise the report says no spec was available

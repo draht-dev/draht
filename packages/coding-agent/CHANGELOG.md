@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- add the native /handoff command prompt, which writes a handoff document a fresh session, another host, or a colleague can continue from, with no `.planning/` needed (adapted from mattpocock/skills handoff, MIT)
+
+### Changed
+
+- /review accepts a git ref as its scope, stops before dispatching subagents when the ref does not resolve or the diff is empty, and finds a spec for spec-reviewer without GSD: a spec or issue named in the arguments, issue references in the reviewed commits, or a matching spec file (adapted from mattpocock/skills code-review, MIT)
+- /orchestrate-loop runs its check once before the first worker and stops when the check already passes
+
 ## [2026.12.3-2] - 2026-12-03
 
 ### Fixed

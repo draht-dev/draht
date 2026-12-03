@@ -21,9 +21,24 @@ describe("Matrix routing", () => {
 				policy,
 			),
 		).toBe(true);
-		expect(isAuthorizedMention({ eventId: "$event", roomId: "!other:example.test", sender: "@oskar:example.test", body: "@draht hi" }, policy)).toBe(false);
-		expect(isAuthorizedMention({ eventId: "$event", roomId: "!work:example.test", sender: "@other:example.test", body: "@draht hi" }, policy)).toBe(false);
-		expect(isAuthorizedMention({ eventId: "$event", roomId: "!work:example.test", sender: "@oskar:example.test", body: "hello draht" }, policy)).toBe(false);
+		expect(
+			isAuthorizedMention(
+				{ eventId: "$event", roomId: "!other:example.test", sender: "@oskar:example.test", body: "@draht hi" },
+				policy,
+			),
+		).toBe(false);
+		expect(
+			isAuthorizedMention(
+				{ eventId: "$event", roomId: "!work:example.test", sender: "@other:example.test", body: "@draht hi" },
+				policy,
+			),
+		).toBe(false);
+		expect(
+			isAuthorizedMention(
+				{ eventId: "$event", roomId: "!work:example.test", sender: "@oskar:example.test", body: "hello draht" },
+				policy,
+			),
+		).toBe(false);
 	});
 
 	it("creates a stable coding-agent-safe ID without exposing Matrix identifiers", () => {

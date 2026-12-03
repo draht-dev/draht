@@ -7,7 +7,7 @@
 	"draht-matrix-gateway": "dist/main.js"
   },
   "scripts": {
-	"build": "tsc -p tsconfig.json",
+	"build": "tsc -p tsconfig.json && node ../../scripts/package-files.mjs executable dist/main.js",
 	"test": "vitest --run"
   },
   "dependencies": {

@@ -47,12 +47,20 @@ describe("MatrixClient", () => {
 				},
 			],
 		});
-		expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/_matrix/client/v3/sync"), expect.objectContaining({ headers: { Authorization: "Bearer token" } }));
+		expect(fetch).toHaveBeenCalledWith(
+			expect.stringContaining("/_matrix/client/v3/sync"),
+			expect.objectContaining({ headers: { Authorization: "Bearer token" } }),
+		);
 	});
 
 	it("sends replies into the originating native Matrix thread", async () => {
 		const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ event_id: "$reply" }), { status: 200 }));
-		const client = new MatrixClient({ homeserver: "https://matrix.example.test", accessToken: "token", fetch, random: () => "tx1" });
+		const client = new MatrixClient({
+			homeserver: "https://matrix.example.test",
+			accessToken: "token",
+			fetch,
+			random: () => "tx1",
+		});
 
 		await client.reply({ roomId: "!work:example.test", threadRootId: "$root", body: "Done" });
 
@@ -63,7 +71,12 @@ describe("MatrixClient", () => {
 				body: JSON.stringify({
 					msgtype: "m.text",
 					body: "Done",
-					"m.relates_to": { rel_type: "m.thread", event_id: "$root", is_falling_back: true, "m.in_reply_to": { event_id: "$root" } },
+					"m.relates_to": {
+						rel_type: "m.thread",
+						event_id: "$root",
+						is_falling_back: true,
+						"m.in_reply_to": { event_id: "$root" },
+					},
 				}),
 			}),
 		);

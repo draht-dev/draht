@@ -1,4 +1,10 @@
-import { isAuthorizedMention, stripMention, toSafeSessionId, type MatrixMentionPolicy, type MatrixMessage } from "./routing.ts";
+import {
+	isAuthorizedMention,
+	type MatrixMentionPolicy,
+	type MatrixMessage,
+	stripMention,
+	toSafeSessionId,
+} from "./routing.ts";
 
 export interface CodingAgentRunner {
 	run(input: { sessionId: string; prompt: string }): Promise<string>;
@@ -11,10 +17,13 @@ export interface MatrixReplySink {
 export class DrahtMatrixGateway {
 	private readonly processedEventIds = new Set<string>();
 
-	public constructor(
-		private readonly policy: MatrixMentionPolicy,
-		private readonly dependencies: CodingAgentRunner & MatrixReplySink,
-	) {}
+	private readonly policy: MatrixMentionPolicy;
+	private readonly dependencies: CodingAgentRunner & MatrixReplySink;
+
+	public constructor(policy: MatrixMentionPolicy, dependencies: CodingAgentRunner & MatrixReplySink) {
+		this.policy = policy;
+		this.dependencies = dependencies;
+	}
 
 	public async handle(message: MatrixMessage): Promise<void> {
 		if (this.processedEventIds.has(message.eventId) || !isAuthorizedMention(message, this.policy)) return;

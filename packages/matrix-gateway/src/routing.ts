@@ -27,7 +27,10 @@ export function stripMention(body: string, botUserId: string): string {
 }
 
 export function toSafeSessionId(roomId: string, threadRootId?: string): string {
-	return `matrix-${createHash("sha256").update(`${roomId}\u0000${threadRootId ?? ""}`).digest("hex").slice(0, 32)}`;
+	return `matrix-${createHash("sha256")
+		.update(`${roomId}\u0000${threadRootId ?? ""}`)
+		.digest("hex")
+		.slice(0, 32)}`;
 }
 
 function escapeRegExp(value: string): string {

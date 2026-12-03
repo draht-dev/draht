@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `install.sh` (`curl -fsSL https://draht.dev/install.sh | bash`) installs current releases again: it allowed only 2 MiB of non-binary files beside the binary while releases carry about 8 MiB, and failed with "Archive decompressed data exceeds the expanded byte limit"; a failed provenance check now hints at `gh auth login`
+
 ## [2026.12.3-2] - 2026-12-03
 
 ### Fixed

@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.3-2] - 2026-12-03
 
 ### Fixed
 
-- Fixed a Windows command injection when spawning batch files such as `npm.cmd` or `npx.cmd` by bumping `cross-spawn` to 7.1.2 in `@draht/coding-agent` and `@draht/mcp` ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), CVE-2026-137199). Arguments containing line breaks are now rejected when run through `cmd.exe`.
+- bump cross-spawn to 7.1.2, fixing a Windows command injection through npm.cmd and npx.cmd shims
 
 ## [2026.12.3-1] - 2026-12-03
 

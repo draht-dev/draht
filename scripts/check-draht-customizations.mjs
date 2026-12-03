@@ -684,10 +684,15 @@ console.log("\nDual-channel skill byte-copies (root skills/ ↔ shipped builtin)
 const DUAL_CHANNEL_SKILLS = [
 	"atomic-reasoning",
 	"blast-radius",
+	"ddd-workflow",
+	"debugging-workflow",
 	"epistemics",
 	"explainers",
+	"gsd-workflow",
+	"tdd-workflow",
 	"typescript-discipline",
 	"unslop",
+	"verification-gate",
 ];
 
 function walkSkillFiles(dirAbs, prefix = "") {

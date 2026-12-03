@@ -18,7 +18,9 @@ draht is an open source (MIT) AI coding agent that runs in your terminal, publis
 
 <!-- Oskar: /rlm inside a session is not documented; only `draht rlm` is. Add it if it ships. -->
 
-<!-- Oskar: add a short terminal GIF or asciinema recording here (e.g. duet mode), with alt text. -->
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Terminal recording: draht is asked to fix a failing test, reads cart.js, edits the total function to multiply price by quantity and apply a percent discount, runs npm test, and reports 1 passed, 0 failed" width="800">
+</p>
 
 ## Quickstart
 
@@ -75,7 +77,7 @@ The supported Draht product is a local agent stack for building and running AI a
 - **Attachable sessions.** See [attachable-sessions.md](packages/coding-agent/docs/attachable-sessions.md).
 - **Drahtbank:** compares Draht prompt snapshots on small, repeatable tasks (ten cases in the first suite), grading baseline and candidate prompts independently. See [drahtbank.md](packages/coding-agent/docs/drahtbank.md).
 - **Claude Code and Codex plugins:** the same workflows, commands and subagents for other agents via `npx draht-claude install` ([draht-claude](packages/draht-claude)) and `npx draht-codex install` ([draht-codex](packages/draht-codex)).
-- **Workflow skills** in [skills/](skills), for example `tdd-workflow`, `ddd-workflow` and `debugging-workflow`. See [Opinionated prompts for agentic engineering](#opinionated-prompts-for-agentic-engineering).
+- **Workflow skills** such as `tdd-workflow`, `ddd-workflow` and `debugging-workflow`, shipped with draht and in the Claude Code and Codex plugins. See [Opinionated prompts for agentic engineering](#opinionated-prompts-for-agentic-engineering).
 
 ## Installation
 
@@ -83,9 +85,17 @@ The supported Draht product is a local agent stack for building and running AI a
 npm install -g @draht/coding-agent
 ```
 
-The package installs the `draht` command. Platform notes: [Windows](packages/coding-agent/docs/windows.md), [Termux (Android)](packages/coding-agent/docs/termux.md), [tmux](packages/coding-agent/docs/tmux.md), [terminal setup](packages/coding-agent/docs/terminal-setup.md).
+The package installs the `draht` command.
 
-<!-- Oskar: the repo also has install.sh at the root. Should it be documented here as an install option? -->
+Without Node.js or Bun, install the standalone binary for Linux or macOS (x64 or arm64), or Windows x64 from Git Bash:
+
+```bash
+curl -fsSL https://draht.dev/install.sh | bash
+```
+
+The script ([install.sh](install.sh)) downloads the latest GitHub release, checks it against the release checksums and GitHub build provenance, and links `draht` into `~/.local/bin`. It needs `curl`, `jq`, `tar` and a logged-in [GitHub CLI](https://cli.github.com) (`gh auth login`); set `DRAHT_ALLOW_UNVERIFIED=1` to skip the provenance check when `gh` is not installed. Pin a version with `DRAHT_VERSION=2026.10.23`.
+
+Platform notes: [Windows](packages/coding-agent/docs/windows.md), [Termux (Android)](packages/coding-agent/docs/termux.md), [tmux](packages/coding-agent/docs/tmux.md), [terminal setup](packages/coding-agent/docs/terminal-setup.md).
 
 ## Usage
 
@@ -118,13 +128,13 @@ draht ships prompt templates (slash commands), skills and subagent prompts that 
 - `tdd-workflow`: write a behavior-focused test, confirm it fails for the right reason, make the smallest complete change, then refactor. Optional. Use TDD where a regression contract helps; do not manufacture tests for docs, config or mechanical changes.
 - `ddd-workflow`: optional. Model concepts, invariants and context boundaries with the project's own language. Do not add aggregates, events, repositories or adapters without a concrete need.
 - `gsd-workflow`: optional. The milestone, phase, plan, task hierarchy stored in `.planning/`. Only used when you explicitly choose it.
-- Others include `debugging-workflow`, `verification-gate`, `atomic-commit`, `blast-radius`, `epistemics`, `typescript-discipline` and `unslop`.
+- Others include `debugging-workflow`, `verification-gate`, `atomic-reasoning`, `blast-radius`, `epistemics`, `typescript-discipline` and `unslop`. The plugins also carry `judge`, `loop-workflow` and a few more.
 
 **Subagent prompts** ([packages/coding-agent/agents](packages/coding-agent/agents)): for example, the implementer prompt asks for the smallest complete change, reading code before editing, matching existing patterns, and never silencing failing checks.
 
 TDD, DDD and GSD are all optional; draht does not require any of them for ordinary coding. Opinions these files encode, from the files themselves: tests and verification as evidence rather than ritual, small atomic changes and commits, explicit planning artifacts when you opt in, and parallel specialist review before work is called done. Drahtbank exists to measure changes to these prompts.
 
-The workflow skills ship both in the `@draht/coding-agent` npm package and in the draht-claude and draht-codex plugins.
+The slash commands, subagent prompts and these skills ship in the `@draht/coding-agent` npm package and in the draht-claude and draht-codex plugins.
 
 ## Configuration, models and providers
 
@@ -151,7 +161,7 @@ The table lists supported public packages, not every workspace. In particular, `
 
 ## How draht differs from pi
 
-draht is built on [pi](https://github.com/earendil-works/pi-mono), the coding agent by Mario Zechner, and is periodically synced with it (see [.upstream-sync](.upstream-sync)). pi is MIT licensed; its copyright notice is kept in this repo's [LICENSE](LICENSE). The minimal core and the extension model come from pi.
+draht is built on [pi](https://pi.dev), the coding agent by Mario Zechner, and is periodically synced with it (see [.upstream-sync](.upstream-sync)). pi is MIT licensed; its copyright notice is kept in this repo's [LICENSE](LICENSE). The minimal core and the extension model come from pi.
 
 The `@draht/router` and `@draht/chord` packages are also forks of pi code.
 
@@ -160,8 +170,6 @@ Differences documented in this repo:
 - Renamed packages and CLI: `@draht/*` packages, the `draht` command, `~/.draht` config.
 - Duet mode, Polyphase, RLM, codemode, built-in MCP support, documented in [duet.md](packages/coding-agent/docs/duet.md) and [polyphase.md](packages/coding-agent/docs/polyphase.md).
 - Additional workflow skills, slash commands and subagent prompts (see [Opinionated prompts for agentic engineering](#opinionated-prompts-for-agentic-engineering)), plus Drahtbank and the Claude Code and Codex plugins.
-
-<!-- Oskar: confirm the upstream link (earendil-works/pi-mono vs badlogic/pi-mono, or pi.dev) and which of these features are draht-only vs also in current pi. -->
 
 ## FAQ
 
@@ -182,8 +190,6 @@ Yes. draht, including `@draht/router` and `@draht/chord`, is based on pi by Mari
 
 ### Does draht support MCP?
 Yes. draht connects to MCP servers over stdio or streamable HTTP, for example `draht mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .`. See [mcp.md](packages/coding-agent/docs/mcp.md).
-
-<!-- Oskar: the coding-agent README Philosophy section still says "No MCP". Update it in a separate change? -->
 
 ### Can I use draht from my own program?
 Yes, through the SDK or RPC mode. See [sdk.md](packages/coding-agent/docs/sdk.md) and [rpc.md](packages/coding-agent/docs/rpc.md).

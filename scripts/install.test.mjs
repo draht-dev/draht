@@ -50,7 +50,11 @@ function fixture({ archiveMode = "valid", withGh = true, manifestCommit = "2".re
 	writeFileSync(join(payload, "draht"), "#!/bin/sh\nprintf 'draht fixture\\n'\n");
 	chmodSync(join(payload, "draht"), 0o755);
 	writeFileSync(join(payload, "README.md"), "fixture readme\n");
-	if (archiveMode === "expansion") writeFileSync(join(payload, "padding"), Buffer.alloc(3 * 1024 * 1024));
+	// Real releases carry ~7 MiB of docs, images and wasm beside the binary;
+	// "assets" models that, "expansion" exceeds the installer's 64 MiB allowance.
+	const extraFiles = archiveMode === "assets" ? ["draht/assets.bin"] : [];
+	if (archiveMode === "assets") writeFileSync(join(payload, "assets.bin"), Buffer.alloc(8 * 1024 * 1024));
+	if (archiveMode === "expansion") writeFileSync(join(payload, "padding"), Buffer.alloc(65 * 1024 * 1024));
 	if (archiveMode === "symlink") symlinkSync("draht", join(payload, "link"));
 	if (archiveMode === "special") {
 		const fifo = spawnSync("mkfifo", [join(payload, "fifo")]);
@@ -83,7 +87,7 @@ function fixture({ archiveMode = "valid", withGh = true, manifestCommit = "2".re
 			binary: "draht",
 			binarySha256: sha256(binaryBytes),
 			binaryBytes: binaryBytes.length,
-			files: ["draht/draht", "draht/README.md"],
+			files: ["draht/draht", "draht/README.md", ...extraFiles],
 		}],
 	}));
 	writeFileSync(join(release, "DRAHT-SHA256SUMS"), `${sha256(archiveBytes)}  ${archiveName}\n`);
@@ -307,6 +311,13 @@ for (const installer of INSTALLERS) {
 			&& line.includes("--source-ref refs/tags/v1.2.3")
 			&& line.includes("--signer-workflow draht-dev/draht/.github/workflows/build-binaries.yml")
 			&& line.includes("--format json")));
+	});
+
+	test(`${label} installs a release whose non-binary files exceed 2 MiB`, () => {
+		const f = fixture({ archiveMode: "assets", withGh: false });
+		const result = runInstaller(installer, f, { DRAHT_ALLOW_UNVERIFIED: "1" });
+		assert.equal(result.status, 0, result.stderr || result.stdout);
+		assert.match(readFileSync(join(f.home, "bin", "draht"), "utf8"), /draht fixture/);
 	});
 
 	test(`${label} rejects a runtime manifest from a commit other than the resolved tag`, () => {

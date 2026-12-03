@@ -1,11 +1,77 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.3-1] - 2026-12-03
 
-### Removed
+### Changed
 
-- Removed the `antigravity-image-gen.ts` example extension, which depended on the removed Google Antigravity login.
-- Removed Google Gemini CLI and Google Antigravity from the documented subscription logins.
+- fix(tui,coding-agent): Shift+Backspace/Delete in Input and /tree, printable keys in p2 and examples (badlogic/pi-mono#12740)
+- fix(tui,coding-agent): decode shifted and CSI-u printable keys in Input and /tree search (badlogic/pi-mono#12728)
+- fix(coding-agent): use llama.cpp context_length for unloaded models (badlogic/pi-mono#12736)
+- show unloaded llama.cpp models in `/model` when autoload is enabled (badlogic/pi-mono#12730)
+- simplify llama.cpp setup guide (badlogic/pi-mono#12005)
+- feat(mcp,coding-agent): publish a JSON schema for mcp.json (badlogic/pi-mono#12706)
+- the attachable-session fake session manager has getCustomSessionDir
+- the pre-rename remote catalog migration test names its catalog URL
+- fix(coding-agent): migrate saved OpenRouter image models
+- feat(ai): rename chat image API to openrouter-chat-images
+- fix(coding-agent): queue a prompt into a run another prompt started meanwhile (badlogic/pi-mono#12708)
+- fix(coding-agent): pass Windows bash commands in an environment variable (badlogic/pi-mono#12369)
+- fix(coding-agent): fix flaky subagent SIGTERM-to-SIGKILL test (badlogic/pi-mono#12705)
+- fix(coding-agent): clean up and explain the exit when the terminal is lost (badlogic/pi-mono#12701)
+- fix(coding-agent): keep the custom session directory instead of guessing it from paths (badlogic/pi-mono#12702)
+- fix(coding-agent): summarize the selected prompt when navigating the tree (badlogic/pi-mono#12577)
+- fix(ai): detect OpenCode Go body size limit as context overflow (badlogic/pi-mono#12700)
+- fix(tui): prefilled input fields put the cursor after the text (badlogic/pi-mono#12677)
+- docs(coding-agent): add Subscriptions page
+- fix(codemode): pass sessionId to classifier and image model calls
+- fix(tui): use 256 colors under GNU screen despite an inherited COLORTERM
+- feat(mcp): Mcp 2026 07 28 Support (badlogic/pi-mono#12652)
+- fix(coding-agent): keep $ in exported HTML (badlogic/pi-mono#12609)
+- fix(coding-agent): detect WSL without the WSL environment variables (badlogic/pi-mono#12634)
+- fix(ai): preserve the deprecated Ant Ling thinking format
+- fix(ai): price image output tokens at the image rate
+- feat(ai): report image output tokens in usage
+- fix(coding-agent): reword /bug hint
+- feat(ai): add image model support to Radius provider
+- feat(coding-agent): repeat restriction and resource flags in the OSC 7577 resume command (badlogic/pi-mono#12602)
+- feat(coding-agent): add --agent-dir and carry it in the resume command (badlogic/pi-mono#12595)
+- docs(coding-agent): reset the terminal after Pi was killed (badlogic/pi-mono#12601)
+- fix(coding-agent): do not count !! output in context token estimate (badlogic/pi-mono#12592)
+- feat(ai,coding-agent): add image generation options
+- feat(coding-agent): remove telemetry
+- fix(tui,coding-agent): apply autocomplete on follow-up submit
+- use claude-sonnet-4-6 where tests named the removed claude-sonnet-4-5
+- fix(ai,coding-agent): update tests and defaults for removed catalog models
+- feat(tui,coding-agent): report session resume command via OSC 7577 (badlogic/pi-mono#12557)
+- fix(ai): stop sending earlier reasoning to Bedrock Kimi K3 models (badlogic/pi-mono#12555)
+- docs(coding-agent): explain how to recover the terminal after Pi was killed (badlogic/pi-mono#12554)
+- fix(coding-agent): shut down gracefully on Ctrl+Break on Windows (badlogic/pi-mono#12553)
+- feat(ai,coding-agent): load Ant Ling models from models.dev
+- fix(ai,coding-agent): replace models removed from the upstream catalog (badlogic/pi-mono#12552)
+- fix(coding-agent): report models.json errors in every mode (badlogic/pi-mono#12523)
+- fix(coding-agent,tui): name the configured keys in key hints (badlogic/pi-mono#12541)
+- fix(coding-agent): name the interrupt key in the ! command cancel hint (badlogic/pi-mono#12518)
+- fix(coding-agent): confirm the highlighted /llama search result after the selection moved (badlogic/pi-mono#12537)
+- fix(coding-agent): make output file failure test independent of temp dir path length
+- docs(ai,coding-agent): use decision models in prose and changelogs
+- feat(coding-agent): add one setting per transcript notice
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- docs(coding-agent): describe WebSocket connection failures for after_provider_response (badlogic/pi-mono#12503)
+- fix(ai,coding-agent): report HTTP error responses to onResponse (badlogic/pi-mono#12502)
+- fix(ai,coding-agent): add Copilot gpt-6-luna-decisions and filter classifiers by account (badlogic/pi-mono#12495)
+- fix(coding-agent): find Git Bash of git on PATH on Windows (badlogic/pi-mono#12494)
+- fix(coding-agent): report project trust and first-time setup as permission requests (badlogic/pi-mono#12490)
+- fix(coding-agent): report blocked program status for startup dialogs (badlogic/pi-mono#12487)
+- docs(coding-agent): document classifier responseId in codemode
+- fix(coding-agent): rebuilt ! output follows ctrl+o (badlogic/pi-mono#12427)
+- feat(coding-agent): simplify first-time setup with colored logo and default system theme
+
+### Fixed
+
+- Polyphase reports the right column for a script error on body line 1
+- remove pi references leaked by upstream sync
+- remove pi references leaked by upstream sync
+- use .draht project settings dir in notices settings test
 
 ## [2026.11.27-1] - 2026-11-27
 

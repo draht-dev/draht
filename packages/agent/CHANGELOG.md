@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
 
 ## [2026.11.14-1] - 2026-11-14
 

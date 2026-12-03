@@ -1,6 +1,29 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.3-1] - 2026-12-03
+
+### Changed
+
+- fix(tui,coding-agent): Shift+Backspace/Delete in Input and /tree, printable keys in p2 and examples (badlogic/pi-mono#12740)
+- fix(tui): terminate fd options with -- before @ file autocomplete queries (badlogic/pi-mono#12720)
+- fix(tui,coding-agent): decode shifted and CSI-u printable keys in Input and /tree search (badlogic/pi-mono#12728)
+- fix(tui): Input.setValue is an undo step and ends the current edit
+- fix(tui): prefilled input fields put the cursor after the text (badlogic/pi-mono#12677)
+- fix(tui): keep the quote color after list bullets inside blockquotes (badlogic/pi-mono#12697)
+- fix(tui): use 256 colors under GNU screen despite an inherited COLORTERM
+- fix(tui): append Kitty images without a full redraw in regular mode (badlogic/pi-mono#12597)
+- fix(tui): keep Kitty image IDs within signed 32-bit range (badlogic/pi-mono#12596)
+- fix(tui,coding-agent): apply autocomplete on follow-up submit
+- feat(tui,coding-agent): report session resume command via OSC 7577 (badlogic/pi-mono#12557)
+- fix(coding-agent,tui): name the configured keys in key hints (badlogic/pi-mono#12541)
+- fix(mcp,ai,agent,coding-agent,tui): read large streamed lines and events in linear time (badlogic/pi-mono#12451)
+- fix(tui): do not emit OSC 8 hyperlinks for URLs over 8192 characters (badlogic/pi-mono#12475)
+- fix(tui): skip synthetic right-click paste in Tabby on Windows (badlogic/pi-mono#12473)
+- fix(tui): keep Markdown after an unclosed currency dollar sign (badlogic/pi-mono#12472)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.11.27-1] - 2026-11-27
 

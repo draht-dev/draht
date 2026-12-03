@@ -1,15 +1,30 @@
 ---
 import { getCollection } from "astro:content";
 import AtelierPage from "../../layouts/AtelierPage.astro";
+import { absoluteUrl, breadcrumbSchema } from "../../lib/seo";
 
 const title = "Blog — Draht";
 const description = "Notes on coding agents, TDD, DDD, and the engineering decisions behind Draht.";
 
 const posts = (await getCollection("blog", ({ data }) => !data.draft))
 	.sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
+const schema = [
+	{
+		"@type": "Blog",
+		"@id": `${absoluteUrl("/blog/")}#blog`,
+		name: "Draht Blog",
+		description,
+		url: absoluteUrl("/blog/"),
+		blogPost: posts.map((post) => ({ "@id": `${absoluteUrl(`/blog/${post.id}/`)}#article` })),
+	},
+	breadcrumbSchema([
+		{ name: "Draht", path: "/" },
+		{ name: "Blog", path: "/blog/" },
+	]),
+];
 ---
 
-<AtelierPage title={title} description={description}>
+<AtelierPage title={title} description={description} schema={schema}>
 	<main class="blog-index">
 		<header class="page-head">
 			<div class="page-kicker">Journal · Werkstatt notes</div>
@@ -31,7 +46,7 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft))
 					<a href={`/blog/${post.id}`} class="post-link">
 						<span class="post-idx">N° {String(posts.length - i).padStart(3, "0")}</span>
 						<div class="post-body">
-							<time class="post-date">{post.data.date}</time>
+							<time class="post-date" datetime={post.data.date}>{post.data.date}</time>
 							<h2 class="post-title-item">{post.data.title}</h2>
 							<p class="post-desc">{post.data.description}</p>
 							{post.data.tags && post.data.tags.length > 0 && (

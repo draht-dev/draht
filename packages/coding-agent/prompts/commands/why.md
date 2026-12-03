@@ -20,7 +20,7 @@ Select evidence sources that can answer the question:
 - ADRs and changelogs: recorded rationale and later revisions.
 - Available external tools: relevant tracker, conversation, or operational evidence. Do not invent access or contact people.
 
-Follow decisive leads, including incident evidence for defensive code. A direct answer in a relevant record may be sufficient; do not require an investigator for every category. Report unavailable sources when they materially limit the answer.
+Follow decisive leads, including incident evidence for defensive code. A direct answer in a relevant record may be sufficient. Report unavailable sources when they materially limit the answer.
 
 ## Delegate when useful
 
@@ -34,6 +34,6 @@ The lead checks load-bearing citations, merges duplicate evidence, and resolves 
 
 Lead with the answer and its confidence. Separate what sources establish from what is inferred; cite each material claim and preserve contradictions. Include unresolved hypotheses only when they help answer the question.
 
-End with a concise **Sources Consulted** account of the searches, relevant null results, and material coverage gaps. Do not require empty headings or searches unrelated to the question. Follow `unslop` for prose and `explainers` when a timeline, dependency, or causal diagram helps.
+End with a concise **Sources Consulted** account of the searches, relevant null results, and material coverage gaps. Follow `unslop` for prose and `explainers` when a timeline, dependency, or causal diagram helps.
 
 When this investigation precedes a change, state the resulting Preserve / Change / Avoid / Risk constraints. These can guide ordinary implementation or an explicitly selected GSD plan.

@@ -8,6 +8,7 @@
 
 ### Changed
 
+- Agents and command prompts lose instructions that only negated rules removed earlier, the advisor word cap, and the default-to-parallel dispatch rule
 - Polyphase inspector split view keeps the workflow phase tree and names the selected agent above its transcript; runs with a token budget or time limit show a gauge; the dock lists each live run when several run at once; an overflowing agent list shows failed and running agents first
 
 ### Fixed

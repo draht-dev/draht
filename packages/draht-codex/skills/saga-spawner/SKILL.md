@@ -7,7 +7,7 @@ description: Saga-graph reconciliation for unattended draht repos — one statel
 
 The **saga** is a repository's whole long-running arc of advancement — episodic, spanning many sessions, no author present. A **beat** is the smallest independently shippable quantum of that saga. The **saga graph** is a DAG of beats in `.planning/saga-graph.yaml`. The **spawner** is one reconciliation iteration over that graph, designed to run as a Codex cloud routine: fresh session, fresh clone, no memory of the last run. It advances the saga one beat at a time.
 
-The discipline: **the spawner is a controller, not a worker.** Desired state lives in the graph file. Actual state lives on GitHub (branches, PRs, merges). Each run observes both, computes the diff, dispatches work, lands PRs, and dies. Anything not written to the graph or to GitHub did not happen — this is `loop-workflow` recoverable state at repo scope, where each routine run is one iteration of a session-based loop.
+The discipline: **the spawner is a controller, not a worker.** Desired state lives in the graph file. Actual state lives on GitHub (branches, PRs, merges). Each run observes both, computes the diff, dispatches work, lands PRs, and dies. Anything not written to the graph or to GitHub did not happen — this is recoverable progress in the `loop-workflow` sense, at repo scope: each routine run is one iteration.
 
 ## The Saga Graph (`.planning/saga-graph.yaml`)
 
@@ -39,10 +39,10 @@ beats:
 Rules for the graph:
 
 - A beat is well-cut only if its `check` can pass while every other beat's check fails — `atomic-reasoning` applied at saga scale. If two beats can only be verified together, they are one beat.
-- `check` is a deterministic command whose exit code proves the spec. No check, no beat — a beat without a check is a wish, and per `loop-workflow` the loop is only as good as its check.
+- `check` is a deterministic command whose exit code proves the spec. No check, no beat — a beat without a check is a wish.
 - Only `ready | done | blocked` are ever written to the file. In-flight and in-review are **derived** from GitHub each run, never stored — stored liveness lies the moment a session dies.
 - `deps` are satisfied only by `status: done` **on main**. An unmerged PR satisfies nothing.
-- Planned beats map 1:1 to roadmap phases where a `.planning/ROADMAP.md` exists; the spec then references the phase and the run drives the standard GSD per-phase cycle.
+- Where the repo keeps a `.planning/ROADMAP.md`, a planned beat's spec can reference its roadmap phase; the beat's own `spec` and `check` stay the contract.
 
 ## Coordination: the branch is the lease
 
@@ -57,7 +57,7 @@ Concurrent runs are real — a nightly trigger and a PR-merge trigger can fire m
 
 One reconciliation iteration. Every step is safe to kill and safe to repeat.
 
-1. **Orient** — read `.planning/saga-graph.yaml` and `.planning/STATE.md`. `gh pr list --state all` filtered to `beat/*` heads. Graph-first per `gsd-workflow`: if `.planning/codebase/MAP.json` exists, use `draht-tools graph-context` / `graph-impact` before grepping.
+1. **Orient** — read `.planning/saga-graph.yaml`, and `.planning/STATE.md` if the repo keeps one. `gh pr list --state all` filtered to `beat/*` heads. If `.planning/codebase/MAP.json` exists, use `draht-tools graph-context` / `graph-impact` before grepping.
 2. **Reconcile** — compute truth from GitHub:
    - merged PR for `beat/<id>` → beat is `done` (the work PR already flipped it; verify main agrees)
    - closed-unmerged PR → `attempts + 1`; at `max_attempts` → `status: blocked` (needs human)
@@ -65,11 +65,10 @@ One reconciliation iteration. Every step is safe to kill and safe to repeat.
    - durable mutations (attempts, blocked flips, new audit beats) land as one graph-file-only PR from `saga/reconcile-<YYYYMMDD-HHmm>`. No mutations, no PR.
 3. **Select** — ready set = `status: ready` ∧ all deps `done` ∧ (`risk` < high ∨ `approved`) ∧ not in-flight. Order riskiest-first — highest uncertainty × blast radius fails the graph cheapest, before effort is sunk into work it would obsolete (`/orchestrate` rule). Take up to `max_in_flight − |in-flight|`. Zero selected and zero in-flight → **Idle mode** below.
 4. **Spawn** — per selected beat: acquire the lease, then drive the inner cycle on the branch through Codex subagents with `spawn_agent`, `/orchestrate` discipline throughout:
-   - `architect` turns the spec into an atomic plan (PLAN.md task XML where a `.planning/` project exists)
-   - `implementer` fan-out per plan — TDD red → green → refactor inside each task; tasks within a plan sequential, independent plans parallel
-   - two-stage review: `spec-reviewer` first, `reviewer` second — never quality-review a spec-non-compliant diff
-   - `verifier` runs the beat's `check` plus the suite; the orchestrating context **re-runs the check itself** — subagent claims are inputs, not verdicts (`verification-gate`)
-   - `git-committer` produces atomic conventional commits; branch on every `STATUS:` line per the protocol — `BLOCKED` stops the beat, not the run
+   - size the team to the beat per `/orchestrate` Effort Scaling: a small beat is one `implementer`; add `architect` when the spec needs decomposing, and the reviews the beat's `risk` calls for (`spec-reviewer` before `reviewer` when both run)
+   - follow `tdd-workflow` where the repo or the beat's spec requires it
+   - before landing, the orchestrating context runs the beat's `check` plus the suite itself — subagent claims are inputs, not verdicts (`verification-gate`)
+   - atomic conventional commits; branch on every `STATUS:` line per the `/orchestrate` protocol — `BLOCKED` stops the beat, not the run
 5. **Land** — one PR per beat via `gh pr create --body-file` (never `--body` with multi-line markdown). Title `beat(B-014): <title>`. Body: spec, evidence (quoted check output, agent STATUS lines), risk notes — outcome first, evidence second, risk last. The PR's final commit flips its own beat to `status: done`, so the merge event is itself the done-signal on main.
 6. **Report** — end the session with the run summary in the same outcome/evidence/risk order: beats landed, beats skipped and why, mutations recorded, what remains unverified.
 
@@ -111,15 +110,15 @@ One routine, three triggers combined:
 - **GitHub trigger** — on merged PRs targeting main: a merged `beat/*` PR is precisely the moment dependents unblock; the run picks them up immediately instead of waiting for the next tick. Merges of reconcile PRs activate newly approved audit beats the same way.
 - **API trigger** — the per-routine endpoint for manual pokes: a Herdr session that just merged something, an n8n flow, a deploy hook.
 
-Run this command's session on the strongest available Codex reasoning tier and let workers execute on the executor tier — the spawner is pure steering, its tokens are the ones that decide where all the volume tokens go (`model-tiering`).
+Choose the spawner's and the workers' models per `model-tiering`; the spawner only steers, so its decisions set where the worker tokens go.
 
 ## Interaction with other disciplines
 
-- `loop-workflow` — the spawner is the session-based loop at repo scope; consult it before adding any retry behaviour here
+- `loop-workflow` — bounds, stall handling and recoverable progress; consult it before adding any retry behaviour here
 - `atomic-reasoning` — cuts the beats; the well-cut test above is its acceptance bar
-- `gsd-workflow` — supplies the inner per-beat cycle and the `.planning/` structure beats map onto
+- `/orchestrate` — supplies the inner per-beat team, effort scaling and the `STATUS:` protocol
 - `verification-gate` — evidence labeling for everything quoted in PR bodies and run reports
-- `model-tiering` — orchestrator/executor economics for the fan-out
+- `model-tiering` — model and effort choice for the spawner and its workers
 
 ## Key rules
 

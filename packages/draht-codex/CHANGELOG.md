@@ -6,6 +6,10 @@
 
 - Add the `test-audit` skill and campaign guide for behavior-focused test authoring and coverage audits ([#34](https://github.com/draht-dev/draht/pull/34))
 
+### Changed
+
+- `model-tiering` starts from one strong model at a lower effort level before adding tiers, and drops fixed advisor consult counts; `loop-workflow` covers scored checks (held-out cases, stalled scores); skills and agents lose instructions that only negated rules removed earlier, scripted git and decomposition boilerplate, and the advisor word cap
+
 ## [2026.10.31-1] - 2026-10-31
 
 ### Added

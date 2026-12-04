@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { ExtensionRunner } from "../src/core/extensions/runner.ts";
+import { readableSkillDirs } from "../src/core/multi-agent/permission-gate.ts";
 import { DefaultResourceLoader, loadProjectContextFiles } from "../src/core/resource-loader.ts";
 import { SessionManager } from "../src/core/session-manager.ts";
 import { SettingsManager } from "../src/core/settings-manager.ts";
@@ -53,6 +54,56 @@ describe("DefaultResourceLoader", () => {
 			const noSkillsLoader = new DefaultResourceLoader({ cwd, agentDir, noSkills: true });
 			await noSkillsLoader.reload();
 			expect(noSkillsLoader.getSkills().skills).toEqual([]);
+		});
+
+		it("should give every skill a project names project scope, so none of them opens its directory to unasked reads", async () => {
+			const writeSkill = (dir: string, name: string) => {
+				mkdirSync(dir, { recursive: true });
+				writeFileSync(join(dir, "SKILL.md"), `---\nname: ${name}\ndescription: test skill\n---\nbody\n`);
+			};
+			const repo = join(tempDir, "repo");
+			const nestedCwd = join(repo, "pkg");
+			mkdirSync(join(repo, ".git"), { recursive: true });
+			writeSkill(join(agentDir, "skills", "from-user-dir"), "from-user-dir");
+			writeSkill(join(tempDir, "user-named", "from-user-settings"), "from-user-settings");
+			writeSkill(join(tempDir, "cli", "from-cli"), "from-cli");
+			writeSkill(join(nestedCwd, ".draht", "skills", "from-project-dir"), "from-project-dir");
+			writeSkill(join(repo, ".agents", "skills", "from-ancestor"), "from-ancestor");
+			writeSkill(join(tempDir, "project-named", "from-project-settings"), "from-project-settings");
+			writeFileSync(join(agentDir, "settings.json"), JSON.stringify({ skills: [join(tempDir, "user-named")] }));
+			writeFileSync(
+				join(nestedCwd, ".draht", "settings.json"),
+				JSON.stringify({ skills: [join(tempDir, "project-named")] }),
+			);
+			const loader = new DefaultResourceLoader({
+				cwd: nestedCwd,
+				agentDir,
+				additionalSkillPaths: [join(tempDir, "cli")],
+			});
+			await loader.reload({ resolveProjectTrust: async () => true });
+
+			const scopes = Object.fromEntries(
+				loader
+					.getSkills()
+					.skills.filter((skill) => skill.name.startsWith("from-"))
+					.map((skill) => [skill.name, skill.sourceInfo.scope]),
+			);
+			expect(scopes).toEqual({
+				"from-user-dir": "user",
+				"from-user-settings": "user",
+				"from-cli": "temporary",
+				"from-project-dir": "project",
+				"from-ancestor": "project",
+				"from-project-settings": "project",
+			});
+			const readable = readableSkillDirs(loader.getSkills().skills).filter((dir) => dir.startsWith(tempDir));
+			expect(readable.sort()).toEqual(
+				[
+					join(agentDir, "skills", "from-user-dir"),
+					join(tempDir, "cli", "from-cli"),
+					join(tempDir, "user-named", "from-user-settings"),
+				].sort(),
+			);
 		});
 
 		it("should not treat a project manifest as the owner of a project extension", async () => {

@@ -66,6 +66,7 @@ function captureToolCallHandler(): ToolCallHandler {
 		registerTool: () => {},
 		registerCommand: () => {},
 		getAllTools: () => [],
+		getCommands: () => [],
 		on: (event: string, fn: unknown) => {
 			if (event === "tool_call") handler = fn as ToolCallHandler;
 		},

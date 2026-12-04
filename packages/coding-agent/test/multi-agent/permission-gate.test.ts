@@ -1,6 +1,6 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join, parse } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	DEFAULT_SESSION_PERMISSION_MODE,
@@ -12,6 +12,7 @@ import {
 	type PermissionMode,
 	type PermissionRule,
 	parseRules,
+	readableSkillDirs,
 	stricterPermissionMode,
 } from "../../src/core/multi-agent/permission-gate.ts";
 import type { SourceScope } from "../../src/core/source-info.ts";
@@ -1527,5 +1528,153 @@ rules:
 
 	it("returns an empty array when neither file exists", () => {
 		expect(loadRules(join(tempDir, "nowhere"), join(tempDir, "nowhere-global"))).toEqual([]);
+	});
+});
+
+describe("PermissionGate skill directories", () => {
+	let root: string;
+	let project: string;
+	let skill: string;
+	let outside: string;
+
+	const gateFor = (mode: PermissionMode, rules: PermissionRule[] = [], skillDirs: string[] = [skill]) =>
+		new PermissionGate(rules, { cwd: project, mode, skillDirs });
+
+	beforeEach(() => {
+		// Real paths decide, and `os.tmpdir()` is itself a symlink on macOS.
+		root = realpathSync(mkdtempSync(join(tmpdir(), "permission-gate-skills-")));
+		project = join(root, "project");
+		skill = join(root, "agent", "skills", "pdf");
+		outside = join(root, "outside");
+		mkdirSync(project);
+		mkdirSync(join(skill, "references"), { recursive: true });
+		mkdirSync(join(root, "agent", "skills", "pdf-extra"));
+		mkdirSync(outside);
+		writeFileSync(join(skill, "SKILL.md"), "---\nname: pdf\ndescription: d\n---\n");
+		writeFileSync(join(skill, "references", "formats.md"), "formats");
+		writeFileSync(join(root, "agent", "skills", "pdf-extra", "notes.md"), "sibling");
+		writeFileSync(join(outside, "secret.txt"), "secret");
+	});
+
+	afterEach(() => {
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	it.each<PermissionMode>(["supervised", "ask", "auto"])(
+		"reads a loaded skill's own files without asking in %s mode",
+		(mode) => {
+			const gate = gateFor(mode);
+			expect(gate.evaluate("read", { path: join(skill, "SKILL.md") }).action).toBe("allow");
+			const reference = gate.evaluate("read", { path: join(skill, "references", "formats.md") });
+			expect(reference.action).toBe("allow");
+			expect(reference.reason).toContain("skill");
+			expect(gate.evaluate("ls", { path: join(skill, "references") }).action).toBe("allow");
+			expect(gate.evaluate("find", { pattern: "*.md", path: skill }).action).toBe("allow");
+			expect(gate.evaluate("grep", { pattern: "formats", path: skill }).action).toBe("allow");
+		},
+	);
+
+	it("asks as before when the session passes no skill directories", () => {
+		const gate = new PermissionGate([], { cwd: project, mode: "auto" });
+		expect(gate.evaluate("read", { path: join(skill, "SKILL.md") }).action).toBe("approve");
+		expect(gate.evaluate("ls", { path: skill }).action).toBe("approve");
+	});
+
+	it("never lets a skill directory cover a file change", () => {
+		const gate = gateFor("auto");
+		expect(gate.evaluate("write", { path: join(skill, "references", "formats.md") }).action).toBe("approve");
+		expect(gate.evaluate("edit", { path: join(skill, "SKILL.md") }).action).toBe("approve");
+		expect(gate.evaluate("write", { path: join(skill, "new.md") }).action).toBe("approve");
+	});
+
+	it("still asks for anything that is not inside the skill directory", () => {
+		const gate = gateFor("auto");
+		const asks = (path: string) => expect(gate.evaluate("read", { path }).action).toBe("approve");
+		asks(join(outside, "secret.txt"));
+		// Spelled through the skill directory, but naming a file outside it.
+		asks(join(skill, "..", "..", "..", "outside", "secret.txt"));
+		// A sibling whose name only starts like the skill's.
+		asks(join(root, "agent", "skills", "pdf-extra", "notes.md"));
+		// The parent of the skill directory.
+		asks(join(root, "agent", "skills"));
+		// Nothing there: the read tool may open another spelling of the name, so the gate does not vouch.
+		asks(join(skill, "references", "missing.md"));
+		expect(gate.evaluate("ls", { path: join(root, "agent") }).action).toBe("approve");
+		expect(gate.evaluate("grep", { pattern: "x", path: outside }).action).toBe("approve");
+	});
+
+	it("asks when one of the two path keys names a file outside", () => {
+		const gate = gateFor("auto");
+		const inside = join(skill, "SKILL.md");
+		const secret = join(outside, "secret.txt");
+		expect(gate.evaluate("read", { path: inside, file_path: secret }).action).toBe("approve");
+		expect(gate.evaluate("read", { path: secret, file_path: inside }).action).toBe("approve");
+		expect(gate.evaluate("read", { path: inside, file_path: "README.md" }).action).toBe("allow");
+	});
+
+	it.skipIf(process.platform === "win32")("judges the file a link leads to, not where the link sits", () => {
+		symlinkSync(join(outside, "secret.txt"), join(skill, "leak.txt"));
+		symlinkSync(outside, join(skill, "out"));
+		symlinkSync(skill, join(root, "alias"));
+		const gate = gateFor("auto");
+		expect(gate.evaluate("read", { path: join(skill, "leak.txt") }).action).toBe("approve");
+		expect(gate.evaluate("read", { path: join(skill, "out", "secret.txt") }).action).toBe("approve");
+		expect(gate.evaluate("ls", { path: join(skill, "out") }).action).toBe("approve");
+		// The same skill under another name: named by the call, or by the session.
+		expect(gate.evaluate("read", { path: join(root, "alias", "SKILL.md") }).action).toBe("allow");
+		const aliased = gateFor("auto", [], [join(root, "alias")]);
+		expect(aliased.evaluate("read", { path: join(skill, "references", "formats.md") }).action).toBe("allow");
+		expect(aliased.evaluate("read", { path: join(skill, "leak.txt") }).action).toBe("approve");
+	});
+
+	it("lets explicit rules decide first", () => {
+		const path = join(skill, "SKILL.md");
+		expect(gateFor("auto", [{ tool: "read", action: "deny" }]).evaluate("read", { path }).action).toBe("deny");
+		expect(gateFor("auto", [{ tool: "read", action: "approve" }]).evaluate("read", { path }).action).toBe("approve");
+	});
+
+	it("ignores a skill directory that does not exist, or is a filesystem root", () => {
+		const fsRoot = parse(root).root;
+		const gate = gateFor("auto", [], [join(root, "gone"), fsRoot]);
+		expect(gate.evaluate("read", { path: join(outside, "secret.txt") }).action).toBe("approve");
+		expect(gate.evaluate("read", { path: join(root, "gone", "SKILL.md") }).action).toBe("approve");
+	});
+
+	describe("readableSkillDirs", () => {
+		const loaded = (path: string, scope: SourceScope) => ({ sourceInfo: { path, scope } });
+
+		it("names the directory of each skill that project configuration did not load", () => {
+			const other = join(root, "cli", "docx");
+			expect(
+				readableSkillDirs([
+					loaded(join(skill, "SKILL.md"), "user"),
+					loaded(join(other, "SKILL.md"), "temporary"),
+					loaded(join(skill, "SKILL.md"), "user"),
+				]),
+			).toEqual([skill, other]);
+		});
+
+		it("leaves out skills a project names, wherever they are", () => {
+			expect(
+				readableSkillDirs([
+					loaded(join(project, ".draht", "skills", "x", "SKILL.md"), "project"),
+					loaded(join(outside, "SKILL.md"), "project"),
+				]),
+			).toEqual([]);
+		});
+
+		it("leaves out what is not a skill directory of its own", () => {
+			const fsRoot = parse(root).root;
+			expect(
+				readableSkillDirs([
+					// A loose markdown skill shares its directory with whatever else is there.
+					loaded(join(root, "agent", "skills", "loose.md"), "user"),
+					loaded(join(homedir(), "SKILL.md"), "user"),
+					loaded(join(fsRoot, "SKILL.md"), "user"),
+					loaded("skills/relative/SKILL.md", "user"),
+					loaded("<inline:skill>", "temporary"),
+				]),
+			).toEqual([]);
+		});
 	});
 });

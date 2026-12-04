@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- a loaded skill's own files (`SKILL.md`, references, templates) are read without a permission prompt when the skill lives outside the project; before, a headless run (`-p`, subagents without a reachable parent) could not load a builtin or user skill at all, and an interactive session asked for each file. Skills a project names from outside the working directory, links leading out of the skill directory, and file changes still ask
 - `install.sh` (`curl -fsSL https://draht.dev/install.sh | bash`) installs current releases again: it allowed only 2 MiB of non-binary files beside the binary while releases carry about 8 MiB, and failed with "Archive decompressed data exceeds the expanded byte limit"; a failed provenance check now hints at `gh auth login`
 - Subagents, workflow agents and duet agents now hold their parent's session-only project trust (`--approve`, "Trust (this session only)") when spawned in the same directory, so the project's permission rules apply to them too; before, a subagent could write files the parent's deny rules block ([#58](https://github.com/draht-dev/draht/pull/58))
 

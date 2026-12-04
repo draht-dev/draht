@@ -42,6 +42,11 @@
  * so (`hasTrustedReadOnlyHint`); then it is allowed within the project, in
  * `ask` and `supervised` only when it also declares `openWorldHint: false`.
  *
+ * Reading (`read`, `grep`, `find`, `ls`) inside the directory of a skill the
+ * session loaded is allowed like reading inside the project, so a skill can
+ * be followed to the references and templates it ships. A skill that project
+ * configuration named does not count (`readableSkillDirs`).
+ *
  * `pattern` matching against bash commands is textual (no real shell
  * parser), so `deny` and `allow`/`approve` patterns are matched with
  * deliberately asymmetric strategies to stay fail-safe: `deny` scans every
@@ -56,8 +61,9 @@
  * `paths` for that.
  */
 
-import { existsSync, readFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { minimatch } from "minimatch";
 import { parse } from "yaml";
 import { CONFIG_DIR_NAME, getAgentDir } from "../../config.ts";
@@ -2164,11 +2170,55 @@ function argsStayWithinProject(args: Record<string, unknown>, cwd: string): bool
 	return true;
 }
 
+/** What the gate reads about a loaded skill: its `SKILL.md` and the scope that loaded it. */
+export interface GatedSkill {
+	sourceInfo: Pick<SourceInfo, "path" | "scope">;
+}
+
+/** The file that declares a skill directory; a loose `.md` skill has no directory of its own. */
+const SKILL_FILE_NAME = "SKILL.md";
+
+/**
+ * The directories of `skills` that may be read without asking (`PermissionGateOptions.skillDirs`).
+ * A skill vouches for its directory only when project configuration did not name it (scope `user`
+ * or `temporary`: built in, the user's own skills and packages, `--skill`): a project's settings
+ * can list any path as a skill location, which would open every directory under it that holds a
+ * `SKILL.md`. Only a declared skill directory counts, and never the home directory or a
+ * filesystem root, whatever placed a `SKILL.md` there.
+ */
+export function readableSkillDirs(skills: readonly GatedSkill[]): string[] {
+	const home = resolve(homedir());
+	const dirs: string[] = [];
+	for (const { sourceInfo } of skills) {
+		if (sourceInfo.scope === "project") continue;
+		if (!isAbsolute(sourceInfo.path) || basename(sourceInfo.path) !== SKILL_FILE_NAME) continue;
+		const dir = dirname(resolve(sourceInfo.path));
+		if (dir === dirname(dir) || dir === home || dirs.includes(dir)) continue;
+		dirs.push(dir);
+	}
+	return dirs;
+}
+
+/** `filePath` with every symlink on the way resolved, or undefined when it names nothing that exists. */
+function realPathOrUndefined(filePath: string): string | undefined {
+	try {
+		return realpathSync(filePath);
+	} catch {
+		return undefined;
+	}
+}
+
 export interface PermissionGateOptions {
 	/** Project root used to determine whether a path is "within the project" for default decisions. Defaults to `process.cwd()`. */
 	cwd?: string;
 	/** Session permission mode; see `PermissionMode`. Defaults to `"ask"`. */
 	mode?: PermissionMode;
+	/**
+	 * Directories of loaded skills (`readableSkillDirs`). An unmatched read of a file that exists
+	 * and, with symlinks resolved, lies inside one is allowed like a read inside the project.
+	 * Defaults to none.
+	 */
+	skillDirs?: readonly string[];
 }
 
 /**
@@ -2179,11 +2229,38 @@ export class PermissionGate {
 	private readonly rules: PermissionRule[];
 	private readonly cwd: string;
 	private readonly mode: PermissionMode;
+	private readonly skillDirs: readonly string[];
+	/** `skillDirs` with symlinks resolved, read from disk the first time a call needs them. */
+	private realSkillDirs: string[] | undefined;
 
 	constructor(rules: PermissionRule[] = [], options: PermissionGateOptions = {}) {
 		this.rules = rules;
 		this.cwd = options.cwd ?? process.cwd();
 		this.mode = options.mode ?? "ask";
+		this.skillDirs = options.skillDirs ?? [];
+	}
+
+	/**
+	 * Whether `filePath`, as the tool will resolve it, names something that exists inside a loaded
+	 * skill's directory. Judged on real paths: a link inside the skill that points out of it does not
+	 * count, and neither does a path that only spells its way through the directory (`<skill>/../x`).
+	 */
+	private isWithinSkillDir(filePath: string): boolean {
+		if (this.skillDirs.length === 0) return false;
+		const target = realPathOrUndefined(resolveToCwd(filePath, this.cwd));
+		if (target === undefined) return false;
+		this.realSkillDirs ??= this.skillDirs
+			.map(realPathOrUndefined)
+			.filter((dir): dir is string => dir !== undefined && dir !== dirname(dir));
+		return this.realSkillDirs.some((dir) => {
+			const rel = relative(dir, target);
+			return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+		});
+	}
+
+	/** Whether every path a read-only call names lies inside the project or a loaded skill's directory. */
+	private readsStayInProjectOrSkills(filePaths: string[]): boolean {
+		return filePaths.every((filePath) => isWithinProject(filePath, this.cwd) || this.isWithinSkillDir(filePath));
 	}
 
 	/**
@@ -2328,6 +2405,9 @@ export class PermissionGate {
 				}
 				return { action: "allow", reason: "no rule matched; allowed by default within the project" };
 			}
+			if (toolName === "read" && filePaths.length > 0 && this.readsStayInProjectOrSkills(filePaths)) {
+				return { action: "allow", reason: "no rule matched; a loaded skill's own files are readable by default" };
+			}
 			return {
 				action: "approve",
 				reason: "no rule matched; path is outside the project (or missing), requires approval",
@@ -2341,6 +2421,9 @@ export class PermissionGate {
 			const searched = filePaths.length > 0 ? filePaths : ["."];
 			if (searched.every((filePath) => isWithinProject(filePath, this.cwd))) {
 				return { action: "allow", reason: "no rule matched; read-only tool allowed by default within the project" };
+			}
+			if (this.readsStayInProjectOrSkills(searched)) {
+				return { action: "allow", reason: "no rule matched; a loaded skill's own files are readable by default" };
 			}
 			return {
 				action: "approve",

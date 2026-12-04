@@ -44,6 +44,8 @@ At startup, draht scans configured skill locations and adds each skill’s name,
 
 When a task matches, the model reads `SKILL.md` and follows its instructions. This keeps detailed guidance out of context until it is needed. A model might fail to load a relevant skill, so use `/skill:name` when you need to force it.
 
+The model reads a loaded skill's directory without a permission prompt, also when the skill lives outside the project: `SKILL.md` and the files beside it, with `read`, `grep`, `find` and `ls`. This holds for builtin skills, your user skills and packages, and skills passed on the command line. It does not hold for a skill that project configuration names from outside the working directory, for a standalone Markdown skill, or for a link inside the skill that leads out of it; those reads ask as any other path outside the project does. Changing a file in a skill directory always asks. A rule in `permissions.yml` that matches the call decides first.
+
 Arguments after `/skill:name` are appended to the loaded instructions as a user request:
 
 ```text

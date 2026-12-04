@@ -39,6 +39,7 @@ import {
 	type PermissionMode,
 	type PermissionRule,
 	parseRules,
+	readableSkillDirs,
 	stricterPermissionMode,
 	TaskBoard,
 	WorktreeIsolator,
@@ -1617,6 +1618,8 @@ export function createSubagentExtension(options: { runner?: AgentRunner } = {}):
 				new PermissionGate(loadPermissionRules(ctx.cwd, ctx.isProjectTrusted()), {
 					cwd: ctx.cwd,
 					mode: permissionMode,
+					// The model loads a skill by reading its SKILL.md, and follows it to the files beside it.
+					skillDirs: readableSkillDirs(pi.getCommands().filter((command) => command.source === "skill")),
 				}),
 				{
 					getTool: (name) => pi.getAllTools().find((tool) => tool.name === name),

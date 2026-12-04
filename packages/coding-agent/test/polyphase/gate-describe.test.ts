@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createPermissionGateToolCallHandler,
@@ -11,6 +14,8 @@ import type {
 	ToolCallEvent,
 } from "../../src/core/extensions/types.ts";
 import { PermissionGate } from "../../src/core/multi-agent/index.ts";
+import type { SlashCommandInfo } from "../../src/core/slash-commands.ts";
+import type { SourceScope } from "../../src/core/source-info.ts";
 
 const VALID_WORKFLOW_SCRIPT = [
 	"export const meta = {",
@@ -117,12 +122,13 @@ describe("subagent factory tool_call wiring", () => {
 		vi.unstubAllEnvs();
 	});
 
-	function captureToolCallHandler(getSettings: ReturnType<typeof vi.fn>) {
+	function captureToolCallHandler(getSettings: ReturnType<typeof vi.fn>, commands: SlashCommandInfo[] = []) {
 		let handler: ((event: ToolCallEvent, ctx: ExtensionContext) => Promise<unknown>) | undefined;
 		const fakePi = {
 			registerTool: () => {},
 			registerCommand: () => {},
 			getAllTools: () => [],
+			getCommands: () => commands,
 			getSettings,
 			on: (event: string, fn: unknown) => {
 				if (event === "tool_call") handler = fn as typeof handler;
@@ -156,5 +162,47 @@ describe("subagent factory tool_call wiring", () => {
 		await handler(bashEvent(), ctx);
 
 		expect(getSettings).not.toHaveBeenCalled();
+	});
+
+	it("lets a session without a UI read the files of a skill it loaded, unless the project named the skill", async () => {
+		const root = realpathSync(mkdtempSync(join(tmpdir(), "gate-skill-wiring-")));
+		try {
+			const skillCommand = (name: string, scope: SourceScope): SlashCommandInfo => {
+				const dir = join(root, name);
+				mkdirSync(join(dir, "references"), { recursive: true });
+				writeFileSync(join(dir, "SKILL.md"), "skill");
+				writeFileSync(join(dir, "references", "notes.md"), "notes");
+				return {
+					name: `skill:${name}`,
+					source: "skill",
+					sourceInfo: { path: join(dir, "SKILL.md"), source: "local", scope, origin: "top-level" },
+				};
+			};
+			const commands: SlashCommandInfo[] = [
+				skillCommand("user-skill", "user"),
+				skillCommand("project-skill", "project"),
+				// A prompt template beside a file is not a skill, whatever its file is called.
+				{ ...skillCommand("prompt-dir", "user"), source: "prompt" },
+			];
+			const handler = captureToolCallHandler(
+				vi.fn(() => ({})),
+				commands,
+			);
+			const ctx = fakeCtx({ cwd: join(root, "project"), hasUI: false });
+			const read = (path: string) =>
+				handler(
+					{ type: "tool_call", toolCallId: "call-1", toolName: "read", input: { path } } as ToolCallEvent,
+					ctx,
+				);
+
+			await expect(read(join(root, "user-skill", "SKILL.md"))).resolves.toBeUndefined();
+			await expect(read(join(root, "user-skill", "references", "notes.md"))).resolves.toBeUndefined();
+			await expect(read(join(root, "project-skill", "references", "notes.md"))).resolves.toMatchObject({
+				block: true,
+			});
+			await expect(read(join(root, "prompt-dir", "SKILL.md"))).resolves.toMatchObject({ block: true });
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });

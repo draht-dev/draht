@@ -751,6 +751,7 @@ const DUAL_CHANNEL_SKILLS = [
 	"blast-radius",
 	"epistemics",
 	"explainers",
+	"hackathon",
 	"typescript-discipline",
 	"unslop",
 	"writing-for-agents",

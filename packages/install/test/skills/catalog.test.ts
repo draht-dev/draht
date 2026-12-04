@@ -83,6 +83,7 @@ const EXPECTED_NAMES = [
 	"grill",
 	"handoff",
 	"gsd-workflow",
+	"hackathon",
 	"init-project",
 	"loop-workflow",
 	"map-codebase",
@@ -115,7 +116,7 @@ const EXPECTED_NAMES = [
 ].sort();
 
 describe("catalog: priority walk over this repo", () => {
-	it("returns exactly the 46 canonical skill names", () => {
+	it("returns exactly the 47 canonical skill names", () => {
 		expect(discoverSkillCatalog(REPO_ROOT).sort()).toEqual(EXPECTED_NAMES);
 	});
 
@@ -129,7 +130,7 @@ describe("catalog: priority walk over this repo", () => {
 		// would instead surface duplicates or the wrong file for those names.
 		const names = discoverSkillCatalog(REPO_ROOT);
 		expect(names.length).toBe(new Set(names).size);
-		expect(names.length).toBe(46);
+		expect(names.length).toBe(47);
 	});
 });
 

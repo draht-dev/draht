@@ -13,7 +13,7 @@ This catalog routes to sibling skills; it does not activate them all.
 
 ## Two Kinds of Sibling Skills
 
-- **19 support skills** — load the relevant discipline or explicitly chosen workflow: `atomic-reasoning`, `blast-radius`, `brainstorming`, `ddd-workflow`, `debugging-workflow`, `epistemics`, `explainers`, `gsd-workflow`, `judge`, `loop-workflow`, `model-tiering`, `pr`, `saga-spawner`, `tdd-workflow`, `test-audit`, `typescript-discipline`, `unslop`, `verification-gate`, `writing-for-agents`.
+- **20 support skills** — load the relevant discipline or explicitly chosen workflow: `atomic-reasoning`, `blast-radius`, `brainstorming`, `ddd-workflow`, `debugging-workflow`, `epistemics`, `explainers`, `gsd-workflow`, `hackathon`, `judge`, `loop-workflow`, `model-tiering`, `pr`, `saga-spawner`, `tdd-workflow`, `test-audit`, `typescript-discipline`, `unslop`, `verification-gate`, `writing-for-agents`.
 - **26 command skills** — explicit actions, including ad-hoc work and optional GSD lifecycle stages: `new-project`, `init-project`, `map-codebase`, `discuss-phase`, `plan-phase`, `execute-phase`, `verify-work`, `next-milestone`, `pause-work`, `resume-work`, `progress`, `handoff`, `quick`, `fix`, `review`, `atomic-commit`, `orchestrate`, `orchestrate-loop`, `resolve-conflicts`, `grill`, `why`, `create-verification-skill`, `triage`, `questionnaire`, `speak`, `budget`.
 
 Every skill's frontmatter `name` matches its directory name, so `skills/<name>/` and the name you invoke are always the same string.
@@ -22,7 +22,7 @@ Every skill's frontmatter `name` matches its directory name, so `skills/<name>/`
 
 - `skills/<name>/SKILL.md` — every skill has one; frontmatter (`name`, `description`) plus instructions.
 - `skills/<name>/command.md` — the 26 command skills only. This is the full prompt template; the command skill's `SKILL.md` is a thin wrapper that reads it.
-- The 19 support skills have no `command.md` — their `SKILL.md` is self-contained.
+- The 20 support skills have no `command.md` — their `SKILL.md` is self-contained.
 - This file, `skills/draht/SKILL.md`, is itself a plain skill (no `command.md`) — it is discovered and loaded the same way any discipline skill is.
 
 ## How the Catalog Composes
@@ -82,6 +82,7 @@ An explicitly selected command may use supporting disciplines; ordinary requests
 | Choosing which model tier should run a session vs its subagents | `model-tiering` |
 | Putting a human in the loop — permission prompts and finished turns queued as cards to swipe through | `judge` |
 | Advancing a repo unattended — saga graph, beats, scheduled or cloud routines | `saga-spawner` |
+| Running a hackathon project, solo or as a team — scout the prize tracks, pick an idea, slice it into owned tickets, build with parallel agents | `hackathon` |
 | Writing a pull request body — summary, before/after evidence, merge danger | `pr` |
 | Writing testable code — the red → green → refactor cycle | `tdd-workflow` |
 | Writing, changing, reviewing, or sweeping tests — gating new tests and cutting low-value ones | `test-audit` |
@@ -111,7 +112,7 @@ A few sibling pairs are easy to reach for incorrectly:
 
 | Host | How to invoke a draht skill |
 |---|---|
-| Claude Code | `/draht:<command>` slash commands for the 26 command skills (for example `/draht:plan-phase`); the 19 discipline skills load automatically by description match or on request |
+| Claude Code | `/draht:<command>` slash commands for the 26 command skills (for example `/draht:plan-phase`); the 20 discipline skills load automatically by description match or on request |
 | Codex | `$draht:<command>` prompts, or `/skills` and pick the wrapper, for the 26 command skills; discipline skills load automatically or by name |
 | Any Agent-Skills-compatible host | invoke the sibling skill directly by name — every `SKILL.md` in this tree is self-contained and portable |
 | draht CLI (`@draht/coding-agent`) | work directly with the coding tools, or explicitly invoke a bundled command |

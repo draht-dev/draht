@@ -26,8 +26,8 @@ function isFlatStringMap(value: unknown): boolean {
 describe("spec-validate: skills/*/SKILL.md frontmatter", () => {
 	const skills = listCanonicalSkills();
 
-	it("discovers exactly 46 canonical skills (19 disciplines + 26 commands + draht)", () => {
-		expect(skills.length).toBe(46);
+	it("discovers exactly 47 canonical skills (20 disciplines + 26 commands + draht)", () => {
+		expect(skills.length).toBe(47);
 	});
 
 	for (const skill of skills) {

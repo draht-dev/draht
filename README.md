@@ -113,7 +113,7 @@ draht ships prompt templates (slash commands), skills and subagent prompts that 
 
 **Skills**, loaded by the model when a task matches, or forced with `/skill:name`. They come through two channels:
 
-- [packages/coding-agent/skills](packages/coding-agent/skills) ships inside the `@draht/coding-agent` npm package: `atomic-reasoning`, `blast-radius`, `epistemics`, `explainers`, `typescript-discipline`, `unslop`, `writing-for-agents` and `hexagon-animation`. These are the skills the bundled commands and subagents refer to by name.
+- [packages/coding-agent/skills](packages/coding-agent/skills) ships inside the `@draht/coding-agent` npm package: `atomic-reasoning`, `blast-radius`, `epistemics`, `explainers`, `typescript-discipline`, `unslop` and `writing-for-agents`, which the bundled commands and subagents refer to by name, plus two that carry their own assets: `hackathon` (a hackathon project from the challenge page to the demo, solo or as a team) and `hexagon-animation`.
 - [skills/](skills) is the full catalog, including the workflow skills below. It ships with the `draht-claude` and `draht-codex` plugins. For the draht CLI, install it with `npx skills add draht-dev/draht -g` (into `~/.agents/skills/`; without `-g` it goes to the project's `.agents/skills/`, which draht loads once you trust the project), or copy the skill directories you want into `~/.draht/agent/skills/` or `.draht/skills/`. If `/skill:` does not list `tdd-workflow`, the catalog is not installed.
 
 Catalog skills:

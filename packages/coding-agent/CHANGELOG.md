@@ -5,6 +5,7 @@
 ### Added
 
 - add the native /handoff command prompt, which writes a handoff document a fresh session, another host, or a colleague can continue from, with no `.planning/` needed (adapted from mattpocock/skills handoff, MIT)
+- ship the hackathon skill as a builtin: it takes a hackathon project from the sponsor challenge page to a working demo, solo or as a team, and carries a rules-file template, a GitHub-issue board script, and a headless-browser MCP config with its permission rules for pages that render in JavaScript
 
 ### Changed
 

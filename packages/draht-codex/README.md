@@ -140,6 +140,7 @@ Disciplines:
 - `ddd-workflow` — bounded contexts, ubiquitous language, aggregates, domain events
 - `debugging-workflow` — four-phase systematic debugging, the protocol behind `$draht:fix`
 - `gsd-workflow` — complete GSD methodology reference (directory structure, cycle, hooks, config)
+- `hackathon` — a hackathon project from the sponsor challenge page to a working demo, solo or as a team: scout the prize tracks, pick an idea, slice it into owned tickets, build with parallel agents
 - `loop-workflow` — iterate-until-a-deterministic-check-passes loops and their stop conditions
 - `model-tiering` — advisor and orchestrator patterns for cost-efficient model selection
 - `pr` — pull request bodies as Summary, before/after Evidence, and Merge Danger, under the repo's own PR template when it has one
@@ -162,6 +163,7 @@ Creative:
 - `model-tiering`
 - `saga-spawner`
 - `pr` — pull request bodies as Summary, before/after Evidence, and Merge Danger
+- `hackathon` — a hackathon project from the challenge page to a working demo, solo or as a team
 - `unslop` — cut AI tells from prose deliverables, then add voice back; includes an STE-lite register for procedures
 - `writing-for-agents` — writing skills, prompts, and AGENTS.md for agents: context pointers, information hierarchy, completion criteria, leading words, pruning
 - `explainers` — evidence-built Mermaid diagrams and HTML explainers for graph-shaped reports

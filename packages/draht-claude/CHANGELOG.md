@@ -6,6 +6,7 @@
 
 - add the /handoff command, which writes a handoff document a fresh session, another host, or a colleague can continue from, with no `.planning/` needed (adapted from mattpocock/skills handoff, MIT)
 - add the pr skill for pull request bodies: Summary, before/after Evidence, and Merge Danger, under the repo's own PR template when it has one (adapted from mattpocock/skills pr, MIT)
+- add the hackathon skill, which takes a hackathon project from the sponsor challenge page to a working demo, solo or as a team: scout the prize tracks, pick an idea, slice it into owned tickets, and build with parallel agents in worktrees; it carries a rules-file template, a GitHub-issue board script for teams, and a recipe for reading Notion and Devpost pages
 
 ### Changed
 

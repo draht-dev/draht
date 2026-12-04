@@ -1,0 +1,5 @@
+rules:
+  - tool: "codemode"
+    action: allow
+  - tool: "mcp__playwright__*"
+    action: allow

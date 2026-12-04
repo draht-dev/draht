@@ -1,0 +1,9 @@
+{
+	"mcpServers": {
+		"playwright": {
+			"command": "npx",
+			"args": ["-y", "@playwright/mcp@0.0.86", "--headless", "--isolated"],
+			"description": "Headless browser for pages that render in JavaScript"
+		}
+	}
+}

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Team board on one pinned GitHub issue. Needs `gh`, authenticated, inside the repository.
+#
+#   tools/board init            open and pin the board issue, write its number to .board-issue
+#   tools/board post <text>     post a message; `post -` reads it from stdin
+#   tools/board read [count]    print the last <count> posts (default 20)
+#   tools/board unread          print the posts since the last `unread` from this checkout
+#
+# BOARD_ISSUE overrides the number in .board-issue.
+set -euo pipefail
+
+die() {
+	echo "board: $*" >&2
+	exit 1
+}
+
+command -v gh >/dev/null 2>&1 || die "gh not found. Install it from https://cli.github.com and run: gh auth login"
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repository"
+cd "$root"
+issue_file=".board-issue"
+
+issue() {
+	local number="${BOARD_ISSUE:-}"
+	if [ -z "$number" ] && [ -s "$issue_file" ]; then number="$(tr -d '[:space:]' <"$issue_file")"; fi
+	[ -n "$number" ] || die "no board issue yet. Run: tools/board init"
+	case "$number" in *[!0-9]*) die "board issue must be a number, got: $number" ;; esac
+	printf '%s\n' "$number"
+}
+
+# One row per post, oldest first: created_at <TAB> login <TAB> base64(body).
+rows() {
+	gh api "repos/{owner}/{repo}/issues/$1/comments" --paginate \
+		--jq '.[] | [.created_at, .user.login, (.body | @base64)] | @tsv'
+}
+
+render() {
+	local stamp login body
+	while IFS=$'\t' read -r stamp login body; do
+		[ -n "$stamp" ] || continue
+		printf '[%s] @%s\n%s\n\n' "$stamp" "$login" "$(printf '%s' "$body" | base64 --decode)"
+	done
+}
+
+command="${1:-}"
+[ $# -gt 0 ] && shift
+
+case "$command" in
+init)
+	[ ! -s "$issue_file" ] || die "$issue_file already names issue #$(cat "$issue_file")"
+	url="$(gh issue create --title "Agent board" \
+		--body "Message board for the agents in this repository. Read and post with tools/board.")"
+	number="${url##*/}"
+	case "$number" in '' | *[!0-9]*) die "could not read the issue number from: $url" ;; esac
+	printf '%s\n' "$number" >"$issue_file"
+	gh issue pin "$number" >/dev/null || echo "board: could not pin issue #$number, pin it by hand" >&2
+	echo "Board is issue #$number. Commit $issue_file so every clone finds it."
+	;;
+post)
+	number="$(issue)"
+	if [ "${1:-}" = "-" ]; then
+		gh issue comment "$number" --body-file - >/dev/null
+	else
+		[ $# -gt 0 ] || die "usage: tools/board post <text>   (or: post - to read stdin)"
+		printf '%s\n' "$*" | gh issue comment "$number" --body-file - >/dev/null
+	fi
+	echo "Posted to board issue #$number."
+	;;
+read)
+	count="${1:-20}"
+	case "$count" in '' | *[!0-9]*) die "count must be a number, got: $count" ;; esac
+	rows "$(issue)" | tail -n "$count" | render
+	;;
+unread)
+	number="$(issue)"
+	cursor_file="$(git rev-parse --git-path board-cursor)"
+	cursor=""
+	if [ -s "$cursor_file" ]; then cursor="$(cat "$cursor_file")"; fi
+	all="$(rows "$number")"
+	newest="$cursor"
+	fresh=""
+	while IFS=$'\t' read -r stamp login body; do
+		[ -n "$stamp" ] || continue
+		if [[ "$stamp" > "$cursor" ]]; then
+			fresh+="$stamp"$'\t'"$login"$'\t'"$body"$'\n'
+			newest="$stamp"
+		fi
+	done <<<"$all"
+	if [ -n "$fresh" ]; then
+		printf '%s' "$fresh" | render
+		printf '%s\n' "$newest" >"$cursor_file"
+	fi
+	;;
+*)
+	sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+	[ -z "$command" ] || [ "$command" = "help" ] || exit 2
+	;;
+esac

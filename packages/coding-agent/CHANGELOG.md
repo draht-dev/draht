@@ -1,22 +1,23 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.4-2] - 2026-12-04
 
 ### Added
 
-- add the native /handoff command prompt, which writes a handoff document a fresh session, another host, or a colleague can continue from, with no `.planning/` needed (adapted from mattpocock/skills handoff, MIT)
-- ship the hackathon skill as a builtin: it takes a hackathon project from the sponsor challenge page to a working demo, solo or as a team, and carries a rules-file template, a GitHub-issue board script, and a headless-browser MCP config with its permission rules for pages that render in JavaScript
+- add the hackathon skill, from the challenge page to a working demo, solo or as a team
+- add /handoff and pr; red-first loops; /review takes a git ref (#59)
+- Matrix coding-agent gateway + RPC model allowlist (#56)
 
 ### Changed
 
-- /review accepts a git ref as its scope, stops before dispatching subagents when the ref does not resolve or the diff is empty, and finds a spec for spec-reviewer without GSD: a spec or issue named in the arguments, issue references in the reviewed commits, or a matching spec file (adapted from mattpocock/skills code-review, MIT)
-- /orchestrate-loop runs its check once before the first worker and stops when the check already passes
+- trim agent, command and skill prompts for frontier models + skill-routing eval (#57)
+- document the standalone install.sh and correct skill and MCP claims (#55)
 
 ### Fixed
 
-- a loaded skill's own files (`SKILL.md`, references, templates) are read without a permission prompt when the skill lives outside the project; before, a headless run (`-p`, subagents without a reachable parent) could not load a builtin or user skill at all, and an interactive session asked for each file. Skills a project names from outside the working directory, links leading out of the skill directory, and file changes still ask
-- `install.sh` (`curl -fsSL https://draht.dev/install.sh | bash`) installs current releases again: it allowed only 2 MiB of non-binary files beside the binary while releases carry about 8 MiB, and failed with "Archive decompressed data exceeds the expanded byte limit"; a failed provenance check now hints at `gh auth login`
-- Subagents, workflow agents and duet agents now hold their parent's session-only project trust (`--approve`, "Trust (this session only)") when spawned in the same directory, so the project's permission rules apply to them too; before, a subagent could write files the parent's deny rules block ([#58](https://github.com/draht-dev/draht/pull/58))
+- read a loaded skill's own files without a permission prompt
+- run rlm sandbox suites in CI; subagents inherit session-only project trust (#58)
+- allow release payloads beyond 2 MiB beside the binary (#61)
 
 ## [2026.12.4-1] - 2026-12-04
 

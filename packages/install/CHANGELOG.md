@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.4-2] - 2026-12-04
+
+### Added
+
+- add the hackathon skill, from the challenge page to a working demo, solo or as a team
+- add /handoff and pr; red-first loops; /review takes a git ref (#59)
 
 ## [2026.11.24-1] - 2026-11-24
 

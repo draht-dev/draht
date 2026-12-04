@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.4-2] - 2026-12-04
+
+### Fixed
+
+- run rlm sandbox suites in CI; subagents inherit session-only project trust (#58)
 
 ## [2026.11.18-1] - 2026-11-18
 

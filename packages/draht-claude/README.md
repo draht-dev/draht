@@ -27,7 +27,8 @@ This bundles everything draht gives its own CLI — slash commands, specialist s
 - `/verify-work N` — parallel verifier + security-auditor + reviewer + quality gate
 
 **Session continuity**
-- `/pause-work` — create handoff document
+- `/handoff [focus]` — write a handoff document a fresh session, another host, or a colleague can continue from; needs no `.planning/`
+- `/pause-work` — create a GSD handoff document in `.planning/CONTINUE-HERE.md`
 - `/resume-work` — read handoff, verify state, continue
 - `/progress` — show current position in the roadmap
 
@@ -66,7 +67,7 @@ All usable via Claude Code's `Task` tool (`subagent_type: <name>`):
 | `security-auditor` | Scans for injection, auth, secrets, unsafe patterns |
 | `advisor` | Strongest-tier strategic steer, consulted rarely when stuck or before committing to an approach |
 
-### 20 bundled skills
+### 21 bundled skills
 
 - **`draht`** — router and catalog for the skill family: what draht is, which skill fits which situation
 - **`gsd-workflow`** — complete GSD methodology reference (directory structure, cycle, hooks, config)
@@ -80,6 +81,7 @@ All usable via Claude Code's `Task` tool (`subagent_type: <name>`):
 - **`model-tiering`** — advisor and orchestrator patterns for cost-efficient model selection
 - **`verification-gate`** — evidence before claims: run the proving command before saying "done"
 - **`saga-spawner`** — unattended repo advancement as a cloud routine reconciling a saga graph of beats
+- **`pr`** — pull request bodies as Summary, before/after Evidence, and Merge Danger, under the repo's own PR template when it has one
 - **`cinematic-continuation`** — provider-neutral, time-coded video continuation from bundled distilled style and continuity references
 - **`unslop`** — cut AI tells from prose deliverables, then add voice back so the result is neither slop nor sterile; includes an STE-lite register (after ASD-STE100) for procedures
 - **`writing-for-agents`** — writing skills, prompts, and AGENTS.md for agents: context pointers, information hierarchy, completion criteria, leading words, pruning

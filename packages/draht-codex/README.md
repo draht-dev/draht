@@ -34,6 +34,7 @@ Per-phase cycle:
 
 Session continuity:
 
+- `commands/handoff.md` - write a handoff document a fresh session, another host, or a colleague can continue from; needs no `.planning/`
 - `commands/pause-work.md`
 - `commands/resume-work.md`
 - `commands/progress.md`
@@ -106,6 +107,7 @@ The plugin ships a command prompt wrapper for each `commands/*.md` template:
 - `plan-phase`
 - `execute-phase`
 - `verify-work`
+- `handoff`
 - `pause-work`
 - `resume-work`
 - `progress`
@@ -140,6 +142,7 @@ Disciplines:
 - `gsd-workflow` — complete GSD methodology reference (directory structure, cycle, hooks, config)
 - `loop-workflow` — iterate-until-a-deterministic-check-passes loops and their stop conditions
 - `model-tiering` — advisor and orchestrator patterns for cost-efficient model selection
+- `pr` — pull request bodies as Summary, before/after Evidence, and Merge Danger, under the repo's own PR template when it has one
 - `saga-spawner` — saga-graph reconciliation loop for unattended repo advancement as a cloud routine
 - `tdd-workflow` — red→green→refactor discipline, commit conventions, cycle violations
 - `test-audit` — authoring gates, evidence-led test audits, and subsystem campaigns that preserve owner-boundary contracts
@@ -158,6 +161,7 @@ Creative:
 - `loop-workflow`
 - `model-tiering`
 - `saga-spawner`
+- `pr` — pull request bodies as Summary, before/after Evidence, and Merge Danger
 - `unslop` — cut AI tells from prose deliverables, then add voice back; includes an STE-lite register for procedures
 - `writing-for-agents` — writing skills, prompts, and AGENTS.md for agents: context pointers, information hierarchy, completion criteria, leading words, pruning
 - `explainers` — evidence-built Mermaid diagrams and HTML explainers for graph-shaped reports

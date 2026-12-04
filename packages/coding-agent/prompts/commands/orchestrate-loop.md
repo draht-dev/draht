@@ -81,7 +81,7 @@ On stall, do not dispatch the same input again — change something: confirm the
 
 ## Steps
 
-1. Parse `$ARGUMENTS` into GOAL and flags; derive the CHECK; refuse to loop without one
+1. Parse `$ARGUMENTS` into GOAL and flags; derive the CHECK; refuse to loop without one. Run the CHECK once before any worker: if it already passes, it cannot tell finished work from no work, so stop and ask for a check that fails until the goal holds
 2. Write `.planning/loop/LOOP.md` and `.planning/loop/PROGRESS.md`
 3. Iterate: dispatch worker → validate current CHECK evidence → branch (pass → gate, fail → next iteration, stall / max / BLOCKED → hard stop)
 4. On success: resolve any required spec review, then report — outcome first, check output quoted, iterations used

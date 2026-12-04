@@ -694,6 +694,7 @@ const requiredCommandPrompts = [
 	"execute-phase",
 	"fix",
 	"grill",
+	"handoff",
 	"init-project",
 	"map-codebase",
 	"new-project",

@@ -16,7 +16,7 @@ version: 1
 config:
   max_in_flight: 3        # concurrency cap across all runs
   lease_ttl_hours: 12     # branch with no commits this old and no open PR = stale
-  max_attempts: 2         # closed-unmerged PRs for a beat before auto-block
+  max_attempts: 2         # spent attempts (closed-unmerged PRs, stale leases) before auto-block
   audit: true             # idle-mode repo audit on/off
   audit_auto_risk: low    # highest risk tier an audit beat may run without approval
   audit_max_new: 3        # new audit beats per idle run, hard cap
@@ -50,27 +50,29 @@ Concurrent runs are real — a nightly trigger and a PR-merge trigger can fire m
 
 - **Acquire**: `git push --force-with-lease=refs/heads/beat/<id>: origin <base-sha>:refs/heads/beat/<id>` — succeeds only if the ref did not exist. Push rejected = another run (or a human in a Herdr session) holds the beat. Skip it, no retry.
 - **In-flight** = branch `beat/<id>` exists or an open PR from it exists.
-- **Stale** = no commits within `lease_ttl_hours` and no open PR. Delete the branch; the beat is `ready` again next selection.
+- **Stale** = no commits within `lease_ttl_hours` and no open PR. The run that held it died or stopped without landing anything, and it still spent an attempt: count it in Reconcile, then delete the branch. The beat is `ready` again next selection unless that count blocks it.
 - The spawner never touches a branch outside `beat/*` and `saga/*`, never pushes `main`, never merges anything — including its own PRs. Merging is a human act (or the repo's own auto-merge policy; not the spawner's call).
 
 ## The Run
 
 One reconciliation iteration. Every step is safe to kill and safe to repeat.
 
-1. **Orient** — read `.planning/saga-graph.yaml`. `gh pr list --state all` filtered to `beat/*` heads. Graph-first: if `.planning/codebase/MAP.json` exists, use `draht-tools graph-context` / `graph-impact` before grepping.
+1. **Orient** — read `.planning/saga-graph.yaml`. `gh pr list --state all` filtered to `beat/*` heads, plus open `saga/reconcile-*` PRs (mutations recorded but not yet merged). Graph-first: if `.planning/codebase/MAP.json` exists, use `draht-tools graph-context` / `graph-impact` before grepping.
 2. **Reconcile** — compute truth from GitHub:
    - merged PR for `beat/<id>` → beat is `done` (the work PR already flipped it; verify main agrees)
    - closed-unmerged PR → `attempts + 1`; at `max_attempts` → `status: blocked` (needs human)
-   - stale leases → delete branch
+   - stale lease → `attempts + 1`, with the same `max_attempts` rule. Delete the branch only once the reconcile PR carrying that increment is open, so a run killed in between loses no attempt. A stale lease whose increment already sits in an open `saga/reconcile-*` PR is not counted again.
    - durable mutations (attempts, blocked flips, new audit beats) land as one graph-file-only PR from `saga/reconcile-<YYYYMMDD-HHmm>`. No mutations, no PR.
 3. **Select** — ready set = `status: ready` ∧ all deps `done` ∧ (`risk` < high ∨ `approved`) ∧ not in-flight. Order riskiest-first — highest uncertainty × blast radius fails the graph cheapest, before effort is sunk into work it would obsolete (`/orchestrate` rule). Take up to `max_in_flight − |in-flight|`. Zero selected and zero in-flight → **Idle mode** below.
+   - Before spawning, run each selected beat's `check` once on main, per `loop-workflow`'s red-first rule. A check that already passes cannot tell a finished beat from no work: set the beat to `status: blocked` in the reconcile PR with the passing output quoted, do not spawn it, and select the next beat in its place. Keep each failing output; it is the beat PR's before evidence.
 4. **Spawn** — per selected beat: acquire the lease, then drive the inner cycle on the branch with your host's subagent mechanism, `/orchestrate` discipline throughout:
    - `architect` turns the spec into an atomic plan
    - `implementer` fan-out per plan — TDD red → green → refactor inside each task; tasks within a plan sequential, independent plans parallel
    - two-stage review: `spec-reviewer` first, `reviewer` second — never quality-review a spec-non-compliant diff
    - `verifier` runs the beat's `check` plus the suite; the orchestrating context **re-runs the check itself** — subagent claims are inputs, not verdicts (`verification-gate`)
    - `git-committer` produces atomic conventional commits; branch on every `STATUS:` line per the protocol — `BLOCKED` stops the beat, not the run
-5. **Land** — one PR per beat via `gh pr create --body-file` (never `--body` with multi-line markdown). Title `beat(B-014): <title>`. Body: spec, evidence (quoted check output, agent STATUS lines), risk notes — outcome first, evidence second, risk last. The PR's final commit flips its own beat to `status: done`, so the merge event is itself the done-signal on main.
+5. **Land** — one PR per beat via `gh pr create --body-file` (never `--body` with multi-line markdown). Title `beat(B-014): <title>`. Body per the `pr` skill: the beat's `spec` in Summary; under Evidence, the check failing on main (from Select) and passing on the branch, quoted, with the agent `STATUS:` lines; then Merge Danger. The PR's final commit flips its own beat to `status: done`, so the merge event is itself the done-signal on main.
+   - A beat that ended `BLOCKED` still lands, as a draft (`gh pr create --draft`) without the done flip, its body leading with the `BLOCKED` lines and the evidence so far. A beat blocked before any commit (an `architect` blocker, say) first pushes one `git commit --allow-empty` carrying the `BLOCKED` lines, since GitHub refuses a PR with no commits. The open draft holds the lease until a human takes the beat over or closes the PR, which counts the attempt.
 6. **Report** — end the session with the run summary in the same outcome/evidence/risk order: beats landed, beats skipped and why, mutations recorded, what remains unverified.
 
 ## Idle mode — the repo works on itself
@@ -95,7 +97,8 @@ Every loop needs a bound; an unbounded spawner is a bug, not ambition (`loop-wor
 
 | Bound | Mechanism |
 |---|---|
-| Per-beat retries | `max_attempts` closed-unmerged PRs → `blocked`, human required |
+| Per-beat retries | `max_attempts` spent attempts (closed-unmerged PRs, stale leases) → `blocked`, human required |
+| Vacuous check | a beat whose check passes on main before any work → `blocked`, never spawned |
 | Stall | same failure signature twice inside a beat → `BLOCKED`, do not re-dispatch on the same input |
 | Concurrency | `max_in_flight` across all runs, enforced by lease count |
 | Run size | routines carry daily run caps — batch all selectable beats into one run rather than one beat per run |

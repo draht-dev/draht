@@ -34,9 +34,9 @@ describe("generate-skills-artifacts: computeArtifacts is a pure function", () =>
 		expect(second).toEqual(first);
 	});
 
-	it("discovers 159 artifacts from the 44 canonical skills", () => {
+	it("discovers 166 artifacts from the 46 canonical skills", () => {
 		const artifacts = computeArtifacts(SKILLS_ROOT);
-		expect(artifacts.length).toBe(159);
+		expect(artifacts.length).toBe(166);
 	});
 
 	it("requires explicit invocation for Codex ad-hoc workflows and GSD lifecycle skills", () => {
@@ -47,6 +47,7 @@ describe("generate-skills-artifacts: computeArtifacts is a pure function", () =>
 			"draht-codex/skills/execute-phase/agents/openai.yaml",
 			"draht-codex/skills/fix/agents/openai.yaml",
 			"draht-codex/skills/gsd-workflow/agents/openai.yaml",
+			"draht-codex/skills/handoff/agents/openai.yaml",
 			"draht-codex/skills/init-project/agents/openai.yaml",
 			"draht-codex/skills/new-project/agents/openai.yaml",
 			"draht-codex/skills/next-milestone/agents/openai.yaml",
@@ -204,7 +205,7 @@ describe("generate-skills-artifacts: CLI, isolated in a temp output root", () =>
 	it("regenerated output into a temp root matches the real committed package files", () => {
 		run(["--output-root", tmpRoot]);
 		const generated = collectFiles(join(tmpRoot, "packages"));
-		expect(Object.keys(generated).length).toBe(159);
+		expect(Object.keys(generated).length).toBe(166);
 		for (const [relPath, content] of Object.entries(generated)) {
 			const committedPath = join(REPO_ROOT, "packages", relPath);
 			expect(readFileSync(committedPath, "utf8"), `${relPath} differs from the committed file`).toBe(content);

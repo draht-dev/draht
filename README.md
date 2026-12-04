@@ -108,7 +108,7 @@ draht ships prompt templates (slash commands), skills and subagent prompts that 
 **Slash commands** ([packages/coding-agent/prompts/commands](packages/coding-agent/prompts/commands)), invoked as `/name` in a session:
 
 - Project lifecycle (GSD, "Get Shit Done"): `/new-project`, `/init-project`, `/map-codebase`, `/discuss-phase`, `/plan-phase`, `/execute-phase`, `/verify-work`, `/next-milestone`, `/progress`, `/pause-work`, `/resume-work`
-- Everyday work: `/quick`, `/fix` (4-phase debugging protocol with TDD discipline), `/review` (parallel reviewer and security-auditor), `/atomic-commit`, `/resolve-conflicts`, `/why` (cited investigation of why code is the way it is)
+- Everyday work: `/handoff` (hand the current work to a fresh session or a colleague, no `.planning/` needed), `/quick`, `/fix` (4-phase debugging protocol with TDD discipline), `/review` (parallel reviewer and security-auditor), `/atomic-commit`, `/resolve-conflicts`, `/why` (cited investigation of why code is the way it is)
 - Thinking and coordination: `/brainstorm`, `/grill`, `/orchestrate` (dispatch specialist subagents), `/orchestrate-loop` (fresh subagent iterations until a deterministic check passes), `/triage` (classify an external issue report), `/questionnaire` (send a decision you can't answer alone to someone else), `/create-verification-skill`
 
 **Skills**, loaded by the model when a task matches, or forced with `/skill:name`. They come through two channels:

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- add the /handoff command, which writes a handoff document a fresh session, another host, or a colleague can continue from, with no `.planning/` needed (adapted from mattpocock/skills handoff, MIT)
+- add the pr skill for pull request bodies: Summary, before/after Evidence, and Merge Danger, under the repo's own PR template when it has one (adapted from mattpocock/skills pr, MIT)
+
+### Changed
+
+- /review accepts a git ref as its scope, stops before dispatching subagents when the ref does not resolve or the diff is empty, and finds a spec for spec-reviewer without GSD: a spec or issue named in the arguments, issue references in the reviewed commits, or a matching spec file (adapted from mattpocock/skills code-review, MIT)
+- loop-workflow states a red-first rule (run the check once before the first iteration; a check that already passes stops the loop), and orchestrate-loop and saga-spawner apply it
+- saga-spawner blocks a beat whose check already passes on main, counts stale leases as spent attempts, lands BLOCKED beats as draft PRs, and writes beat PR bodies per the pr skill
+- the draht router sends default handoffs to handoff and keeps pause-work for GSD projects
+
 ## [2026.11.24-1] - 2026-11-24
 
 ### Added

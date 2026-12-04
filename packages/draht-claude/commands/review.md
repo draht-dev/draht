@@ -1,6 +1,6 @@
 ---
 description: Code review and security audit of recent changes (parallel reviewer + security-auditor + optional spec-reviewer)
-argument-hint: "[scope]"
+argument-hint: "[scope | git ref] [spec path or issue]"
 allowed-tools: Bash, Read, Task
 ---
 
@@ -16,16 +16,20 @@ If no scope given, reviews all recent uncommitted changes.
 
 ## Steps
 1. Identify the scope:
-   - If argument given: use those files/directories/description as scope
+   - If the argument names a git ref (commit, branch, tag, `HEAD~3`): review `git diff <ref>...HEAD` and list `git log <ref>..HEAD --oneline`
+   - If the argument names files, directories, or a description: use that as scope
    - If no argument: run `git diff --stat` and `git diff --cached --stat` to find changes
+   - Before dispatching anything, confirm a ref resolves (`git rev-parse <ref>`) and the diff is non-empty. A bad ref or an empty diff stops the review here, not inside parallel subagents; with nothing uncommitted, suggest passing a ref such as the default branch.
 2. Determine the list of changed files and produce a scope summary.
    - Before reviewing, run `draht-tools graph-context <changed-files>` and `draht-tools graph-impact <changed-files>` for affected contexts + boundary/layer violations (if `.planning/codebase/MAP.json` is absent, run `draht-tools map-graph` first).
    - Subagents cannot run draht-tools: paste the affected-contexts / boundary-violation summary into the reviewer and security-auditor prompts below.
 
-3. **Detect spec context.** Look for a relevant plan in scope:
-   - If `$ARGUMENTS` mentions a phase/task/plan number → load that PLAN.md
-   - If `.planning/STATE.md` references an in-progress phase → check its plans for tasks matching the diff
-   - If no plan applies → spec-reviewer is skipped (ad-hoc review only)
+3. **Find the spec.** Take the first source that applies:
+   - a spec path, issue, or plan named in `$ARGUMENTS` (a GSD phase/task/plan number → that PLAN.md)
+   - an in-progress phase in `.planning/STATE.md` → its plans whose tasks match the diff
+   - issue references in the reviewed commits' messages (`#123`, `Closes #45`), fetched with `gh issue view` when available; paste the issue text into the spec-reviewer prompt, since subagents may not reach the tracker
+   - a spec file under `docs/`, `specs/`, or `.planning/` whose name matches the branch or the feature
+   - none found → spec-reviewer is skipped, and the report says no spec was available
 
 4. **Delegate to subagents in parallel via the Task tool** (dispatch all in the same assistant turn):
 
@@ -43,9 +47,9 @@ If no scope given, reviews all recent uncommitted changes.
      End with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`.
      ```
 
-   - **(If spec context exists)** Task tool with `subagent_type: "spec-reviewer"` and prompt:
+   - **(If step 3 found a spec)** Task tool with `subagent_type: "spec-reviewer"` and prompt:
      ```
-     Review the diff against the plan at <plan file path>. ONLY check spec compliance — does the diff implement exactly what the plan's <test>/<action>/<done> sections asked, no more, no less? Flag omissions and over-builds.
+     Review the diff against the spec at <spec path, issue URL, or pasted issue text>. ONLY check spec compliance — does the diff implement exactly what the spec asked (for a GSD plan, its <test>/<action>/<done> sections), no more, no less? Flag omissions and over-builds.
 
      Diff: <git diff range>
 
@@ -74,4 +78,4 @@ If no scope given, reviews all recent uncommitted changes.
 - Cite file paths and line numbers precisely
 - Do not restate the diff — focus on findings
 - If no issues found, state that explicitly
-- spec-reviewer only runs when a spec exists — ad-hoc reviews skip it
+- spec-reviewer runs only when step 3 finds a spec; otherwise the report says no spec was available

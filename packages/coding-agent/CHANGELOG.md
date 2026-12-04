@@ -11,6 +11,10 @@
 - /review accepts a git ref as its scope, stops before dispatching subagents when the ref does not resolve or the diff is empty, and finds a spec for spec-reviewer without GSD: a spec or issue named in the arguments, issue references in the reviewed commits, or a matching spec file (adapted from mattpocock/skills code-review, MIT)
 - /orchestrate-loop runs its check once before the first worker and stops when the check already passes
 
+### Fixed
+
+- `install.sh` (`curl -fsSL https://draht.dev/install.sh | bash`) installs current releases again: it allowed only 2 MiB of non-binary files beside the binary while releases carry about 8 MiB, and failed with "Archive decompressed data exceeds the expanded byte limit"; a failed provenance check now hints at `gh auth login`
+
 ## [2026.12.4-1] - 2026-12-04
 
 ### Fixed

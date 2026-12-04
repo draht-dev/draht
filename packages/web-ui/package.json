@@ -1,7 +1,8 @@
 {
 	"name": "@draht/web-ui",
-	"version": "2026.12.3-2",
+	"version": "2026.12.4-1",
 	"description": "Reusable web UI components for AI chat interfaces powered by @draht/ai",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",

@@ -15,12 +15,6 @@ Scope: $ARGUMENTS
 
 If no scope given, reviews all recent uncommitted changes.
 
-## Atomic Reasoning
-
-Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
-
-Check domain language compliance and bounded context boundaries.
-
 ## Steps
 1. Identify the scope:
    - If argument given: use those files/directories/description as scope

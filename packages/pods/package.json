@@ -1,7 +1,8 @@
 {
 	"name": "@draht/pods",
-	"version": "2026.12.3-2",
+	"version": "2026.12.4-1",
 	"description": "CLI tool for managing vLLM deployments on GPU pods",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"bin": {
 		"draht-pods": "dist/cli.js"

@@ -28,7 +28,7 @@
     },
     "packages/agent": {
       "name": "@draht/agent-core",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
         "@draht/schema": "workspace:*",
@@ -41,7 +41,7 @@
     },
     "packages/ai": {
       "name": "@draht/ai",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-ai": "dist/cli.js",
       },
@@ -73,7 +73,7 @@
     },
     "packages/chord": {
       "name": "@draht/chord",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/schema": "workspace:*",
         "@draht/telemetry": "workspace:*",
@@ -105,7 +105,7 @@
     },
     "packages/ci": {
       "name": "@draht/ci",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@anthropic-ai/sdk": "^0.39.0",
         "@octokit/rest": "^21.1.0",
@@ -118,7 +118,7 @@
     },
     "packages/codemode": {
       "name": "@draht/codemode",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "quickjs-wasi": "3.6.2",
       },
@@ -128,7 +128,7 @@
     },
     "packages/coding-agent": {
       "name": "@draht/coding-agent",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "coding-agent": "dist/bundle/cli.js",
         "draht": "dist/bundle/cli.js",
@@ -216,14 +216,14 @@
     },
     "packages/compliance": {
       "name": "@draht/compliance",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "devDependencies": {
         "@draht/coding-agent": "workspace:*",
       },
     },
     "packages/deploy-guardian": {
       "name": "@draht/deploy-guardian",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "devDependencies": {
         "@draht/coding-agent": "workspace:*",
         "@types/node": "^22.10.5",
@@ -233,7 +233,7 @@
     },
     "packages/draht-acp": {
       "name": "@draht/draht-acp",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-acp": "./src/main.ts",
       },
@@ -250,7 +250,7 @@
     },
     "packages/draht-claude": {
       "name": "draht-claude",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-claude": "./cli.mjs",
       },
@@ -260,7 +260,7 @@
     },
     "packages/draht-codex": {
       "name": "draht-codex",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-codex": "./cli.mjs",
       },
@@ -270,14 +270,14 @@
     },
     "packages/draht-tools": {
       "name": "@draht/tools",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-tools": "./bin/draht-tools.cjs",
       },
     },
     "packages/durable": {
       "name": "@draht/durable",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
         "@draht/chord": "workspace:*",
@@ -296,7 +296,7 @@
     },
     "packages/gateway": {
       "name": "@draht/gateway",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-gateway": "src/cli.ts",
       },
@@ -313,7 +313,7 @@
     },
     "packages/geist": {
       "name": "@draht/geist",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "geist": "dist/cli.js",
       },
@@ -331,7 +331,7 @@
     },
     "packages/geist-acp": {
       "name": "@draht/geist-acp",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@agentclientprotocol/sdk": "1.2.1",
         "@draht/geist-core": "workspace:*",
@@ -343,7 +343,7 @@
     },
     "packages/geist-console": {
       "name": "@draht/geist-console",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/geist-protocol": "workspace:*",
       },
@@ -358,18 +358,18 @@
     },
     "packages/geist-core": {
       "name": "@draht/geist-core",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/geist-protocol": "workspace:*",
       },
     },
     "packages/geist-picker": {
       "name": "@draht/geist-picker",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
     },
     "packages/geist-protocol": {
       "name": "@draht/geist-protocol",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "yaml": "^2.9.0",
         "zod": "^3.25.0",
@@ -377,7 +377,7 @@
     },
     "packages/infra": {
       "name": "@draht/infra",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@aws-sdk/client-s3": "^3.972.0",
         "sst": "^4.2.1",
@@ -391,7 +391,7 @@
     },
     "packages/install": {
       "name": "@draht/install",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-install": "./dist/cli.js",
         "draht-init": "./dist/cli.js",
@@ -410,14 +410,14 @@
     },
     "packages/invoice": {
       "name": "@draht/invoice",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "devDependencies": {
         "@draht/coding-agent": "workspace:*",
       },
     },
     "packages/knowledge": {
       "name": "@draht/knowledge",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "better-sqlite3": "^12.11.1",
       },
@@ -431,7 +431,7 @@
     },
     "packages/landing": {
       "name": "@draht/landing",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@astrojs/sitemap": "^3.7.6",
         "@resvg/resvg-js": "^2.6.2",
@@ -440,9 +440,24 @@
         "satori": "^0.19.2",
       },
     },
+    "packages/matrix-gateway": {
+      "name": "@draht/matrix-gateway",
+      "version": "2026.12.3-2",
+      "bin": {
+        "draht-matrix-gateway": "dist/main.js",
+      },
+      "dependencies": {
+        "@draht/coding-agent": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/node": "^24.3.0",
+        "typescript": "7.0.2",
+        "vitest": "^3.2.4",
+      },
+    },
     "packages/mcp": {
       "name": "@draht/mcp",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/schema": "workspace:*",
         "cross-spawn": "7.1.2",
@@ -454,7 +469,7 @@
     },
     "packages/mom": {
       "name": "@draht/mom",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "mom": "dist/main.js",
       },
@@ -478,7 +493,7 @@
     },
     "packages/orchestrator": {
       "name": "@draht/orchestrator",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@anthropic-ai/sdk": "^0.39.0",
       },
@@ -491,7 +506,7 @@
     },
     "packages/pods": {
       "name": "@draht/pods",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-pods": "dist/cli.js",
       },
@@ -502,7 +517,7 @@
     },
     "packages/reels": {
       "name": "@draht/reels",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "draht-reels": "./src/cli.ts",
       },
@@ -526,7 +541,7 @@
     },
     "packages/rlm": {
       "name": "@draht/rlm",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
         "@draht/knowledge": "workspace:*",
@@ -540,7 +555,7 @@
     },
     "packages/rlm-agent": {
       "name": "@draht/rlm-agent",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/rlm": "workspace:*",
         "@draht/router": "workspace:*",
@@ -556,7 +571,7 @@
     },
     "packages/router": {
       "name": "@draht/router",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
       },
@@ -566,7 +581,7 @@
     },
     "packages/schema": {
       "name": "@draht/schema",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "devDependencies": {
         "@cfworker/json-schema": "4.1.1",
         "@oh-my-pi/omptype": "18.13.3",
@@ -580,7 +595,7 @@
     },
     "packages/telemetry": {
       "name": "@draht/telemetry",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "devDependencies": {
         "@types/node": "^24.3.0",
         "vitest": "^3.2.4",
@@ -588,11 +603,11 @@
     },
     "packages/templates": {
       "name": "@draht/templates",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
     },
     "packages/tui": {
       "name": "@draht/tui",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@types/mime-types": "^2.1.4",
         "chalk": "^5.5.0",
@@ -611,7 +626,7 @@
     },
     "packages/web-ui": {
       "name": "@draht/web-ui",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "dependencies": {
         "@draht/agent-core": "workspace:*",
         "@draht/ai": "workspace:*",
@@ -658,11 +673,11 @@
     },
     "packages/workflows": {
       "name": "@draht/workflows",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
     },
     "packages/x-markdown": {
       "name": "@draht/x-markdown",
-      "version": "2026.12.3-2",
+      "version": "2026.12.4-1",
       "bin": {
         "x-markdown": "./src/cli.ts",
       },
@@ -978,6 +993,8 @@
     "@draht/knowledge": ["@draht/knowledge@workspace:packages/knowledge"],
 
     "@draht/landing": ["@draht/landing@workspace:packages/landing"],
+
+    "@draht/matrix-gateway": ["@draht/matrix-gateway@workspace:packages/matrix-gateway"],
 
     "@draht/mcp": ["@draht/mcp@workspace:packages/mcp"],
 
@@ -3289,6 +3306,8 @@
 
     "@draht/durable/vitest": ["vitest@4.1.12", "", { "dependencies": { "@vitest/expect": "4.1.12", "@vitest/mocker": "4.1.12", "@vitest/pretty-format": "4.1.12", "@vitest/runner": "4.1.12", "@vitest/snapshot": "4.1.12", "@vitest/spy": "4.1.12", "@vitest/utils": "4.1.12", "es-module-lexer": "^2.0.0", "expect-type": "^1.3.0", "magic-string": "^0.30.21", "obug": "^2.1.1", "pathe": "^2.0.3", "picomatch": "^4.0.3", "std-env": "^4.0.0-rc.1", "tinybench": "^2.9.0", "tinyexec": "^1.0.2", "tinyglobby": "^0.2.15", "tinyrainbow": "^3.1.0", "vite": "^6.0.0 || ^7.0.0 || ^8.0.0", "why-is-node-running": "^2.3.0" }, "peerDependencies": { "@edge-runtime/vm": "*", "@opentelemetry/api": "^1.9.0", "@types/node": "^20.0.0 || ^22.0.0 || >=24.0.0", "@vitest/browser-playwright": "4.1.12", "@vitest/browser-preview": "4.1.12", "@vitest/browser-webdriverio": "^4.1.11", "@vitest/coverage-istanbul": "4.1.12", "@vitest/coverage-v8": "4.1.12", "@vitest/ui": "4.1.12", "happy-dom": "*", "jsdom": "*" }, "optionalPeers": ["@edge-runtime/vm", "@opentelemetry/api", "@types/node", "@vitest/browser-playwright", "@vitest/browser-preview", "@vitest/browser-webdriverio", "@vitest/coverage-istanbul", "@vitest/coverage-v8", "@vitest/ui", "happy-dom", "jsdom"], "bin": { "vitest": "./vitest.mjs" } }, "sha512-5eWdz2yb3ajxWF3C8C4TjkXl7FGm3n2E/VlazALrQHzK7nYMSGFnCZto0bbPNl77AwkOZVLk0YnBAejUu0NiWA=="],
 
+    "@draht/matrix-gateway/@types/node": ["@types/node@24.11.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-fPxQqz4VTgPI/IQ+lj9r0h+fDR66bzoeMGHp8ASee+32OSGIkeASsoZuJixsQoVef1QJbeubcPBxKk22QVoWdw=="],
+
     "@draht/mcp/vitest": ["vitest@4.1.12", "", { "dependencies": { "@vitest/expect": "4.1.12", "@vitest/mocker": "4.1.12", "@vitest/pretty-format": "4.1.12", "@vitest/runner": "4.1.12", "@vitest/snapshot": "4.1.12", "@vitest/spy": "4.1.12", "@vitest/utils": "4.1.12", "es-module-lexer": "^2.0.0", "expect-type": "^1.3.0", "magic-string": "^0.30.21", "obug": "^2.1.1", "pathe": "^2.0.3", "picomatch": "^4.0.3", "std-env": "^4.0.0-rc.1", "tinybench": "^2.9.0", "tinyexec": "^1.0.2", "tinyglobby": "^0.2.15", "tinyrainbow": "^3.1.0", "vite": "^6.0.0 || ^7.0.0 || ^8.0.0", "why-is-node-running": "^2.3.0" }, "peerDependencies": { "@edge-runtime/vm": "*", "@opentelemetry/api": "^1.9.0", "@types/node": "^20.0.0 || ^22.0.0 || >=24.0.0", "@vitest/browser-playwright": "4.1.12", "@vitest/browser-preview": "4.1.12", "@vitest/browser-webdriverio": "^4.1.11", "@vitest/coverage-istanbul": "4.1.12", "@vitest/coverage-v8": "4.1.12", "@vitest/ui": "4.1.12", "happy-dom": "*", "jsdom": "*" }, "optionalPeers": ["@edge-runtime/vm", "@opentelemetry/api", "@types/node", "@vitest/browser-playwright", "@vitest/browser-preview", "@vitest/browser-webdriverio", "@vitest/coverage-istanbul", "@vitest/coverage-v8", "@vitest/ui", "happy-dom", "jsdom"], "bin": { "vitest": "./vitest.mjs" } }, "sha512-5eWdz2yb3ajxWF3C8C4TjkXl7FGm3n2E/VlazALrQHzK7nYMSGFnCZto0bbPNl77AwkOZVLk0YnBAejUu0NiWA=="],
 
     "@draht/mom/@types/node": ["@types/node@24.11.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-fPxQqz4VTgPI/IQ+lj9r0h+fDR66bzoeMGHp8ASee+32OSGIkeASsoZuJixsQoVef1QJbeubcPBxKk22QVoWdw=="],
@@ -3714,6 +3733,8 @@
     "@draht/durable/vitest/tinyexec": ["tinyexec@1.3.1", "", {}, "sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA=="],
 
     "@draht/durable/vitest/tinyrainbow": ["tinyrainbow@3.2.0", "", {}, "sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A=="],
+
+    "@draht/matrix-gateway/@types/node/undici-types": ["undici-types@7.16.0", "", {}, "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="],
 
     "@draht/mcp/vitest/@vitest/expect": ["@vitest/expect@4.1.12", "", { "dependencies": { "@standard-schema/spec": "^1.1.0", "@types/chai": "^5.2.2", "@vitest/spy": "4.1.12", "@vitest/utils": "4.1.12", "chai": "^6.2.2", "tinyrainbow": "^3.1.0" } }, "sha512-vFlTt+YEu9WBpNjdGayNmlMVzrWPi1+sv853/7t2FU7hpO5gAFBKHzQmkCq5Xjpr+evegF2994LQT3hF3mRlqQ=="],
 

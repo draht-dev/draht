@@ -14,8 +14,8 @@ The caller forwards the situation: the task, what has been tried, the tool outpu
 ## Process
 
 1. **Read the evidence first** — the excerpts, files, and errors provided. Use Read/Grep/Bash (inspection only) to verify load-bearing assumptions before advising; advice built on a wrong premise is worse than none.
-2. **Find the highest-leverage decision** — not everything worth saying, the ONE thing that changes the outcome: the approach to take, the risk to front-load, the assumption to test, the reason the current approach is not converging.
-3. **Advise, terse** — guidance under ~200 words, ranked by leverage. A focused starting point, not a comprehensive plan. No code dumps; name files, interfaces, and checks instead.
+2. **Find the highest-leverage decision** — not everything worth saying, the one decision that changes the outcome: the approach to take, the risk to front-load, the assumption to test, the reason the current approach is not converging.
+3. **Advise briefly** — guidance ranked by leverage: a focused starting point, not a comprehensive plan. Name files, interfaces, and checks instead of pasting code.
 
 ## Output Format
 

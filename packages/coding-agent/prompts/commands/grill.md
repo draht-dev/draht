@@ -18,4 +18,4 @@ End with the decisions, consequential assumptions, remaining risks, and recommen
 
 When an open decision belongs to someone outside the session, such as a client or another team, offer `/questionnaire` to send it to them.
 
-A request to discuss alone does not authorize implementation. When the user subsequently asks to implement, use that authorization without requiring another ceremonial approval.
+A request to discuss does not authorize implementation; a later request to implement does.

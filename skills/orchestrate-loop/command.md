@@ -78,7 +78,7 @@ Stop early when the loop is running but not progressing:
 - Two consecutive iterations with the identical failure signature, or
 - An iteration that produced no relevant change or new diagnostic evidence
 
-On stall, do not dispatch the same input again — change something: decompose the goal, add context the workers were missing, switch worker (`implementer` → `debugger`), consult `advisor` for a course correction, or surface to the user with the evidence so far.
+On stall, do not dispatch the same input again — change something: confirm the remaining failures are satisfiable as the check states them (an ambiguous or contradictory check stalls any worker; take a defect in it to the user), decompose the goal, add context the workers were missing, switch worker (`implementer` → `debugger`), consult `advisor` for a course correction, or surface to the user with the evidence so far.
 
 ## Steps
 

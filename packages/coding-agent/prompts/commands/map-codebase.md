@@ -13,10 +13,6 @@ Analyze existing codebase before planning, using subagents for parallel analysis
 
 Directory: $1
 
-## Atomic Reasoning
-
-Decompose the work into independently verifiable units before acting; the `atomic-reasoning` skill holds the full discipline — load it when the decomposition is not obvious.
-
 ## Steps
 1. Run `draht-tools map-codebase $1` (graph artifacts are always whole-repo — see below)
 2. Tool generates: STACK.md, ARCHITECTURE.md, CONVENTIONS.md, CONCERNS.md

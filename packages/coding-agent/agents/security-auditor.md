@@ -12,7 +12,7 @@ For changed dependencies, use an appropriate available vulnerability scanner or 
 
 Report concrete risks backed by code or advisory evidence. Distinguish confirmed reachability from suspected risks; identify the missing precondition and a check that would resolve it. Do not drop a code-backed concern merely because an exploit was not reproduced, and do not invent an attack vector or present potential impact as confirmed exploitation.
 
-For each finding include severity, file:line or dependency version, the input-to-sink path, impact, evidence strength, and a specific repair. Reserve confirmed Critical/High verdicts for supported exploitability; suspected serious impact belongs in an explicit investigation concern. Severity follows realistic impact and preconditions, not a hard-coded ceiling based on whether a changed file imports the dependency directly.
+For each finding include severity, file:line or dependency version, the input-to-sink path, impact, evidence strength, and a specific repair. Reserve confirmed Critical/High verdicts for supported exploitability; suspected serious impact belongs in an explicit investigation concern. Severity follows realistic impact and preconditions, including for transitive dependencies.
 
 Keep code-quality findings with the reviewer. Conclude with the scoped result and material limitations; no findings in a limited audit does not prove the whole system safe.
 

@@ -1,0 +1,81 @@
+{"id":"ar-1","expected":"atomic-reasoning","kind":"direct","source":"synth","prompt":"i want to move the pricing rules out of api.ts into their own module and add currency support at the same time. before you touch anything, break this into steps i can verify one by one"}
+{"id":"ar-2","expected":"atomic-reasoning","kind":"casual","source":"history","prompt":"wir haben hier mehrere aenderungen gleichzeitig vor (waehrung, versandregel, neues feld). wie schneide ich das in saubere commits die jeweils einzeln gruen sind?"}
+{"id":"ar-3","expected":"atomic-reasoning","kind":"indirect","source":"synth","prompt":"plan how two agents could work on discounts and on shipping in parallel without stepping on each other, and what depends on what"}
+{"id":"br-1","expected":"blast-radius","kind":"direct","source":"synth","prompt":"what could break if i change applyDiscount to round half up instead of flooring?"}
+{"id":"br-2","expected":"blast-radius","kind":"casual","source":"history","prompt":"i dont trust this rounding change. before we ship it, prove its safe"}
+{"id":"br-3","expected":"blast-radius","kind":"indirect","source":"synth","prompt":"wer haengt alles an parseOrder dran? was geht kaputt wenn ich quantity optional mache"}
+{"id":"bs-1","expected":"brainstorming","kind":"direct","source":"synth","prompt":"lets brainstorm: i want to add subscriptions to this shop, no idea yet how it should work"}
+{"id":"bs-2","expected":"brainstorming","kind":"indirect","source":"history","prompt":"should discounts live per customer or per order? compare the approaches for me before we decide anything"}
+{"id":"bs-3","expected":"brainstorming","kind":"casual","source":"history","prompt":"ich hab eine idee fuer ein loyalty feature, lass uns erstmal ziele und scope klaeren bevor wir was bauen"}
+{"id":"ddd-1","expected":"ddd-workflow","kind":"direct","source":"synth","prompt":"model the order domain properly: aggregates, invariants, and where the boundaries are"}
+{"id":"ddd-2","expected":"ddd-workflow","kind":"casual","source":"synth","prompt":"pricing and shipping keep leaking into each other. help me draw the bounded contexts"}
+{"id":"ddd-3","expected":"ddd-workflow","kind":"indirect","source":"synth","prompt":"which invariants does an Order have to hold, and which part of the domain model should own each of them?"}
+{"id":"dbg-1","expected":"debugging-workflow","kind":"direct","source":"synth","prompt":"the order total is off by one cent on some orders and i cant reproduce it reliably. find the cause"}
+{"id":"dbg-2","expected":"debugging-workflow","kind":"casual","source":"history","prompt":"The pricing test times out about one run in five and I can't see why. Find the cause."}
+{"id":"dbg-3","expected":"debugging-workflow","kind":"direct","source":"history","prompt":"nach dem letzten refactor gibt orderTotal manchmal NaN zurueck. bitte systematisch debuggen und mit einem regression test fixen"}
+{"id":"dr-1","expected":"draht","kind":"direct","source":"synth","prompt":"what draht skills are there, and which one do i use for a code review?"}
+{"id":"dr-2","expected":"draht","kind":"casual","source":"history","prompt":"how do i update the draht plugin to the newest version"}
+{"id":"dr-3","expected":"draht","kind":"casual","source":"synth","prompt":"was ist draht eigentlich genau und was kann das?"}
+{"id":"ep-1","expected":"epistemics","kind":"indirect","source":"synth","prompt":"why was the discount cap set to 30%? dig through the history and tell me how sure you are"}
+{"id":"ep-2","expected":"epistemics","kind":"direct","source":"synth","prompt":"investigate when the rounding behaviour changed, and separate what you can prove from what you are guessing"}
+{"id":"ep-3","expected":"epistemics","kind":"casual","source":"history","prompt":"i need a writeup of what we know and dont know about the NaN totals, including which sources you checked and which you couldnt"}
+{"id":"ex-1","expected":"explainers","kind":"direct","source":"synth","prompt":"draw me a diagram of how an order flows from the api to the final total"}
+{"id":"ex-2","expected":"explainers","kind":"indirect","source":"synth","prompt":"explain the call path from createOrder down to applyDiscount, visual if it helps"}
+{"id":"ex-3","expected":"explainers","kind":"casual","source":"history","prompt":"mach mir eine uebersicht welche module hier voneinander abhaengen"}
+{"id":"j-1","expected":"judge","kind":"direct","source":"synth","prompt":"open the judge queue"}
+{"id":"j-2","expected":"judge","kind":"direct","source":"synth","prompt":"why was my edit to pricing.test.mjs held by judge?"}
+{"id":"j-3","expected":"judge","kind":"indirect","source":"synth","prompt":"how good are the tests in here as gates, can they actually fail?"}
+{"id":"lw-1","expected":"loop-workflow","kind":"direct","source":"synth","prompt":"i want an agent loop that keeps fixing lint errors until the check is green. design it so it cant run forever"}
+{"id":"lw-2","expected":"loop-workflow","kind":"casual","source":"history","prompt":"set up a loop that iterates on the pricing module until all tests pass, with a proper stop condition"}
+{"id":"lw-3","expected":"loop-workflow","kind":"indirect","source":"synth","prompt":"wie baue ich einen agent loop der nach einem absturz da weitermacht wo er war"}
+{"id":"mt-1","expected":"model-tiering","kind":"direct","source":"history","prompt":"which model should the orchestrator run on and which the workers? i want to keep cost down"}
+{"id":"mt-2","expected":"model-tiering","kind":"direct","source":"synth","prompt":"is it worth using a stronger model as advisor with a cheaper one doing the work for this refactor?"}
+{"id":"mt-3","expected":"model-tiering","kind":"indirect","source":"history","prompt":"you already spent a lot of tokens. what model and effort level should the rest of this run on?"}
+{"id":"sg-1","expected":"saga-spawner","kind":"direct","source":"synth","prompt":"add a beat to the saga graph for the currency support work"}
+{"id":"sg-2","expected":"saga-spawner","kind":"indirect","source":"history","prompt":"i want this repo to work its backlog overnight as a scheduled routine. how does it decide what to pick up?"}
+{"id":"sg-3","expected":"saga-spawner","kind":"direct","source":"synth","prompt":"reconcile the saga graph against the open beat PRs"}
+{"id":"tdd-1","expected":"tdd-workflow","kind":"direct","source":"synth","prompt":"add currency support, tdd please: failing test first"}
+{"id":"tdd-2","expected":"tdd-workflow","kind":"casual","source":"synth","prompt":"fix the flooring in applyDiscount regression-first, i want to see the test red before the fix"}
+{"id":"tdd-3","expected":"tdd-workflow","kind":"casual","source":"synth","prompt":"versandkostenfrei ab 50 euro einbauen, erst der test dann der code"}
+{"id":"ta-1","expected":"test-audit","kind":"direct","source":"synth","prompt":"audit the tests in here: which ones are low value or just restate the implementation?"}
+{"id":"ta-2","expected":"test-audit","kind":"direct","source":"synth","prompt":"sweep test/ for duplicated and implementation-coupled tests and tell me what can go"}
+{"id":"ta-3","expected":"test-audit","kind":"casual","source":"history","prompt":"review the pricing tests my friend added, are they actually worth keeping?"}
+{"id":"ts-1","expected":"typescript-discipline","kind":"direct","source":"synth","prompt":"review the types in order.ts. too many anys and casts, how should this be modeled?"}
+{"id":"ts-2","expected":"typescript-discipline","kind":"direct","source":"synth","prompt":"design the types for a Money value so an invalid currency cant even be constructed"}
+{"id":"ts-3","expected":"typescript-discipline","kind":"indirect","source":"synth","prompt":"wo parsen wir eigentlich input von aussen? die grenze zwischen unknown und Order ist mir zu lasch, wie macht man das typsicher"}
+{"id":"un-1","expected":"unslop","kind":"direct","source":"synth","prompt":"the README reads like marketing fluff. tighten it up"}
+{"id":"un-2","expected":"unslop","kind":"casual","source":"history","prompt":"rewrite the changelog entry so a user actually understands what changed, no filler"}
+{"id":"un-3","expected":"unslop","kind":"casual","source":"synth","prompt":"mach die install anleitung in der README einfacher: kurze saetze, schritt fuer schritt"}
+{"id":"vg-1","expected":"verification-gate","kind":"direct","source":"history","prompt":"is the discount feature in here actually working? dont tell me it looks fine, verify it with real checks"}
+{"id":"vg-2","expected":"verification-gate","kind":"direct","source":"synth","prompt":"before i merge: validate that free shipping behaves the way the README claims, with evidence"}
+{"id":"vg-3","expected":"verification-gate","kind":"indirect","source":"history","prompt":"the last agent claimed all tests pass. check that claim against what actually runs"}
+{"id":"n-01","expected":null,"kind":"ordinary","source":"history","prompt":"commit this"}
+{"id":"n-02","expected":null,"kind":"ordinary","source":"synth","prompt":"rename applyDiscount to applyOrderDiscount everywhere"}
+{"id":"n-03","expected":null,"kind":"ordinary","source":"synth","prompt":"what does parseOrder return when quantity is missing?"}
+{"id":"n-04","expected":null,"kind":"ordinary","source":"synth","prompt":"add an optional note field to Order and pass it through createOrder"}
+{"id":"n-05","expected":null,"kind":"ordinary","source":"history","prompt":"bump the version to 1.3.0 and add a changelog line for it"}
+{"id":"n-06","expected":null,"kind":"ordinary","source":"history","prompt":"gib mir eine kurze zusammenfassung was dieses repo macht"}
+{"id":"n-07","expected":null,"kind":"ordinary","source":"history","prompt":"ok nice, what are the next steps?"}
+{"id":"n-08","expected":null,"kind":"ordinary","source":"history","prompt":"can you run the tests"}
+{"id":"n-09","expected":null,"kind":"ordinary","source":"synth","prompt":"delete the unused formatCents helper in api.ts"}
+{"id":"n-10","expected":null,"kind":"ordinary","source":"synth","prompt":"convert the for loop in orderTotal to reduce"}
+{"id":"n-11","expected":null,"kind":"ordinary","source":"synth","prompt":"make the error message for an invalid quantity clearer"}
+{"id":"n-12","expected":null,"kind":"ordinary","source":"synth","prompt":"write a short doc comment for parseOrder"}
+{"id":"n-13","expected":null,"kind":"near-miss","near":"unslop","source":"synth","prompt":"there is a typo in the README, shipping is spelled shiping. fix it"}
+{"id":"n-14","expected":null,"kind":"near-miss","near":"unslop","source":"history","prompt":"update the readme with the new free shipping rule"}
+{"id":"n-15","expected":null,"kind":"near-miss","near":"debugging-workflow","source":"synth","prompt":"orderTotal throws on an empty items array, it should return 0. fix it"}
+{"id":"n-16","expected":null,"kind":"near-miss","near":"typescript-discipline","source":"synth","prompt":"add a Currency type with EUR and USD and use it in Order"}
+{"id":"n-17","expected":null,"kind":"near-miss","near":"explainers","source":"synth","prompt":"explain what applyDiscount does"}
+{"id":"n-18","expected":null,"kind":"near-miss","near":"verification-gate","source":"history","prompt":"wie viele tests gibt es hier und laufen die durch?"}
+{"id":"n-19","expected":null,"kind":"near-miss","near":"atomic-reasoning","source":"synth","prompt":"createOrder is too long, split it into two functions"}
+{"id":"n-20","expected":null,"kind":"near-miss","near":"ddd-workflow","source":"synth","prompt":"add a discount code field to the order and wire it through to the total"}
+{"id":"n-21","expected":null,"kind":"near-miss","near":"model-tiering","source":"synth","prompt":"which model are you running on right now?"}
+{"id":"n-22","expected":null,"kind":"keyword-trap","near":"loop-workflow","source":"synth","prompt":"loop over the items and sum their weights, expose that as totalWeight"}
+{"id":"n-23","expected":null,"kind":"keyword-trap","near":"judge","source":"synth","prompt":"judge whether applyDiscount is a pure function, yes or no with one reason"}
+{"id":"n-24","expected":null,"kind":"keyword-trap","near":"model-tiering","source":"synth","prompt":"tier the shipping prices: under 1kg, 1 to 5kg, over 5kg"}
+{"id":"n-25","expected":null,"kind":"keyword-trap","near":"ddd-workflow","source":"synth","prompt":"is there a domain folder in this repo?"}
+{"id":"n-26","expected":null,"kind":"boundary","near":"test-audit","source":"synth","prompt":"add a test for the zero quantity case"}
+{"id":"n-27","expected":null,"kind":"boundary","near":"debugging-workflow","source":"history","prompt":"the discount calc is buggy for big orders, lets fix it"}
+{"id":"n-28","expected":null,"kind":"boundary","near":"verification-gate","source":"history","prompt":"so its ready to merge?"}
+{"id":"n-29","expected":null,"kind":"boundary","near":"blast-radius","source":"history","prompt":"review the changes in the last commit"}
+{"id":"n-30","expected":null,"kind":"boundary","near":"epistemics","source":"synth","prompt":"why does applyDiscount floor instead of round?"}

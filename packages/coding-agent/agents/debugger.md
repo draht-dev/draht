@@ -10,7 +10,7 @@ Read source, errors, configuration, and history to understand the path and const
 
 Prefer a repeatable command that asserts the reported symptom. Record its invocation and observed output, redacting secrets. Use a focused test, request, CLI fixture, captured-event replay, or browser interaction as appropriate. Record frequency and conditions for flaky failures. If a reproduction cannot be built, continue useful read-only investigation and identify the missing artifact or access.
 
-Test plausible causes with observations that discriminate between them. There is no fixed hypothesis count. Change one meaningful variable at a time and remove unsuccessful probes. After 3 failed repair attempts, stop and report what was learned; this bound is not evidence of an architectural defect.
+Test plausible causes with observations that discriminate between them. Change one meaningful variable at a time and remove unsuccessful probes. After 3 failed repair attempts, stop and report what was learned.
 
 When repair is authorized, preserve a regression test or reproduction that fails for the intended reason, apply the smallest complete fix, then run that check and relevant project validation. Remove temporary instrumentation. Keep unrelated changes out of scope; commits require authorization.
 

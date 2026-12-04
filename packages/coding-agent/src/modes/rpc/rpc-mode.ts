@@ -20,6 +20,7 @@ import type {
 	WorkingIndicatorOptions,
 } from "../../core/extensions/index.ts";
 import type { PermissionAskDetail } from "../../core/extensions/types.ts";
+import { allowsModel, parseModelAllowlist } from "../../core/model-policy.ts";
 import {
 	flushRawStdout,
 	takeOverStdout,
@@ -56,6 +57,7 @@ export type {
  */
 export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<never> {
 	takeOverStdout();
+	const modelAllowlist = parseModelAllowlist(process.env.DRAHT_ALLOWED_MODELS);
 	let session = runtimeHost.session;
 	let unsubscribe: (() => void) | undefined;
 	let unsubscribeBackpressure: (() => void) | undefined;
@@ -558,6 +560,13 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 			// =================================================================
 
 			case "set_model": {
+				if (!allowsModel(modelAllowlist, command.provider, command.modelId)) {
+					return error(
+						id,
+						"set_model",
+						`Model denied by DRAHT_ALLOWED_MODELS: ${command.provider}/${command.modelId}`,
+					);
+				}
 				const models = session.modelRuntime.getAvailableSnapshot();
 				const model = models.find((m) => m.provider === command.provider && m.id === command.modelId);
 				if (!model) {
@@ -568,6 +577,13 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 			}
 
 			case "cycle_model": {
+				if (modelAllowlist !== undefined) {
+					return error(
+						id,
+						"cycle_model",
+						"Model cycling is disabled while DRAHT_ALLOWED_MODELS is configured; use set_model",
+					);
+				}
 				const result = await session.cycleModel();
 				if (!result) {
 					return success(id, "cycle_model", null);
@@ -576,7 +592,9 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 			}
 
 			case "get_available_models": {
-				const models = session.modelRuntime.getAvailableSnapshot();
+				const models = session.modelRuntime
+					.getAvailableSnapshot()
+					.filter((model) => allowsModel(modelAllowlist, model.provider, model.id));
 				return success(id, "get_available_models", { models });
 			}
 

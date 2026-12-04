@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.4-1] - 2026-12-04
 
 ### Fixed
 
-- omit credential-resolver shell commands from failure messages so inline secrets are not copied into diagnostics
+- keep resolver commands out of failure messages
 
 ## [2026.12.3-2] - 2026-12-03
 

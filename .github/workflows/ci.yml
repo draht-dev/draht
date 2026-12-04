@@ -93,8 +93,13 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Enable and verify Drahtbank isolation
-        if: matrix.shard == 'coding-agent'
+      # Ubuntu 24.04 restricts unprivileged user namespaces, and both fail-closed
+      # sandboxes these shards test need one: rlm's REPL sandbox (`rest`, and
+      # coding-agent's rlm-cli test) and Drahtbank's isolation (`coding-agent`).
+      # Without this step their suites skip. DRAHT_TEST_REQUIRE_SANDBOX on the
+      # Test step turns such a skip into a failure.
+      - name: Enable user namespaces for unshare
+        if: matrix.shard != 'gateway'
         shell: bash
         run: |
           # Permit the namespace launcher on Ubuntu without changing other AppArmor profiles.
@@ -108,6 +113,11 @@ jobs:
           }
           PROFILE
           fi
+
+      - name: Verify Drahtbank isolation
+        if: matrix.shard == 'coding-agent'
+        shell: bash
+        run: |
           # Run as the normal runner user; failure must stop this job before the suite.
           node --input-type=module <<'JS'
           import { mkdtempSync, rmSync } from "node:fs";
@@ -137,6 +147,8 @@ jobs:
       #     --out packages/gateway/src/__tests__/fixtures/tailnet-identity.captured.json
       # Do not skip, exclude or continue-on-error this step to go green.
       - name: Test
+        env:
+          DRAHT_TEST_REQUIRE_SANDBOX: "1"
         run: node scripts/ci-test-matrix.mjs --run "${{ matrix.shard }}"
 
   # The two script suites run as their own jobs for the same reason the packages

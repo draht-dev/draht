@@ -985,17 +985,18 @@ export function createChildPermissionAsker(
 }
 
 /**
- * What a spawned child takes from this session's permissions: the mode it starts in, and who
- * answers the asks its own gate cannot.
+ * What a spawned child takes from this session's permissions: the mode it starts in, who
+ * answers the asks its own gate cannot, and the project trust that decides which rules it loads.
  */
 export function childPermissionContext(
 	ctx: ExtensionContext,
 	session: PolyphaseSession,
 	agentLabel: string,
-): Pick<AgentRunContext, "env" | "onPermissionAsk"> {
+): Pick<AgentRunContext, "env" | "onPermissionAsk" | "trustedProjectCwd"> {
 	return {
 		env: permissionEnv(session),
 		onPermissionAsk: createChildPermissionAsker(ctx, session, { agentLabel, upstream: getParentPermissionBridge() }),
+		trustedProjectCwd: ctx.isProjectTrusted() ? ctx.cwd : undefined,
 	};
 }
 

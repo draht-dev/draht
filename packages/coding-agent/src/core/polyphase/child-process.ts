@@ -103,6 +103,12 @@ export function buildChildInvocation(
 
 	if (agent.disableExtensions) args.push("--no-extensions");
 
+	// Without this, a child of a session-only trusted parent finds no stored decision, runs
+	// untrusted, and skips the project's permission rules: it could write what the parent may not.
+	if (run?.trustedProjectCwd !== undefined && path.resolve(spec.cwd) === path.resolve(run.trustedProjectCwd)) {
+		args.push("--approve");
+	}
+
 	const excludeTools = [WORKFLOW_TOOL_NAME, DUET_DELEGATE_TOOL_NAME, ...(run?.excludeTools ?? [])];
 	args.push("--exclude-tools", [...new Set(excludeTools)].join(","));
 

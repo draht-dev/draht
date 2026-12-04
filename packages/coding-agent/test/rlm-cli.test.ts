@@ -210,6 +210,20 @@ const HAS_USERNS =
 		stdio: "ignore",
 	}).status === 0;
 
+/**
+ * CI sets DRAHT_TEST_REQUIRE_SANDBOX=1 for its test shards. There a missing
+ * prerequisite fails this file instead of skipping the end-to-end test. Same
+ * guard as packages/rlm/test/sandbox-prereqs.ts.
+ */
+if (process.env.DRAHT_TEST_REQUIRE_SANDBOX === "1" && (!HAS_PYTHON3 || !HAS_USERNS)) {
+	const missing = [!HAS_PYTHON3 && "python3", !HAS_USERNS && "unprivileged user namespaces for `unshare`"].filter(
+		(name): name is string => typeof name === "string",
+	);
+	throw new Error(
+		`DRAHT_TEST_REQUIRE_SANDBOX=1, but this host lacks ${missing.join(" and ")}: the sandbox tests would be skipped`,
+	);
+}
+
 describe("handleRlmCommand", () => {
 	let tmpDir: string | undefined;
 	let originalCwd: string;

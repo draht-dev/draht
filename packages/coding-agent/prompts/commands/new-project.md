@@ -16,7 +16,7 @@ Description: $ARGUMENTS
 ## Steps
 1. Run `draht-tools init` to check preconditions
 2. If existing code detected, run `draht-tools map-codebase` first
-3. Clarify material gaps in the problem, scope, constraints, and success criteria; use existing answers and repository evidence before asking:
+3. Clarify material gaps in the problem, scope, constraints, and success criteria; use existing answers and repository evidence before asking. Stop when you have the problem, audience, MVP scope, constraints, and success criteria.
 4. Run `draht-tools create-project` with gathered info
 5. Run `draht-tools create-domain-model` to define bounded contexts, entities, and ubiquitous language
 6. Create `.planning/DOMAIN.md` with:
@@ -53,8 +53,5 @@ A fresh session between steps is optional. Do NOT suggest `/next-milestone` unti
 - Group related questions and ask only those that change a material decision.
 - Questions that depend on still-open answers wait for a later round
 - Investigate repository facts directly; delegate independent research when useful.
-- Follow threads based on answers
-- Use examples ("Like Stripe Checkout, or custom?")
 - Distinguish user decisions from reasonable implementation assumptions; clarify only blocking ambiguity
 - Respect explicit requirements; clarify the intended outcome when it is unclear.
-- Stop when you have: problem, audience, MVP scope, constraints, success criteria

@@ -5,28 +5,24 @@ description: Choose executor, advisor, and orchestrator models when configuring 
 
 # Model Tiering
 
-Use an executor for routine work and a stronger advisor or orchestrator where its judgment improves the result. Select available models from the host's current catalog.
+Choose the model and its effort level together, from the host's current catalog, and judge the choice by cost per accepted result, not price per token.
+
+Start with one strong model at a lower effort level. A stronger model at low or medium effort often finishes the same work in fewer tokens than a cheaper model at high effort, so it can cost less and score higher. Raise effort only where a measured result improves; move work to a cheaper model only where that model passes the same checks. Add a second tier when one of the patterns below fits the workload.
 
 - **Advisor tier** — a model with stronger performance on the task's difficult decisions
 - **Executor tier** — a faster or cheaper model capable of the implementation work
 
-Tiering does not guarantee savings or better results. Compare executor-only, executor-with-advisor, and stronger-model-only runs on representative tasks; measure accepted results, total billed tokens, latency, and retries. Re-evaluate when model versions or workflow prompts change. API behavior and current guidance: <https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool>.
+Tiering does not guarantee savings or better results. Compare stronger-model-at-lower-effort, executor-only, and executor-with-advisor runs on representative tasks; measure accepted results, total billed tokens, latency, and retries. Re-evaluate when model versions or workflow prompts change. API behavior and current guidance: <https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool>.
 
 ## Pattern 1 — Advisor: the executor pulls intelligence down
 
-Run the session on the executor tier; dispatch the `advisor` agent (pinned to the strongest tier) rarely and deliberately:
+Run the session on the executor tier and dispatch the `advisor` agent (pinned to the strongest tier) when a concrete unresolved decision would benefit from a stronger model: before committing to an interpretation on a hard task, or when an approach is not converging. Give it the question and the evidence gathered so far.
 
-- **Once early** — after orientation (finding files, reading what's there) but BEFORE substantive work: writing, committing to an interpretation, building on an assumption
-- **When stuck** — recurring errors, an approach that is not converging, results that don't fit
-- **Once before declaring done** on hard tasks — after writes and test output exist; save the deliverable before the consult and commit only when the task authorizes it
-
-Weigh the advice heavily; the user's instructions, empirical failure, and primary sources override it. If your evidence points one way and the advisor points another, don't silently switch — surface the conflict in one reconcile consult ("I found X, you suggest Y — which constraint breaks the tie?").
-
-Target ~1–3 consults per task. On short reactive tasks where the next action is dictated by output just read, skip the advisor — its value is highest before the approach crystallizes.
+Weigh the advice heavily; the user's instructions, empirical failure, and primary sources override it. If your evidence points one way and the advisor points another, surface the conflict in one reconcile consult ("I found X, you suggest Y — which constraint breaks the tie?") instead of silently switching.
 
 ## Pattern 2 — Orchestrator: the strong model pushes work down
 
-Run orchestrating sessions (`/orchestrate`, `/orchestrate-loop`, `/plan-phase`, `/execute-phase`) on the strongest tier and let workers execute on the executor tier. The orchestrator plans, decomposes, dispatches, and verifies; workers burn the volume tokens at the lower rate.
+An orchestrating session (`/orchestrate`, `/orchestrate-loop`, `/plan-phase`, `/execute-phase`) can run on a stronger model than its workers: it plans, decomposes, dispatches, and verifies, while bounded worker tasks go to models that pass the relevant checks. Keep one model when a cheaper worker has not demonstrated acceptable results.
 
 Pin worker models per agent via the plugin's `configure` command (it writes `model:` into the agent frontmatter). Keep `spec-reviewer` and the final verification gate on a strong tier — verifier quality bounds loop quality.
 
@@ -34,6 +30,7 @@ Pin worker models per agent via the plugin's `configure` command (it writes `mod
 
 | Workload | Pattern |
 |---|---|
+| Routine work that one model handles | No tiering — one strong model, effort lowered until results change |
 | Mostly mechanical, occasional hard decisions | Advisor — one context, rare consults |
 | Sustained planning and decomposition quality needed | Orchestrator — the strong model steers throughout |
 | Long loops (`/orchestrate-loop`) | Orchestrator, with `advisor` consulted on stall |

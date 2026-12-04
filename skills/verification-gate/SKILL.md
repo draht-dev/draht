@@ -11,7 +11,7 @@ Report a result only when the evidence supports it. Run the relevant checks, rea
 
 Record the command, working directory, outcome, and the code/configuration state it checked. A commit alone does not identify a dirty worktree; include relevant uncommitted changes or use the project's content-based verification record.
 
-Reuse a passing result when its inputs and execution environment are unchanged and it covers the claim. Rerun after relevant source, tests, configuration, dependencies, or environment changes. If input tracking is incomplete or freshness cannot be established, rerun the affected check. Do not rerun solely because another message or agent boundary intervened.
+Reuse a passing result when its inputs and execution environment are unchanged and it covers the claim. Rerun after relevant source, tests, configuration, dependencies, or environment changes. If input tracking is incomplete or freshness cannot be established, rerun the affected check. A new message or agent boundary alone does not make a result stale.
 
 Inspect a subagent's actual check evidence and confirm its scope and freshness. A bare `STATUS: DONE` is not evidence. Re-run when evidence is absent, unverifiable, stale, or insufficient for the risk; independent verification need not duplicate a proven unchanged check.
 

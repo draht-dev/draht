@@ -112,7 +112,7 @@ This is one step in the per-phase cycle:
 /discuss-phase N → /plan-phase N → /execute-phase N → /verify-work N
 ```
 
-After completing this command, identify `/execute-phase $1` as the next step; a fresh session is optional. Do NOT suggest `/next-milestone`.
+After completing this command, identify `/execute-phase $1` as the next step; a fresh session is optional. `/next-milestone` applies only after every phase in the milestone is verified.
 
 ## Domain context
 

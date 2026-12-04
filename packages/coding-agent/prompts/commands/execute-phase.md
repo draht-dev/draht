@@ -76,7 +76,7 @@ For the assigned <task>, follow its test requirements and this TDD cycle where a
 
 Use established project terms and documented boundaries; read relevant domain context when present.
 Comments explain non-obvious constraints or rationale; avoid step narration and diff restatements.
-Checkpoint handling: type="auto" → execute silently. type="checkpoint:human-verify" → stop and report back what was built. type="checkpoint:decision" → stop and report the options.
+Checkpoint handling: type="auto" → execute without stopping for confirmation. type="checkpoint:human-verify" → stop and report back what was built. type="checkpoint:decision" → stop and report the options.
 RLM routing: if this plan's frontmatter has `rlm: true`, use the `rlm_query` tool instead of reading directly any task input file at or above ~200KB (see "RLM Routing for Oversize Inputs" above for the full rule and fallback behavior).
 
 Evidence rule: report decisive commands, working directories, outcomes, and the code/configuration state checked. A bare success status is insufficient; missing or stale evidence must be verified. If a plan instruction contradicts what you find in the code, stop and report NEEDS_CONTEXT — do not silently obey either side.

@@ -11,7 +11,7 @@ Use TDD for behavior that benefits from a regression contract and when the task 
 2. Implement the smallest complete change and run the test again.
 3. Refactor when useful, keeping the relevant behavior checks green. Run project-required checks and broaden coverage for affected boundaries or new risks.
 
-Use the public behavior or a meaningful boundary. A test that mirrors implementation details or passes only because all behavior is mocked is weak evidence. If a test already passes, investigate whether the behavior exists or the assertion misses the defect; do not alter working code merely to satisfy a ritual.
+Use the public behavior or a meaningful boundary. A test that mirrors implementation details or passes only because all behavior is mocked is weak evidence. If a test already passes, investigate whether the behavior exists or the assertion misses the defect; leave working code unchanged.
 
 ## Commits
 

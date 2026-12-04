@@ -88,8 +88,9 @@ run parallel discovery lanes when available:
 - UI, apps, scripts, and tooling;
 - a cross-cutting pattern sweep.
 
-Outside campaign mode, prefer a few high-confidence candidates over a large
-speculative inventory. Hunt for the [junk patterns](#junk-patterns).
+Report every candidate you find with its confidence and the evidence still
+missing; only candidates with complete evidence move to editing. Hunt for the
+[junk patterns](#junk-patterns).
 
 ## Retention bar
 

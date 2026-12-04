@@ -18,7 +18,7 @@ Phase: $1
 2. Identify gray areas based on what's being built
 3. Ask about material unresolved decisions, grouping related questions and offering recommendations. Obtain repository facts directly; proceed with independent work while waiting.
 4. If `.planning/DOMAIN.md` exists, load it and validate discovered terms against the glossary. Add any new domain terms found during discussion.
-5. Record decisions with `draht-tools save-context $1` — label each entry **decided** (the user explicitly chose) or **assumed** (you inferred from context). An answer accepted by number counts as decided. State material assumptions and clarify those that would change scope or correctness.
+5. Record decisions with `draht-tools save-context $1` — label each entry **decided** (the user explicitly chose) or **assumed** (you inferred from context). A recommendation the user accepts counts as decided. State material assumptions and clarify those that would change scope or correctness.
 6. If committing is authorized: `draht-tools commit-docs "capture phase $1 context"`
 
 ## Workflow

@@ -5,7 +5,7 @@ description: Model domain concepts, invariants, and context boundaries when the 
 
 # Domain Design
 
-Start with the project's language and actual consistency requirements. Domain-driven design is an optional modeling approach, not a prerequisite for ordinary edits or naming a variable.
+Start with the project's language and actual consistency requirements. Domain-driven design is an optional modeling approach.
 
 Identify concepts that have distinct rules or ownership, the operations that must be atomic, and the interfaces between them. Use established terms consistently. Prefer the simplest model that enforces the required invariants; do not introduce aggregates, events, repositories, or adapters without a concrete need.
 

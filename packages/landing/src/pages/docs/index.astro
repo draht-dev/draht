@@ -1,11 +1,19 @@
 ---
 import AtelierPage from "../../layouts/AtelierPage.astro";
+import { breadcrumbSchema, techArticleSchema } from "../../lib/seo";
 
 const title = "Documentation — Draht";
 const description = "Install Draht, choose a provider, manage sessions, and extend the agent with prompts, skills, themes, or TypeScript modules.";
+const schema = [
+	techArticleSchema({ title: "Draht documentation", description, path: "/docs/" }),
+	breadcrumbSchema([
+		{ name: "Draht", path: "/" },
+		{ name: "Documentation", path: "/docs/" },
+	]),
+];
 ---
 
-<AtelierPage title={title} description={description}>
+<AtelierPage title={title} description={description} schema={schema}>
 	<main class="docs">
 
 		<header class="page-head docs-header">

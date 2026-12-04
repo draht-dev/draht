@@ -1,7 +1,8 @@
 {
 	"name": "@draht/agent-core",
-	"version": "2026.12.3-2",
+	"version": "2026.12.4-1",
 	"description": "General-purpose agent with transport abstraction, state management, and attachment support",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

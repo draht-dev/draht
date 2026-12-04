@@ -484,7 +484,7 @@ See [docs/rpc.md](docs/rpc.md) for the protocol.
 
 Draht is aggressively extensible so it doesn't have to dictate your workflow. Features that other tools bake in can be built with [extensions](#extensions), [skills](#skills), or installed from third-party [draht packages](#draht-packages). This keeps the core minimal while letting you shape draht to fit how you work.
 
-**No MCP.** Build CLI tools with READMEs (see [Skills](#skills)), or build an extension that adds MCP support. [Why?](https://mariozechner.at/posts/2025-11-02-what-if-you-dont-need-mcp/)
+**MCP is built in, not required.** `draht mcp add` connects servers over stdio or streamable HTTP; see [docs/mcp.md](docs/mcp.md). For many tasks a CLI tool with a README (see [Skills](#skills)) is enough. [Why?](https://mariozechner.at/posts/2025-11-02-what-if-you-dont-need-mcp/)
 
 **Multi-agent work is explicit.** Use built-in `subagent` delegation or [duet mode](#duet-mode); use extensions when your orchestration policy needs different isolation, permissions, or UI.
 

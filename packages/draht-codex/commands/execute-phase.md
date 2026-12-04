@@ -109,7 +109,7 @@ Use established project terms and documented boundaries; read relevant domain co
 Comments explain non-obvious constraints or rationale; avoid step narration and diff restatements.
 
 Checkpoint handling:
-- type="auto" → execute silently.
+- type="auto" → execute without stopping for confirmation.
 - type="checkpoint:human-verify" → stop and report back what was built.
 - type="checkpoint:decision" → stop and report the options.
 
@@ -133,7 +133,7 @@ This is one step in the per-phase cycle:
 /discuss-phase N → /plan-phase N → /execute-phase N → /verify-work N
 ```
 
-After completing this command, identify `/verify-work $1` as the next step; a fresh session is optional. Do NOT suggest `/next-milestone`.
+After completing this command, identify `/verify-work $1` as the next step; a fresh session is optional. `/next-milestone` applies only after every phase in the milestone is verified.
 
 ## Flags
 

@@ -13,7 +13,7 @@ Write a handoff document from which a fresh session, on any host, or a colleague
 
 ## Steps
 1. Run `git status`, `git diff --stat`, and `git log --oneline -5` so the document records the real working state: branch, last commit, uncommitted files.
-2. Write the document to the OS temp directory (`$TMPDIR`, else `/tmp`; `%TEMP%` on Windows), not the workspace, unless the user names a path. Name it `handoff-<repo>-<YYYYMMDD-HHmm>.md`.
+2. Write the document to the OS temp directory (`$TMPDIR`, else `/tmp`; `%TEMP%` on Windows), not the workspace, unless the user names a path. Name it `handoff-<repo>-<YYYYMMDD-HHmmss>.md`; if that file already exists, add `-2`, `-3`, and so on. Never overwrite an existing handoff: parallel sessions in one repo each need their own.
 3. Give it these sections:
    - `## Goal` — what the work is for and where it stands
    - `## Done` / `## In Progress` / `## Next` — specific: file paths with lines, failing test names, the exact commands to run next

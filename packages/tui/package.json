@@ -1,7 +1,8 @@
 {
 	"name": "@draht/tui",
-	"version": "2026.12.3-2",
+	"version": "2026.12.4-1",
 	"description": "Terminal User Interface library with differential rendering for efficient text-based applications",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"main": "dist/index.js",
 	"scripts": {

@@ -14,7 +14,7 @@ Investigate and repair the reported defect within the requested scope. Historica
 
 ## Investigation
 
-Read the relevant source, errors, configuration, and history. Restate observed versus expected behavior and identify a command that can expose the symptom. Code inspection and hypotheses may precede reproduction; distinguish a candidate cause from a demonstrated one.
+Read the relevant source, errors, configuration, and history. Restate observed versus expected behavior and identify a command that can expose the symptom. Distinguish a candidate cause from a demonstrated one.
 
 Use the `debugger` agent when a separate investigation is useful. Pass the issue, relevant code/context, and this scope:
 
@@ -25,9 +25,9 @@ End with exactly one: STATUS: DONE, STATUS: DONE_WITH_CONCERNS, STATUS: NEEDS_CO
 
 - If `NEEDS_CONTEXT`, provide available missing information and retry within the budget.
 - If `BLOCKED`, report the blocker and evidence; do not keep retrying.
-- At most 3 re-dispatches or failed repair attempts; stop with a concise record when that bound is reached. It does not establish that the architecture is wrong.
+- At most 3 re-dispatches or failed repair attempts; stop with a concise record when that bound is reached.
 
-Test plausible causes with discriminating observations or small experiments. Use the number of hypotheses the evidence warrants. Remove unsuccessful probes rather than layering speculative changes. When reproduction is unavailable, continue useful read-only investigation and identify what prevents confirmation.
+Test plausible causes with discriminating observations or small experiments. Remove unsuccessful probes rather than layering speculative changes. When reproduction is unavailable, continue useful read-only investigation and identify what prevents confirmation.
 
 ## Repair
 

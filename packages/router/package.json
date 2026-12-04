@@ -1,7 +1,8 @@
 {
 	"name": "@draht/router",
-	"version": "2026.12.3-2",
+	"version": "2026.12.4-1",
 	"description": "Role-based model routing with direct API calls, auto-fallback, and cost tracking",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

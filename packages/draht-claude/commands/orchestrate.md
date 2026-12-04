@@ -99,9 +99,7 @@ Require each dispatched agent to end its response with exactly one of these stat
 6. Collect results, handle failures, report to the user — outcome first (what happened, in one line), evidence second (what each agent verified, quoted), risk last (what remains unverified or assumed)
 
 ## Rules
-- Prefer parallel dispatch when possible — it's faster and each subagent has its own context
 - Every dispatch is a complete brief: objective, expected output format, tool guidance, and task boundaries — subagents cannot see the main conversation
 - Do not nest delegations deeply — one level is usually enough
 - Never retry the same agent on the same input after `BLOCKED` — change something
-- If both spec and quality review are required, spec-reviewer runs first
 - Use a fresh reviewer for unresolved semantic risks. Reuse auditable check results for unchanged inputs; rerun when state changed or evidence cannot be verified. Required failed checks block completion.

@@ -73,9 +73,17 @@ The supported Draht product is a local agent stack for building and running AI a
 npm install -g @draht/coding-agent
 ```
 
-The package installs the `draht` command. Platform notes: [Windows](packages/coding-agent/docs/windows.md), [Termux (Android)](packages/coding-agent/docs/termux.md), [tmux](packages/coding-agent/docs/tmux.md), [terminal setup](packages/coding-agent/docs/terminal-setup.md).
+The package installs the `draht` command.
 
-<!-- Oskar: the repo also has install.sh at the root. Should it be documented here as an install option? -->
+Without Node.js or Bun, install the standalone binary for Linux or macOS (x64 or arm64), or Windows x64 from Git Bash:
+
+```bash
+curl -fsSL https://draht.dev/install.sh | bash
+```
+
+The script ([install.sh](install.sh)) downloads a GitHub release, checks it against the release checksums and GitHub build provenance, unpacks it under `~/.draht/runtime` and links `draht` into `~/.local/bin`. It needs `curl`, `jq` and `tar`, plus a logged-in [GitHub CLI](https://cli.github.com) (`gh auth login`) for the provenance check; without `gh`, set `DRAHT_ALLOW_UNVERIFIED=1` to accept checksum-only verification. Pin a release with `DRAHT_VERSION=2026.12.3-2`.
+
+Platform notes: [Windows](packages/coding-agent/docs/windows.md), [Termux (Android)](packages/coding-agent/docs/termux.md), [tmux](packages/coding-agent/docs/tmux.md), [terminal setup](packages/coding-agent/docs/terminal-setup.md).
 
 ## Usage
 
@@ -119,7 +127,7 @@ Catalog skills:
 
 TDD, DDD and GSD are all optional; draht does not require any of them for ordinary coding. Opinions these files encode, from the files themselves: tests and verification as evidence rather than ritual, small atomic changes and commits, explicit planning artifacts when you opt in, and parallel specialist review before work is called done. Drahtbank exists to measure changes to these prompts.
 
-The workflow skills ship both in the `@draht/coding-agent` npm package and in the draht-claude and draht-codex plugins.
+The slash commands and subagent prompts ship in the `@draht/coding-agent` npm package and in the draht-claude and draht-codex plugins. The catalog skills, including the workflow skills, ship with the plugins and through `npx skills add draht-dev/draht`, not in the npm package.
 
 ## Configuration, models and providers
 
@@ -177,8 +185,6 @@ Yes. draht, including `@draht/router` and `@draht/chord`, is based on pi by Mari
 
 ### Does draht support MCP?
 Yes. draht connects to MCP servers over stdio or streamable HTTP, for example `draht mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .`. See [mcp.md](packages/coding-agent/docs/mcp.md).
-
-<!-- Oskar: the coding-agent README Philosophy section still says "No MCP". Update it in a separate change? -->
 
 ### Can I use draht from my own program?
 Yes, through the SDK or RPC mode. See [sdk.md](packages/coding-agent/docs/sdk.md) and [rpc.md](packages/coding-agent/docs/rpc.md).

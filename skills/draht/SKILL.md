@@ -5,7 +5,7 @@ description: Router and catalog for Draht coding, verification, review, and opti
 
 # Draht
 
-Draht provides coding tools, specialist agents, and verification workflows. Start from the user's task: inspect the code, choose a suitable approach, make the change, and run the relevant checks. Models can structure ordinary work without a prescribed planning ceremony. Load a skill when its specific capability helps or the user requests it.
+Draht provides coding tools, specialist agents, and verification workflows. Start from the user's task: inspect the code, choose a suitable approach, make the change, and run the relevant checks. Load a skill when its specific capability helps or the user requests it.
 
 GSD milestone → phase → plan → task tracking is optional. Use it only when the user chooses that project-management workflow; ordinary coding does not require `.planning/`, XML plans, roadmap updates, or session resets. Existing planning documents may supply relevant context without making their lifecycle the active task. The codebase graph and deterministic checks are useful independently of GSD.
 

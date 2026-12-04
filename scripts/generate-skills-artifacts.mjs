@@ -83,6 +83,32 @@ export function applyLineDialect(text, entries, host) {
 		.join("\n");
 }
 
+/**
+ * List dialect-table entries that no longer rewrite anything: the skill is
+ * gone, or no line of its SKILL.md / command.md equals the entry's canonical
+ * line. Editing a canonical line without its entry silently drops the host
+ * wording, so the generator refuses to run while any entry is dead.
+ */
+export function findDeadDialectEntries(skillsRoot) {
+	const linesBySkill = new Map();
+	for (const skill of discoverSkills(skillsRoot)) {
+		linesBySkill.set(skill.name, new Set(`${skill.skillMd}\n${skill.commandMd ?? ""}`.split("\n")));
+	}
+	const dead = [];
+	for (const [tableName, table] of [
+		["DISCIPLINE_DIALECT", DISCIPLINE_DIALECT],
+		["COMMAND_DIALECT", COMMAND_DIALECT],
+	]) {
+		for (const [name, entries] of Object.entries(table)) {
+			const lines = linesBySkill.get(name);
+			for (const entry of entries) {
+				if (!lines?.has(entry.canonical)) dead.push(`${tableName}.${name}: ${entry.canonical.slice(0, 100)}`);
+			}
+		}
+	}
+	return dead;
+}
+
 /** Resolve the generic <PLUGIN_ROOT> placeholder to the host's literal token. */
 export function applyPluginRootToken(text, host) {
 	return text.split(PLUGIN_ROOT_TOKEN).join(PLUGIN_ROOT_RENDER[host]);
@@ -321,6 +347,14 @@ function main() {
 
 	if (artifacts.length === 0) {
 		console.error(`no skills discovered under ${args.skillsRoot}`);
+		process.exit(1);
+	}
+
+	const deadEntries = args.skillsRoot === join(DEFAULT_ROOT, "skills") ? findDeadDialectEntries(args.skillsRoot) : [];
+	if (deadEntries.length > 0) {
+		console.error(`Dead dialect entries (${deadEntries.length}): no canonical line in skills/ matches\n`);
+		for (const entry of deadEntries) console.error(`  ✗ ${entry}`);
+		console.error("\nUpdate or remove them in scripts/skills-dialect-table.mjs");
 		process.exit(1);
 	}
 

@@ -7,7 +7,7 @@ description: Saga-graph reconciliation for unattended draht repos — one statel
 
 The **saga** is a repository's whole long-running arc of advancement — episodic, spanning many sessions, no author present. A **beat** is the smallest independently shippable quantum of that saga. The **saga graph** is a DAG of beats in `.planning/saga-graph.yaml`. The **spawner** is one reconciliation iteration over that graph, designed to run as a Codex cloud routine: fresh session, fresh clone, no memory of the last run. It advances the saga one beat at a time.
 
-The discipline: **the spawner is a controller, not a worker.** Desired state lives in the graph file. Actual state lives on GitHub (branches, PRs, merges). Each run observes both, computes the diff, dispatches work, lands PRs, and dies. Anything not written to the graph or to GitHub did not happen — this is `loop-workflow` recoverable state at repo scope, where each routine run is one iteration of a session-based loop.
+The discipline: **the spawner is a controller, not a worker.** Desired state lives in the graph file. Actual state lives on GitHub (branches, PRs, merges). Each run observes both, computes the diff, dispatches work, lands PRs, and dies. Anything not written to the graph or to GitHub did not happen — this is recoverable progress in the `loop-workflow` sense, at repo scope: each routine run is one iteration.
 
 ## The Saga Graph (`.planning/saga-graph.yaml`)
 
@@ -39,7 +39,7 @@ beats:
 Rules for the graph:
 
 - A beat is well-cut only if its `check` can pass while every other beat's check fails — `atomic-reasoning` applied at saga scale. If two beats can only be verified together, they are one beat.
-- `check` is a deterministic command whose exit code proves the spec. No check, no beat — a beat without a check is a wish, and per `loop-workflow` the loop is only as good as its check.
+- `check` is a deterministic command whose exit code proves the spec. No check, no beat — a beat without a check is a wish.
 - Only `ready | done | blocked` are ever written to the file. In-flight and in-review are **derived** from GitHub each run, never stored — stored liveness lies the moment a session dies.
 - `deps` are satisfied only by `status: done` **on main**. An unmerged PR satisfies nothing.
 - A beat is self-contained: the run plans, builds, and verifies it from its `spec` and `check` alone.
@@ -114,14 +114,14 @@ One routine, three triggers combined:
 - **GitHub trigger** — on merged PRs targeting main: a merged `beat/*` PR is precisely the moment dependents unblock; the run picks them up immediately instead of waiting for the next tick. Merges of reconcile PRs activate newly approved audit beats the same way.
 - **API trigger** — the per-routine endpoint for manual pokes: a Herdr session that just merged something, an n8n flow, a deploy hook.
 
-Run this command's session on the strongest available Codex reasoning tier and let workers execute on the executor tier — the spawner is pure steering, its tokens are the ones that decide where all the volume tokens go (`model-tiering`).
+Choose the spawner's and the workers' models per `model-tiering`; the spawner only steers, so its decisions set where the worker tokens go.
 
 ## Interaction with other disciplines
 
-- `loop-workflow` — the spawner is the session-based loop at repo scope; consult it before adding any retry behaviour here
+- `loop-workflow` — bounds, stall handling and recoverable progress; consult it before adding any retry behaviour here
 - `atomic-reasoning` — cuts the beats; the well-cut test above is its acceptance bar
 - `verification-gate` — evidence labeling for everything quoted in PR bodies and run reports
-- `model-tiering` — orchestrator/executor economics for the fan-out
+- `model-tiering` — model and effort choice for the spawner and its workers
 
 ## Key rules
 

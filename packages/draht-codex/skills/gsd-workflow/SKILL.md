@@ -75,7 +75,7 @@ Session resets are optional. Carry relevant plans, evidence, and unresolved work
 
 ### Ad-hoc
 - **`/quick`** — complete an ad-hoc task directly with relevant checks; specialist delegation is optional and planning artifacts are not required.
-- **`/fix`** — investigate a bug, test the leading explanation, then fix and verify it. Stops after 3 failed fix attempts without treating that retry limit as a diagnosis.
+- **`/fix`** — investigate a bug, test the leading explanation, then fix and verify it. Stops after 3 failed fix attempts.
 - **`/review`** — parallel `reviewer` + `security-auditor`, plus `spec-reviewer` when a plan is in scope.
 - **`/atomic-commit`** — analyze the diff and create authorized atomic conventional commits.
 
@@ -135,7 +135,7 @@ The phase hooks are invoked by their explicit commands. Automatic checks are ind
 - `post-edit-check.cjs` — PostToolUse on Edit/Write: file-scoped lint feedback on every edit
 - `stop-quality-gate.cjs` — Stop: runs project-defined `.draht/checks.json` commands and reuses successful results while their inputs are unchanged. Without that configuration, plugins run type/lint checks on uncommitted source changes. Automatic verification excludes GSD heuristics.
 
-Native sessions run the same configured project checks before completion in trusted projects. Failed checks return diagnostics for at most three repair attempts, then leave a visible unverified result. Neither committed changes nor non-JavaScript inputs escape configured checks. Tests run automatically only when the project explicitly configures them; focused task checks can still be run directly.
+Native sessions run the same configured project checks before completion in trusted projects. Failed checks return diagnostics for at most three repair attempts, then leave a visible unverified result. Configured checks also cover committed changes and non-JavaScript inputs. Tests run automatically only when the project explicitly configures them; focused task checks can still be run directly.
 
 ## Configuration
 
@@ -166,7 +166,7 @@ Commands are argv arrays; paths are project-relative files/directories, without 
 
 - `tddMode: "strict"` — post-task hook aborts on green: commit without preceding red:
 - `tddMode: "advisory"` — logs a warning instead
-- `qualityGateStrict` — defaults to true in standalone quality gates: failed applicable lint/type/test commands return nonzero; set `false` for legacy advisory results. Post-task verification still records failures in advisory mode. Configured `.draht/checks.json` checks always enforce their exit status.
+- `qualityGateStrict` — defaults to true in standalone quality gates: failed applicable lint/type/test commands return nonzero; set `false` for advisory results. Post-task verification still records failures in advisory mode. Configured `.draht/checks.json` checks always enforce their exit status.
 - `stopGate: false` — disable the plugin fallback when no `.draht/checks.json` exists
 - `planningContext: true` — opt into automatic planning-state context at session start and before prompts. The default is silent, even when planning files exist; explicit workflows can read those files themselves.
 - Hard stop: 3 recorded failures for the same task end the retry loop. A strict post-task verification failure also returns nonzero before that cap; it must be corrected without exceeding the cap.

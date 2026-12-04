@@ -19,9 +19,8 @@ Resume from last session state.
    - What the next step is
    - Any blockers to resolve first
 6. Delete `.planning/CONTINUE-HERE.md` only after the user confirms work is resumed
-7. Proceed with the next step from the handoff
+7. After the user confirms, proceed with the next step from the handoff
 
 ## Rules
-- Do not auto-execute the next step — confirm with the user first
 - If the codebase state doesn't match the handoff (e.g., uncommitted changes missing), flag it before proceeding
 - Preserve CONTINUE-HERE.md until the user acknowledges; this is the safety net

@@ -15,9 +15,9 @@ Prefer a small repeatable command that asserts the reported symptom: a focused t
 
 A useful reproduction has a known invocation, observed output, and an assertion that fails on this defect. Lack of a reproduction limits confidence; it does not forbid further read-only investigation. Do not claim a confirmed repair without evidence that addresses the symptom.
 
-Develop as many plausible hypotheses as the evidence warrants. For each unresolved cause, choose a discriminating observation or experiment. Test one meaningful variable at a time, record the result, and remove unsuccessful probes. Compare working examples when they expose a relevant difference; there is no fixed hypothesis count.
+Develop as many plausible hypotheses as the evidence warrants. For each unresolved cause, choose a discriminating observation or experiment. Test one meaningful variable at a time, record the result, and remove unsuccessful probes. Compare working examples when they expose a relevant difference.
 
-If evidence stops improving, revisit assumptions or report the missing information. Respect the caller's retry budget. Three failed attempts are a stopping bound when configured, not proof of an architectural defect.
+If evidence stops improving, revisit assumptions or report the missing information. Respect the caller's retry budget.
 
 ## Repair and verify
 

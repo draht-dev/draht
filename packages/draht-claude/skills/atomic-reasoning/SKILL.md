@@ -5,9 +5,9 @@ description: Decompose complex work into coherent, independently verifiable unit
 
 # Atomic Reasoning
 
-Use decomposition when it helps coordinate or verify the work. Small tasks can be implemented directly; this skill does not open every command or require a written plan.
+Use decomposition when it helps coordinate or verify the work. Small tasks can be implemented directly.
 
-For each unit, identify its intended outcome, dependencies, affected scope, and proving checks. Keep changes together when splitting them would leave an incoherent intermediate state. Split unrelated outcomes. A unit may span files or layers when one behavior requires them; neither a time estimate nor a file count determines atomicity.
+For each unit, identify its intended outcome, dependencies, affected scope, and proving checks. Keep changes together when splitting them would leave an incoherent intermediate state. Split unrelated outcomes. A unit may span files or layers when one behavior requires them; atomicity follows the behavior.
 
 Use `draht-tools graph-context <files>` and `graph-impact <files>` when the repository has a map and dependency boundaries are unclear. Structural clusters are evidence about coupling, not a rule that each task must fit one cluster.
 

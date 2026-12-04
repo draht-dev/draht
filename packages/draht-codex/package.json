@@ -2,6 +2,7 @@
 	"name": "draht-codex",
 	"version": "2026.12.4-1",
 	"description": "Draht GSD, multi-agent, TDD and DDD workflows as a Codex plugin. Install with `npx draht-codex install`.",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"bin": {
 		"draht-codex": "./cli.mjs"

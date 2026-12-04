@@ -2,6 +2,7 @@
 	"name": "@draht/mom",
 	"version": "2026.12.4-1",
 	"description": "Slack bot that delegates messages to the Draht coding agent",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"bin": {
 		"mom": "dist/main.js"

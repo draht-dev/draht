@@ -2,6 +2,7 @@
 	"name": "@draht/coding-agent",
 	"version": "2026.12.4-1",
 	"description": "Coding agent CLI with read, bash, edit, write tools and session management",
+	"homepage": "https://draht.dev",
 	"type": "module",
 	"drahtConfig": {
 		"name": "draht",

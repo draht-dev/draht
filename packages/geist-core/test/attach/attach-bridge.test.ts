@@ -382,6 +382,67 @@ describe("relay", () => {
 	});
 });
 
+describe("the transcript frames (geist/0.6)", () => {
+	async function attachedWith(renderer: FakeRenderer, capabilities: string[], limits?: Partial<TransportLimits>) {
+		const bridge = makeBridge(renderer, limits);
+		bridge.receive(hello());
+		bridge.receive(
+			JSON.stringify({ type: "attach", sessionId: SESSION_ID, clientId: "c1", mode: "read-write", capabilities }),
+		);
+		await until(() => sessionLines.length >= 1, "the session to receive the attach");
+		return bridge;
+	}
+
+	test("the renderer's transcript capability is passed down to the session, and only when it declared it", async () => {
+		await attachedWith(new FakeRenderer(), ["fleet-delta", "transcript"]);
+		expect(JSON.parse(sessionLines[0]!).capabilities).toEqual(["permission-relay", "transcript"]);
+
+		sessionLines.length = 0;
+		await attachedWith(new FakeRenderer(), ["fleet-delta", "something-else"]);
+		// What the renderer declared beyond `transcript` is the daemon's business, not the session's.
+		expect(JSON.parse(sessionLines[0]!).capabilities).toEqual(["permission-relay"]);
+	});
+
+	test("transcript, tool_call and tool_result are relayed unchanged", async () => {
+		const renderer = new FakeRenderer();
+		await attachedWith(renderer, ["transcript"]);
+		const relayed = [
+			{
+				type: "transcript",
+				entries: [
+					{ kind: "user", text: "list the files" },
+					{ kind: "tool_call", toolCallId: "t1", toolName: "bash", summary: "ls" },
+					{ kind: "tool_result", toolCallId: "t1", toolName: "bash", isError: false, text: "a\nb\n" },
+					{ kind: "assistant", text: "Two files." },
+				],
+				truncated: false,
+			},
+			{ type: "tool_call", toolCallId: "t2", toolName: "read", summary: "README.md" },
+			{ type: "tool_result", toolCallId: "t2", toolName: "read", isError: true, text: "ENOENT" },
+		];
+
+		for (const frame of relayed) sessionEmits(frame);
+		await until(() => renderer.frames().length >= 2 + relayed.length, "all relayed frames");
+
+		expect(renderer.frames().slice(2)).toEqual(relayed as GeistServerFrame[]);
+	});
+
+	test("a transcript over the frame cap is refused, never split into two partial conversations", async () => {
+		const renderer = new FakeRenderer();
+		await attachedWith(renderer, ["transcript"], { maxFrameBytes: 1024 });
+
+		sessionEmits({
+			type: "transcript",
+			entries: [{ kind: "assistant", text: "x".repeat(2000) }],
+			truncated: false,
+		});
+		await until(() => renderer.closes.length > 0, "the refusal");
+
+		expect(renderer.types()).not.toContain("transcript");
+		expect(renderer.last()).toMatchObject({ type: "protocol_error", code: "frame_too_large" });
+	});
+});
+
 describe("session output larger than the frame cap", () => {
 	/**
 	 * `maxFrameBytes` bounds what a RENDERER may send. Charging session output to

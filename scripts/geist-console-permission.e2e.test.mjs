@@ -606,17 +606,18 @@ describe("a permission ask in the served console (R34-PERM.2, R34-PERM.4)", () =
 	/**
 	 * A reconnect is not a second ask. The session REPLAYS every still-pending ask
 	 * to a client that re-attaches (`PermissionDelivery.forgetClient` deliberately
-	 * forgets what a dead connection was shown), and this page's transcript
-	 * survives the gap — so without an index keyed by `requestId` the phone would
-	 * grow a second copy of the same question with its own Approve button.
+	 * forgets what a dead connection was shown). This page keeps its transcript
+	 * across the gap, and since geist/0.6 the session then redraws it from its own
+	 * copy before the replay arrives — so either the replay lands on the element
+	 * still on screen, or on a redrawn page without it, and in neither case may the
+	 * phone end up with a second copy of the question or none at all.
 	 */
 	it("is idempotent across a dropped connection — a replayed ask UPDATES the element, it does not stack a second one and it is not ignored", async () => {
-		// The transcript survives a reconnect on purpose (`clearTranscript` is not called), so the
-		// original element is still on screen no matter what the replay does — which means "exactly
-		// one element, still answerable" is equally true of a frame switch that DROPS a replayed
-		// ask. Stamping the element first is what tells those two apart: every field below is one
-		// `renderPermissionRequest` writes on every render, so if the replay is consumed they come
-		// back, and if it is dropped they stay as they are here.
+		// "Exactly one element, still answerable" is also true of a page that kept the
+		// original element and DROPPED the replay. Stamping the element first is what tells
+		// those two apart: every field below is one `renderPermissionRequest` writes on every
+		// render, so if the replay is consumed they come back, and if it is dropped they stay as
+		// they are here (or, after a redraw, the ask is gone).
 		const STALE = "STALE-4b1c — replaced by hand, restored only by the replay";
 		await page.evaluate(
 			({ requestId, stale }) => {

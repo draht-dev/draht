@@ -488,6 +488,63 @@ body[data-keyboard="up"] #decision-record {
 	font-size: 12px;
 }
 
+/* --- tool call ----------------------------------------------------------- */
+
+/*
+ * One tool call (geist/0.6): the tool and what it was about on the summary
+ * line, its result inside. Closed by default; a result can run to thousands of
+ * characters and is rarely what the operator came for.
+ */
+.entry[data-kind="tool"] {
+	align-self: stretch;
+	background: var(--field);
+	border: 1px solid var(--hairline);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 13px;
+	white-space: normal;
+}
+
+.entry[data-kind="tool"] > summary {
+	cursor: pointer;
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+}
+
+.entry[data-kind="tool"][data-state="error"] {
+	border-color: color-mix(in srgb, var(--status-danger) 45%, transparent);
+}
+
+.tool-name {
+	font-weight: 600;
+	flex: none;
+}
+
+.entry[data-kind="tool"][data-state="running"] .tool-name::after {
+	content: " …";
+	color: var(--ink-dim);
+}
+
+.tool-summary {
+	color: var(--ink-dim);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tool-result {
+	margin-top: 6px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	max-height: 40vh;
+	overflow-y: auto;
+}
+
+.entry[data-kind="tool"][data-state="error"] .tool-result {
+	color: var(--status-danger);
+}
+
 /* --- permission ask ------------------------------------------------------ */
 
 /*

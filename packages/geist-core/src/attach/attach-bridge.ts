@@ -82,6 +82,18 @@ import { buildFleetFrame, listAttachableSessions, sessionFilesAreOurs } from "./
 const PERMISSION_RELAY_CAPABILITY = "permission-relay";
 
 /**
+ * The capability a RENDERER declares in `attach` to draw the conversation itself
+ * (`geist/0.6`): it is sent a `transcript` right after `session_metadata`, and
+ * `tool_call` / `tool_result` frames in place of the tool lines of `output`.
+ * The same string on both hops, and a literal for the reason above: the bridge
+ * passes it down to the session only when the renderer declared it, because
+ * unlike the permission frames these change what the session sends INSTEAD of
+ * `output`, and a renderer that cannot draw a `tool_call` must keep being sent
+ * the text.
+ */
+const TRANSCRIPT_CAPABILITY = "transcript";
+
+/**
  * The capability a RENDERER declares in `attach` to be sent `fleet_delta`
  * (R35-ALWAYS.10).
  *
@@ -215,9 +227,16 @@ export type RegistryPort = () => RegistrySnapshot;
 const EMPTY_REGISTRY: RegistrySnapshot = { harnesses: [], projects: [] };
 
 /**
- * The relayed frames that must never be chunked. See {@link AttachBridge.#fit}.
+ * The relayed frames that must never be chunked: each is small by construction, and
+ * one that is not is refused rather than split. See {@link AttachBridge.#fit}.
  */
-const PERMISSION_FRAME_TYPES: ReadonlySet<string> = new Set(["permission_request", "permission_resolved"]);
+const UNSPLITTABLE_FRAME_TYPES: ReadonlySet<string> = new Set([
+	"permission_request",
+	"permission_resolved",
+	"transcript",
+	"tool_call",
+	"tool_result",
+]);
 
 /**
  * The renderer end of one attached connection, as the bridge needs it.
@@ -1228,9 +1247,14 @@ export class AttachBridge {
 		// before 0.3 writes this line without the field, so a newer draht never
 		// sends it a frame it would have to refuse — and never kills it with a
 		// `protocol_error unknown_type` and close 1008.
-		socket.write(
-			`${JSON.stringify({ type: "attach", clientId: frame.clientId, mode: frame.mode, capabilities: [PERMISSION_RELAY_CAPABILITY] })}\n`,
-		);
+		//
+		// `transcript` is the one capability passed through rather than declared: see
+		// TRANSCRIPT_CAPABILITY for why it must be the renderer's to ask for.
+		const capabilities =
+			frame.capabilities?.includes(TRANSCRIPT_CAPABILITY) === true
+				? [PERMISSION_RELAY_CAPABILITY, TRANSCRIPT_CAPABILITY]
+				: [PERMISSION_RELAY_CAPABILITY];
+		socket.write(`${JSON.stringify({ type: "attach", clientId: frame.clientId, mode: frame.mode, capabilities })}\n`);
 
 		socket.on("data", (chunk) => this.#onSessionData(chunk.toString()));
 		socket.on("error", () => {
@@ -1310,7 +1334,11 @@ export class AttachBridge {
 			// not, it is REFUSED rather than split: half an ask is a dialog showing
 			// half a command with an Approve button under it, which is worse than no
 			// dialog at all. The refusal drops only this connection.
-			if (PERMISSION_FRAME_TYPES.has(frame.type) && Buffer.byteLength(encodeFrame(frame)) > cap) {
+			//
+			// The transcript frames are bounded the same way (`transcript.ts` in
+			// coding-agent), and refused for a kindred reason: a transcript split in two
+			// is two frames that each claim to be the whole conversation.
+			if (UNSPLITTABLE_FRAME_TYPES.has(frame.type) && Buffer.byteLength(encodeFrame(frame)) > cap) {
 				this.#refuse("frame_too_large", `a ${frame.type} frame must be small by construction; this one is not`);
 				return [];
 			}

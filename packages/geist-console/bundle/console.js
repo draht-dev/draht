@@ -37,10 +37,12 @@
  *     `@draht/geist-protocol` constants it validates with — so a version bump
  *     cannot leave the served page speaking last month's handshake.
  *
- *  4. **A reconnect restores; it never replays.** There is no server-side
- *     scrollback to replay from — see {@link clearTranscript} — so the page
- *     keeps the transcript it has rendered across the gap, says "disconnected"
- *     while the gap lasts, and re-attaches the same session on the far side.
+ *  4. **A reconnect restores, and the session redraws.** The page keeps the
+ *     transcript it has rendered across the gap, says "disconnected" while the
+ *     gap lasts, and re-attaches the same session on the far side. A session
+ *     that sends a `transcript` (`geist/0.6`) then redraws the conversation in
+ *     its place, gap included — see {@link renderTranscript}; one that does not
+ *     leaves what was kept, which is the only copy there is.
  *     Its retry budget is replenished by arriving, which for a connection that
  *     wanted a session means the attach and for one that did not means the
  *     exchange; the ceiling itself never moves.
@@ -116,6 +118,14 @@ const MAX_RETRIES = 8;
  * the pull half of the same mechanism, on the same socket — until it has.
  */
 const FLEET_DELTA_CAPABILITY = "fleet-delta";
+/**
+ * What this renderer declares in `attach` to draw the conversation itself
+ * (`geist/0.6`): the session sends it a `transcript` on attach and each tool
+ * call as `tool_call` / `tool_result` frames instead of `output` text. A
+ * literal matching `TRANSCRIPT_CAPABILITY` in attach-bridge.ts, for the reason
+ * {@link FLEET_DELTA_CAPABILITY} is.
+ */
+const TRANSCRIPT_CAPABILITY = "transcript";
 /**
  * What a daemon declares in `server_hello.capabilities` when it will answer
  * `session_spawn` and `registry_resync` (`geist/0.5`). Literals matching
@@ -216,6 +226,14 @@ let agentEntry = null;
  * that element rather than stack a second Approve button under the first.
  */
 const permissionAsks = new Map();
+/**
+ * Tool calls on screen, keyed by `toolCallId` (`geist/0.6`): a `tool_result`
+ * lands in its call's card, and a call or result for an id already drawn
+ * updates that card. The second matters: a client that attaches between a call
+ * starting and its message being recorded is sent the call in the transcript
+ * and again live.
+ */
+const toolCards = new Map();
 /**
  * The fleet, keyed by session id — the model {@link renderFleet} projects.
  *
@@ -600,21 +618,18 @@ function addOutput(text) {
 }
 
 /**
- * Throw the conversation away. Called from exactly one place, on purpose.
+ * Throw the conversation away. Called from two places, on purpose: a
+ * deliberate switch to a *different* session, where the text on screen would be
+ * the wrong session's, and {@link renderTranscript}, which redraws it from the
+ * session's own copy.
  *
- * **There is no scrollback anywhere to get it back from.** The geist wire has
- * no replay frame for CONVERSATION and neither does the session's own protocol
- * (`coding-agent/src/core/socket-server/types.ts`: output, input_echo,
- * client_joined, client_left, session_metadata, error) — a session streams to
- * whoever is attached at the time and remembers nothing for whoever is not.
- * (A still-pending `permission_request` is the one exception, and it is not
- * scrollback: the agent is parked on it, so it is re-sent to a client that
- * attaches — see {@link permissionAsks}.) So
- * what this clears is the only copy, and clearing it because a socket died
- * would lose the conversation for good (R33-REACH.9). A reconnect therefore
- * preserves the transcript and re-attaches; only a deliberate switch to a
- * *different* session, where the text on screen would be the wrong session's,
- * reaches here.
+ * **Nothing else may clear it, because it may be the only copy.** A session
+ * that sends a `transcript` (`geist/0.6`) can give the conversation back on
+ * the next attach, but one that does not — an older draht, a harness that keeps
+ * no transcript — streams to whoever is attached at the time and remembers
+ * nothing for whoever is not. Clearing because a socket died would lose that
+ * conversation for good (R33-REACH.9), so a reconnect preserves the transcript
+ * and re-attaches, and lets the session decide whether to redraw it.
  */
 function clearTranscript() {
 	transcriptEl.textContent = "";
@@ -625,6 +640,85 @@ function clearTranscript() {
 	// index would make a replayed ask "update" a node that is no longer in the
 	// document, which renders as the ask silently not arriving.
 	permissionAsks.clear();
+	toolCards.clear();
+}
+
+/* ------------------------------------------------------------------ tools -- */
+
+/**
+ * The card of one tool call, drawn on first sight of its id from either frame.
+ *
+ * A `<details>`, closed: what the call was about is the summary line, and the
+ * result — up to 4,000 characters of a file or a command's output — opens on a
+ * tap. Every value is the session's text, neutralized and bounded before the
+ * wire, and goes into a text node verbatim.
+ */
+function toolCard(toolCallId, toolName) {
+	let card = toolCards.get(toolCallId);
+	if (!card) {
+		transcriptEmptyEl.hidden = true;
+		const root = document.createElement("details");
+		root.className = "entry tool";
+		root.dataset.kind = "tool";
+		root.dataset.state = "running";
+		root.dataset.toolCallId = toolCallId;
+		const head = document.createElement("summary");
+		const name = document.createElement("span");
+		name.className = "tool-name";
+		const about = document.createElement("span");
+		about.className = "tool-summary";
+		head.append(name, about);
+		const result = document.createElement("div");
+		result.className = "tool-result";
+		result.hidden = true;
+		root.append(head, result);
+		transcriptEl.append(root);
+		card = { root, name, about, result };
+		toolCards.set(toolCallId, card);
+	}
+	card.name.textContent = toolName;
+	return card;
+}
+
+/** A tool call started: its card, saying what it is about. */
+function renderToolCall(call) {
+	toolCard(call.toolCallId, call.toolName).about.textContent = call.summary;
+	transcriptEl.scrollTop = transcriptEl.scrollHeight;
+}
+
+/** A tool call ended: its card, with the result and whether it failed. */
+function renderToolResult(result) {
+	const card = toolCard(result.toolCallId, result.toolName);
+	card.root.dataset.state = result.isError ? "error" : "done";
+	card.result.textContent = result.text;
+	card.result.hidden = result.text === "";
+	transcriptEl.scrollTop = transcriptEl.scrollHeight;
+}
+
+/**
+ * Draw the conversation the session sent on attach, in place of whatever is on
+ * screen for it (`geist/0.6`). It is the session's own copy, newer than
+ * anything this page kept across a dropped connection, so it replaces rather
+ * than appends: a reconnect redraws instead of showing the conversation twice.
+ * Pending asks are not lost by the clear — the session replays them right after
+ * this frame.
+ */
+function renderTranscript(frame) {
+	clearTranscript();
+	transcriptId = attachedId;
+	if (frame.truncated) addEntry("notice", "Earlier messages are not shown.");
+	let last = null;
+	for (const entry of frame.entries) {
+		if (entry.kind === "user") last = addEntry("you", entry.text);
+		else if (entry.kind === "assistant") last = addEntry("agent", entry.text);
+		else {
+			if (entry.kind === "tool_call") renderToolCall(entry);
+			else if (entry.kind === "tool_result") renderToolResult(entry);
+			last = null;
+		}
+	}
+	// An answer still being written is continued by the `output` after this frame, in the bubble it is in.
+	agentEntry = last !== null && last.dataset.kind === "agent" ? last : null;
 }
 
 /* ------------------------------------------------------------ permission -- */
@@ -1265,7 +1359,7 @@ function sendAttach(sessionId) {
 		sessionId,
 		clientId: CLIENT_ID,
 		mode: "read-write",
-		capabilities: [FLEET_DELTA_CAPABILITY],
+		capabilities: [FLEET_DELTA_CAPABILITY, TRANSCRIPT_CAPABILITY],
 	});
 }
 
@@ -1482,6 +1576,22 @@ function receive(frame) {
 
 		case "output":
 			addOutput(frame.data);
+			break;
+
+		// The conversation so far, sent once right after `session_metadata`.
+		case "transcript":
+			renderTranscript(frame);
+			break;
+
+		// A tool call as its own card. The answer text after it opens a new bubble.
+		case "tool_call":
+			agentEntry = null;
+			renderToolCall(frame);
+			break;
+
+		case "tool_result":
+			agentEntry = null;
+			renderToolResult(frame);
 			break;
 
 		// Another client typed. The session excludes the sender from its echo, so

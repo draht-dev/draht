@@ -25,6 +25,10 @@ import {
 	type PermissionResolvedMessage,
 	type PermissionResponseMessage,
 	type ServerMessage,
+	type ToolCallMessage,
+	type ToolResultMessage,
+	TRANSCRIPT_CAPABILITY,
+	type TranscriptMessage,
 } from "./types.js";
 
 /**
@@ -249,6 +253,13 @@ export class SocketServer {
 	 * client that arrived after they were raised.
 	 */
 	#onAttachReplay: ((clientId: string) => void) | null = null;
+
+	/**
+	 * What a client that declared {@link TRANSCRIPT_CAPABILITY} is sent right after
+	 * `session_metadata`: the conversation so far. Asked on every such attach, never
+	 * cached, so a reattaching client is shown the session as it is now.
+	 */
+	#transcriptSource: (() => TranscriptMessage) | null = null;
 
 	/**
 	 * Fired when an attached client's connection ends. Everything that keeps
@@ -484,6 +495,29 @@ export class SocketServer {
 	}
 
 	/**
+	 * Broadcast a tool call that started: as a `tool_call` frame to every client
+	 * that declared {@link TRANSCRIPT_CAPABILITY}, and as `fallback` output text to
+	 * every other client, which is what all of them were sent before geist/0.6. An
+	 * empty `fallback` sends those clients nothing.
+	 */
+	broadcastToolCall(message: ToolCallMessage, fallback: string): void {
+		this.#broadcastSplit(message, fallback);
+	}
+
+	/** Broadcast how a tool call ended, split by capability exactly as {@link broadcastToolCall}. */
+	broadcastToolResult(message: ToolResultMessage, fallback: string): void {
+		this.#broadcastSplit(message, fallback);
+	}
+
+	#broadcastSplit(message: ToolCallMessage | ToolResultMessage, fallback: string): void {
+		const fallbackMessage: ServerMessage = { type: "output", data: fallback, stream: "stdout" };
+		for (const client of this.#clients.values()) {
+			if (this.#mayReceiveTranscriptFrames(client)) this.#send(client.socket, message);
+			else if (fallback !== "") this.#send(client.socket, fallbackMessage);
+		}
+	}
+
+	/**
 	 * Broadcast an error to all connected clients.
 	 */
 	broadcastError(message: string, code?: string): void {
@@ -573,6 +607,14 @@ export class SocketServer {
 	}
 
 	/**
+	 * Whether this client renders the conversation itself (geist/0.6). Read-only
+	 * clients included: watching is what the transcript is for.
+	 */
+	#mayReceiveTranscriptFrames(client: ConnectedClient): boolean {
+		return client.capabilities.includes(TRANSCRIPT_CAPABILITY);
+	}
+
+	/**
 	 * Set callback for input received from clients.
 	 */
 	onInput(callback: (data: string, clientId: string) => void): void {
@@ -595,6 +637,37 @@ export class SocketServer {
 	 */
 	onAttachReplay(callback: (clientId: string) => void): void {
 		this.#onAttachReplay = callback;
+	}
+
+	/**
+	 * Set what a client that declared {@link TRANSCRIPT_CAPABILITY} is sent right
+	 * after `session_metadata` and before any replayed permission ask: the
+	 * `transcript` frame of the conversation so far. Called once per such attach.
+	 * Without a source, such a client is sent no `transcript` frame.
+	 */
+	onTranscriptReplay(source: () => TranscriptMessage): void {
+		this.#transcriptSource = source;
+	}
+
+	/**
+	 * Send the transcript from the {@link onTranscriptReplay} source again, to every
+	 * client that declared {@link TRANSCRIPT_CAPABILITY}. For a host that publishes
+	 * its socket before it has read its conversation: a client that attached in
+	 * between was sent an empty transcript, and this replaces it. Nothing without a
+	 * source.
+	 *
+	 * A renderer redraws the session from a transcript and drops what it showed,
+	 * pending permission asks included, so each client sent one is offered the
+	 * permission replay again, as after an attach.
+	 */
+	broadcastTranscript(): void {
+		if (this.#transcriptSource === null) return;
+		const transcript = this.#transcriptSource();
+		for (const [clientId, client] of this.#clients) {
+			if (!this.#mayReceiveTranscriptFrames(client)) continue;
+			this.#send(client.socket, transcript);
+			if (this.#mayReceivePermissionFrames(client)) this.#onAttachReplay?.(clientId);
+		}
 	}
 
 	/**
@@ -934,6 +1007,26 @@ export class SocketServer {
 					createdAt: this.#createdAt.toISOString(),
 				};
 				this.#send(socket, metadata);
+
+				// ── transcript (geist/0.6) ────────────────────────────────────────────
+				//
+				// Before the permission replay below, so an ask the agent is parked on is
+				// shown after the conversation that led to it, as it was live. Built in the
+				// same turn of the event loop as the frames after it, so nothing the session
+				// broadcasts can fall between the transcript and the live stream.
+				if (this.#transcriptSource !== null && this.#mayReceiveTranscriptFrames(client)) {
+					let transcript: TranscriptMessage | undefined;
+					try {
+						transcript = this.#transcriptSource();
+					} catch (error) {
+						this.#sendError(
+							socket,
+							`The conversation so far could not be sent: ${error instanceof Error ? error.message : String(error)}`,
+							"TRANSCRIPT_UNAVAILABLE",
+						);
+					}
+					if (transcript !== undefined) this.#send(socket, transcript);
+				}
 
 				// ── replay (R34-PERM.6) ───────────────────────────────────────────────
 				//

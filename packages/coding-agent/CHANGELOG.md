@@ -6,6 +6,7 @@
 
 - Export the permission gate (`PermissionGate`, `loadPermissionRules`, the permission modes) from the package entry, for hosts that run tools outside an `AgentSession`
 - Export the attach socket (`SocketServer`, its wire message types, `boundedSafeText`, `resolvePermissionExpiryMs`) from the package entry, so a host other than an `AgentSession` can publish a session to the gateway on the same socket, lock and wire
+- An attached client that declares the `transcript` capability is sent the conversation so far when it attaches, and each tool call as `tool_call` and `tool_result` frames instead of output text; the gateway's console uses both (geist/0.6)
 
 ## [2026.12.4-2] - 2026-12-04
 

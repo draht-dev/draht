@@ -368,11 +368,23 @@ export {
 	type SocketServerOptions,
 	SocketSessionBusyError,
 } from "./core/socket-server/socket-server.ts";
-export type {
-	PermissionOption as SocketPermissionOption,
-	PermissionRequestMessage,
-	PermissionResolvedMessage,
-	PermissionResponseMessage,
+export {
+	toolCallMessage,
+	toolResultMessage,
+	toolResultText,
+	transcriptEntries,
+	transcriptMessage,
+} from "./core/socket-server/transcript.ts";
+export {
+	type PermissionOption as SocketPermissionOption,
+	type PermissionRequestMessage,
+	type PermissionResolvedMessage,
+	type PermissionResponseMessage,
+	type ToolCallMessage,
+	type ToolResultMessage,
+	TRANSCRIPT_CAPABILITY,
+	type TranscriptEntry,
+	type TranscriptMessage,
 } from "./core/socket-server/types.ts";
 export { createSyntheticSourceInfo } from "./core/source-info.ts";
 export { type EditDiffResult, generateDiffString, generateUnifiedPatch } from "./core/tools/edit-diff.ts";

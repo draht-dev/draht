@@ -65,6 +65,9 @@ export const NEUTRALIZED_FORBIDDEN_RANGES: readonly (readonly [number, number])[
 
 /** Last C0 code point. C0 is the one range that gets a Control Pictures glyph instead of U+FFFD. */
 const C0_LAST = 0x001f;
+/** TAB and LF: the two C0 code points {@link BoundedTextOptions.lineBreaks} lets through. CR is not one of them. */
+const TAB = 0x0009;
+const LF = 0x000a;
 /** Base of the Control Pictures block: `U+2400 + cp` is the visible glyph for C0 code point `cp`. */
 const CONTROL_PICTURES_BASE = 0x2400;
 /** The one-for-one marker for every non-C0 forbidden code point. */
@@ -180,6 +183,15 @@ export function isNeutralized(value: string): boolean {
 	return true;
 }
 
+/** {@link isNeutralized}, except that TAB and LF may appear: what {@link BoundedTextOptions.lineBreaks} produces. */
+export function isNeutralizedLines(value: string): boolean {
+	for (const ch of value) {
+		const cp = ch.codePointAt(0) as number;
+		if (cp !== TAB && cp !== LF && isForbiddenCodePoint(cp)) return false;
+	}
+	return true;
+}
+
 /** Step 1: NFC, then repair unpaired surrogates. */
 function normalizeAndRepair(raw: string): string {
 	const composed = raw.normalize("NFC");
@@ -191,11 +203,13 @@ function normalizeAndRepair(raw: string): string {
 }
 
 /** Step 2: replace each offending code point with EXACTLY ONE visible marker code point. */
-function neutralize(text: string): string {
+function neutralize(text: string, lineBreaks: boolean): string {
 	let out = "";
 	for (const ch of text) {
 		const cp = ch.codePointAt(0) as number;
-		if (cp <= C0_LAST) {
+		if (lineBreaks && (cp === TAB || cp === LF)) {
+			out += ch;
+		} else if (cp <= C0_LAST) {
 			out += String.fromCodePoint(CONTROL_PICTURES_BASE + cp);
 		} else if (isForbiddenCodePoint(cp)) {
 			out += REPLACEMENT_CHARACTER;
@@ -246,6 +260,17 @@ function takeHead(byteLengths: readonly number[], maxGraphemes: number, maxBytes
 	return { count, bytes };
 }
 
+/** How {@link boundedSafeText} treats line structure. */
+export interface BoundedTextOptions {
+	/**
+	 * Let TAB and LF through as themselves, for text a surface shows as lines: a tool's output, an answer. Every other
+	 * code point of {@link NEUTRALIZED_FORBIDDEN_RANGES} is still replaced, CR included, since a bare CR is how a
+	 * terminal is made to overwrite a line it already showed. The result satisfies {@link isNeutralizedLines}, not
+	 * {@link isNeutralized}.
+	 */
+	lineBreaks?: boolean;
+}
+
 /**
  * Neutralize `raw` one-for-one, then bound it to `maxGraphemes` grapheme clusters AND `maxBytes`
  * UTF-8 bytes — whichever binds first — with a MIDDLE elision that guarantees the decisive tail
@@ -273,8 +298,9 @@ export function boundedSafeText(
 	raw: string,
 	maxGraphemes: number,
 	maxBytes = defaultMaxBytes(maxGraphemes),
+	options: BoundedTextOptions = {},
 ): BoundedText {
-	const neutralized = neutralize(normalizeAndRepair(raw));
+	const neutralized = neutralize(normalizeAndRepair(raw), options.lineBreaks === true);
 	const graphemes = toGraphemes(neutralized);
 	const originalLength = graphemes.length;
 

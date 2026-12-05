@@ -22,6 +22,14 @@ export type ClientMode = "read-write" | "read-only";
  */
 export const PERMISSION_RELAY_CAPABILITY = "permission-relay";
 
+/**
+ * The capability a client declares in its `attach` frame to say it renders the conversation itself (geist/0.6): it is
+ * sent the transcript so far as one `transcript` frame right after `session_metadata`, and each tool call as a
+ * `tool_call` and a `tool_result` frame instead of the `[Tool: name]` and result lines of `output`. A client that
+ * does not declare it is sent exactly what it always was.
+ */
+export const TRANSCRIPT_CAPABILITY = "transcript";
+
 /** Every `ClientMode` there is, as a runtime value. `attach` is validated against it. */
 export const CLIENT_MODES: readonly ClientMode[] = ["read-write", "read-only"];
 
@@ -37,7 +45,10 @@ export type ServerMessage =
 	| SessionMetadataMessage
 	| ErrorMessage
 	| PermissionRequestMessage
-	| PermissionResolvedMessage;
+	| PermissionResolvedMessage
+	| TranscriptMessage
+	| ToolCallMessage
+	| ToolResultMessage;
 
 /** Client requests to attach */
 export interface AttachMessage {
@@ -192,6 +203,79 @@ export interface PermissionResolvedMessage {
 	chosenOptionId: string | null;
 	surface: string;
 	clientId: string | null;
+}
+
+/**
+ * Server tells a {@link TRANSCRIPT_CAPABILITY} client that a tool call started (geist/0.6).
+ *
+ * `summary` is what the call is about, from its arguments: the command, else the path, else the arguments as JSON.
+ * Like every text field of the transcript frames it is the session's own text, neutralized and bounded where the frame
+ * is built (`transcript.ts`), with line breaks and tabs kept.
+ */
+export interface ToolCallMessage {
+	type: "tool_call";
+	toolCallId: string;
+	toolName: string;
+	summary: string;
+}
+
+/** Server tells a {@link TRANSCRIPT_CAPABILITY} client how a tool call ended, with the result's text (geist/0.6). */
+export interface ToolResultMessage {
+	type: "tool_result";
+	toolCallId: string;
+	toolName: string;
+	isError: boolean;
+	text: string;
+}
+
+/** Something somebody typed into the session. */
+export interface TranscriptUserEntry {
+	kind: "user";
+	text: string;
+}
+
+/** The text of one answer. */
+export interface TranscriptAssistantEntry {
+	kind: "assistant";
+	text: string;
+}
+
+/** A tool call, as {@link ToolCallMessage} carries it live. */
+export interface TranscriptToolCallEntry {
+	kind: "tool_call";
+	toolCallId: string;
+	toolName: string;
+	summary: string;
+}
+
+/** A tool call's result, as {@link ToolResultMessage} carries it live. */
+export interface TranscriptToolResultEntry {
+	kind: "tool_result";
+	toolCallId: string;
+	toolName: string;
+	isError: boolean;
+	text: string;
+}
+
+/** One entry of a {@link TranscriptMessage}, oldest first. */
+export type TranscriptEntry =
+	| TranscriptUserEntry
+	| TranscriptAssistantEntry
+	| TranscriptToolCallEntry
+	| TranscriptToolResultEntry;
+
+/**
+ * Server sends a {@link TRANSCRIPT_CAPABILITY} client the conversation so far right after `session_metadata` on every
+ * attach (geist/0.6), and may send it again later, e.g. once a Durable host has read its store; any pending permission
+ * asks are replayed after it. Each one replaces whatever the client shows for this session.
+ *
+ * Small by construction: the newest entries that fit one frame. The last entry may be the answer still being written,
+ * which the `output` frames after this one continue. `truncated` says older entries were left out.
+ */
+export interface TranscriptMessage {
+	type: "transcript";
+	entries: TranscriptEntry[];
+	truncated: boolean;
 }
 
 /** Connected client state */

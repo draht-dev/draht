@@ -68,7 +68,8 @@ The directory is created with mode 0700.
 
 ## Limitations
 
-- Attaching shows output from that moment on; there is no replay of earlier conversation.
+- Attaching from a terminal shows output from that moment on; there is no replay of earlier conversation. The
+  gateway's console, which declares the `transcript` capability, is shown the conversation so far when it attaches.
 - Input sent while the agent is already streaming is rejected, and the sending client receives
   an error frame (`Prompt failed: Agent is already processing…`). Wait for the turn to finish.
 - Read-only mode exists in the protocol, but the CLI always attaches read-write.

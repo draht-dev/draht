@@ -153,6 +153,36 @@ Communication uses JSON-over-Unix-socket with newline framing.
 }
 ```
 
+### The conversation, for clients that draw it
+
+A client that lists `"transcript"` in its attach frame's `capabilities` is sent the conversation so far right
+after `session_metadata` (and again whenever the host re-reads it, each one replacing the last), and each tool call as a `tool_call` and a `tool_result` frame instead of the
+`[Tool: name]` and result lines of `output`. Answer text still streams as `output`. A client that does not list
+it is sent exactly what it always was. The gateway's console lists it; `draht --attach` does not.
+
+```typescript
+// The conversation so far: the newest entries that fit one frame, oldest first
+{
+  "type": "transcript",
+  "entries": [
+    { "kind": "user", "text": "What files are in src/?" },
+    { "kind": "tool_call", "toolCallId": "t1", "toolName": "bash", "summary": "ls src" },
+    { "kind": "tool_result", "toolCallId": "t1", "toolName": "bash", "isError": false, "text": "index.ts\n" },
+    { "kind": "assistant", "text": "One file: index.ts." }
+  ],
+  "truncated": false
+}
+
+// A tool call started; summary is its command, else its path, else its arguments as JSON
+{ "type": "tool_call", "toolCallId": "t2", "toolName": "read", "summary": "src/index.ts" }
+
+// How it ended
+{ "type": "tool_result", "toolCallId": "t2", "toolName": "read", "isError": false, "text": "export {};\n" }
+```
+
+Text in these frames is bounded and neutralized where the frame is built (`src/core/socket-server/transcript.ts`):
+line breaks and tabs are kept, and every other control, bidi or invisible code point is replaced by a visible marker.
+
 ## CLI Commands
 
 ### Start Attachable Session
@@ -380,7 +410,8 @@ Future: optional per-session tokens for an additional security layer.
 6. **No session takeover**: can't kill other clients (by design)
 7. **No read-only enforcement**: clients can claim read-only, and the server rejects their input,
    but the CLI always attaches read-write
-8. **No replay**: attaching clients only see new output (not history)
+8. **No replay in the terminal**: `draht --attach` shows output from the moment it attaches. A client that
+   declares the `transcript` capability, such as the gateway's console, is sent the conversation so far
 9. **No input while streaming**: input that arrives mid-turn is rejected and the sender receives
    an error frame; it is not queued as a follow-up
 10. **Session replacement disconnects clients**: `/new`, `/resume`, `/fork`, and `/import` move

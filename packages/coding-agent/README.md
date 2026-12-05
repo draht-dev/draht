@@ -279,7 +279,7 @@ draht --list-sessions                       # terminal 2: find the session id
 draht --attach <session-id>                 # terminal 2: attach, Ctrl+D detaches
 ```
 
-The socket and its lock file are owner-only (0600) in a 0700 directory and there is no other authentication, so this is for your own terminals — not for sharing a session with other people. Attached clients see output from the moment they attach (no replay), and input sent while the agent is streaming is rejected with an error. Only one live process may own a session id; `/new`, `/resume`, and `/fork` move the socket to the new session and disconnect attached clients. Files left behind by a `SIGKILL`ed session are reaped by the next `--list-sessions`.
+The socket and its lock file are owner-only (0600) in a 0700 directory and there is no other authentication, so this is for your own terminals — not for sharing a session with other people. Attached terminals see output from the moment they attach (no replay; the gateway's console is sent the conversation so far), and input sent while the agent is streaming is rejected with an error. Only one live process may own a session id; `/new`, `/resume`, and `/fork` move the socket to the new session and disconnect attached clients. Files left behind by a `SIGKILL`ed session are reaped by the next `--list-sessions`.
 
 See [docs/attachable-sessions.md](docs/attachable-sessions.md) for details.
 

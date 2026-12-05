@@ -5,6 +5,8 @@
  */
 
 import path from "node:path";
+import type { AgentMessage } from "@draht/agent-core";
+import type { ImageContent, Message, TextContent } from "@draht/ai";
 import { APP_NAME, getAgentDir } from "../../config.js";
 import type { AgentSession } from "../agent-session.js";
 import type { PermissionRelay } from "../permission-relay/types.js";
@@ -13,6 +15,14 @@ import { PermissionDelivery } from "./permission-delivery.js";
 import { type PermissionEntry, PermissionRegistry } from "./permission-registry.js";
 import { createSocketPermissionRelay, type SocketPermissionRelay } from "./permission-relay.js";
 import { SocketServer } from "./socket-server.js";
+import {
+	toolCallMessage,
+	toolResultMessage,
+	toolResultText,
+	transcriptEntries,
+	transcriptMessage,
+} from "./transcript.js";
+import type { ToolResultMessage } from "./types.js";
 
 /**
  * SOAK RECORDING (R35-ALWAYS.11). Every seam below hands the process-wide soak log
@@ -543,13 +553,60 @@ export function registerAttachableSessionCleanup(handle: Pick<AttachableSession,
 	};
 }
 
+/** A text or image part of a tool result. A tool's result is typed `any` on the event, so it is checked here. */
+function isResultContent(part: unknown): part is TextContent | ImageContent {
+	if (typeof part !== "object" || part === null || !("type" in part)) return false;
+	if (part.type === "text") return "text" in part && typeof part.text === "string";
+	return part.type === "image";
+}
+
+/** The messages a transcript is made of; an extension's own message kinds are not among them. */
+function isModelMessage(message: AgentMessage): message is Message {
+	return (
+		message.role === "user" ||
+		message.role === "assistant" ||
+		message.role === "toolResult" ||
+		message.role === "system"
+	);
+}
+
+/** The text of the answer being streamed, as far as it has been broadcast. */
+function streamingText(message: AgentMessage | undefined): string {
+	if (message === undefined || message.role !== "assistant") return "";
+	let text = "";
+	for (const part of message.content) if (part.type === "text") text += part.text;
+	return text;
+}
+
 /**
- * Mirror session output onto the socket.
+ * Mirror session output onto the socket, and give the socket the transcript a client that renders the conversation
+ * itself (geist/0.6) is sent when it attaches.
  *
  * @returns unsubscribe function
  */
 function subscribeToSession(session: AgentSession, socketServer: SocketServer): () => void {
+	// A tool's result is broadcast at `tool_execution_end`, but joins the session's messages only later, in call
+	// order, after every call of its turn has ended. A client attaching in between would be sent the call but neither
+	// copy of its result, so ended results are kept here until their message arrives.
+	const endedResults = new Map<string, ToolResultMessage>();
+	socketServer.onTranscriptReplay(() => {
+		const entries = transcriptEntries(session.messages.filter(isModelMessage));
+		for (const result of endedResults.values()) {
+			const { type: _type, ...fields } = result;
+			entries.push({ kind: "tool_result", ...fields });
+		}
+		const partial = streamingText(session.state.streamingMessage);
+		if (partial !== "") entries.push(...transcriptEntries([], partial));
+		return transcriptMessage(entries);
+	});
 	return session.subscribe((event) => {
+		if (event.type === "message_end" && event.message.role === "toolResult") {
+			endedResults.delete(event.message.toolCallId);
+		} else if (event.type === "agent_end") {
+			// Every result the run recorded is among the messages by now; one that never got a message (an aborted
+			// turn) is not part of the session's record either, and is not kept for the session's lifetime.
+			endedResults.clear();
+		}
 		// Broadcast different event types
 		if (event.type === "message_update") {
 			// Handle streaming updates (text and thinking deltas)
@@ -560,17 +617,19 @@ function subscribeToSession(session: AgentSession, socketServer: SocketServer): 
 				socketServer.broadcastOutput(`[Thinking] ${assistantEvent.delta}\n`, "stdout");
 			}
 		} else if (event.type === "tool_execution_start") {
-			socketServer.broadcastOutput(`\n[Tool: ${event.toolName}]\n`, "stdout");
+			socketServer.broadcastToolCall(
+				toolCallMessage(event.toolCallId, event.toolName, event.args),
+				`\n[Tool: ${event.toolName}]\n`,
+			);
 		} else if (event.type === "tool_execution_end") {
-			// Broadcast tool result
-			const result = event.result;
-			if (result?.content) {
-				for (const content of result.content) {
-					if (content.type === "text") {
-						socketServer.broadcastOutput(`${content.text}\n`, "stdout");
-					}
-				}
-			}
+			const content: unknown = event.result?.content;
+			const parts = Array.isArray(content) ? content.filter(isResultContent) : [];
+			// What a client that does not render tool calls was always sent: each text part on a line of its own.
+			let fallback = "";
+			for (const part of parts) if (part.type === "text") fallback += `${part.text}\n`;
+			const message = toolResultMessage(event.toolCallId, event.toolName, event.isError, toolResultText(parts));
+			endedResults.set(event.toolCallId, message);
+			socketServer.broadcastToolResult(message, fallback);
 		}
 	});
 }

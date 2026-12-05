@@ -45,6 +45,10 @@
  * line it writes to the session declares the `permission-relay` capability, and
  * `permission_response` is relayed to the session exactly as `input` is.
  *
+ * Since `geist/0.6` it passes the renderer's `transcript` capability down to the
+ * session when the renderer declared it, and relays the `transcript`,
+ * `tool_call` and `tool_result` frames that earns, as the shipped bridge does.
+ *
  * Since `geist/0.4` it speaks the fleet-projection half (R35-ALWAYS.7,
  * R35-ALWAYS.8, R35-ALWAYS.10) and it is worth being precise about which parts of
  * that are REAL here and which are MODELLED, because the corpus freezes whatever
@@ -435,9 +439,13 @@ function openUpstream(state, ws, frame) {
 		// decode and relay permission frames, so it says so. A daemon built before
 		// geist/0.3 writes this line without `capabilities` and the session
 		// therefore never sends it a frame it would have to refuse.
-		upstream.write(
-			`${JSON.stringify({ type: "attach", clientId: frame.clientId, mode: frame.mode, capabilities: ["permission-relay"] })}\n`,
-		);
+		//
+		// `transcript` (geist/0.6) is the renderer's to ask for: it changes what the
+		// session sends in place of `output`, so it travels down only when declared.
+		const capabilities = frame.capabilities?.includes("transcript")
+			? ["permission-relay", "transcript"]
+			: ["permission-relay"];
+		upstream.write(`${JSON.stringify({ type: "attach", clientId: frame.clientId, mode: frame.mode, capabilities })}\n`);
 	});
 	upstream.on("data", (chunk) => {
 		state.upstreamBuffer += chunk.toString();

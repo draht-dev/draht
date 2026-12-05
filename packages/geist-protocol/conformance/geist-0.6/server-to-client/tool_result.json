@@ -1,0 +1,15 @@
+{
+	"protocol": "geist/0.x",
+	"version": "0.6",
+	"direction": "server-to-client",
+	"type": "tool_result",
+	"recordedFrom": "scripts/geist-conformance/reference-daemon.mjs over ws://127.0.0.1/attach, relaying a real draht SocketServer behind a real device-credential exchange",
+	"normalizedFields": [],
+	"frame": {
+		"type": "tool_result",
+		"toolCallId": "conformance-tool-call-3",
+		"toolName": "read",
+		"isError": false,
+		"text": "# geist conformance\n\nA fixture.\n"
+	}
+}

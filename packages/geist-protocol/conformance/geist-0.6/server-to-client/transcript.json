@@ -1,0 +1,39 @@
+{
+	"protocol": "geist/0.x",
+	"version": "0.6",
+	"direction": "server-to-client",
+	"type": "transcript",
+	"recordedFrom": "scripts/geist-conformance/reference-daemon.mjs over ws://127.0.0.1/attach, relaying a real draht SocketServer behind a real device-credential exchange",
+	"normalizedFields": [],
+	"frame": {
+		"type": "transcript",
+		"entries": [
+			{
+				"kind": "user",
+				"text": "what is in this directory?"
+			},
+			{
+				"kind": "assistant",
+				"text": "Let me look."
+			},
+			{
+				"kind": "tool_call",
+				"toolCallId": "conformance-tool-call-0",
+				"toolName": "bash",
+				"summary": "ls"
+			},
+			{
+				"kind": "tool_result",
+				"toolCallId": "conformance-tool-call-0",
+				"toolName": "bash",
+				"isError": false,
+				"text": "README.md\nsrc\n"
+			},
+			{
+				"kind": "assistant",
+				"text": "Two entries: README.md and"
+			}
+		],
+		"truncated": false
+	}
+}

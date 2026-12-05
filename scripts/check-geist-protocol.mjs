@@ -98,6 +98,9 @@ const MIRRORED_FRAMES = [
 		structural: ["chosenOptionId", "clientId"],
 	},
 	{ schema: "PermissionResponseFrameSchema", socket: "PermissionResponseMessage", added: [] },
+	{ schema: "TranscriptFrameSchema", socket: "TranscriptMessage", added: [], structural: ["entries"] },
+	{ schema: "ToolCallFrameSchema", socket: "ToolCallMessage", added: [] },
+	{ schema: "ToolResultFrameSchema", socket: "ToolResultMessage", added: [] },
 ];
 
 /** Socket-wire string-union aliases the geist wire mirrors as zod enums. */

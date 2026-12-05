@@ -18,6 +18,76 @@ Adding a member:
 Older members' directories stay committed. They are the record of what the wire
 actually was, not scaffolding.
 
+## geist/0.6
+
+The conversation, for a renderer that draws it itself. Three added message
+types, all server → client, none changed, none removed:
+
+- `transcript` (`entries[]`, `truncated`): the conversation so far, oldest
+  first. Each entry is one of `{kind: "user", text}`, `{kind: "assistant",
+  text}`, `{kind: "tool_call", toolCallId, toolName, summary}` and
+  `{kind: "tool_result", toolCallId, toolName, isError, text}`.
+- `tool_call` (`toolCallId`, `toolName`, `summary`): a tool call started.
+  `summary` is what it is about: its command, else its path, else its
+  arguments as JSON.
+- `tool_result` (`toolCallId`, `toolName`, `isError`, `text`): how it ended.
+
+All three ARE relayed: a session builds them (`transcript.ts` in
+`packages/coding-agent/src/core/socket-server/`), so each has a row in
+`MIRRORED_FRAMES` and its socket-wire counterpart in `types.ts`.
+
+THEY ARE OPT-IN, PER CONNECTION, AND THEY REPLACE TEXT. A renderer declares
+`transcript` in `attach.capabilities`; the bridge passes that one string down
+to the session's socket, and the session then sends that connection a
+`tool_call` and a `tool_result` *instead of* the `[Tool: <name>]` line and the
+result lines it sends as `output` to everyone else. Answer text still streams
+as `output`. A renderer that does not declare it is sent exactly what it was
+sent under `0.5`. Unlike `permission-relay`, which the bridge declares on its
+own, this one is the renderer's to ask for, because what it changes is what the
+renderer is shown.
+
+THE TRANSCRIPT REPLACES, IT NEVER APPENDS. It is sent right after
+`session_metadata` and before any replayed `permission_request`, on every
+attach, including a reattach after a dropped connection. It may arrive again
+later in the same attachment (a Durable host sends it once it has read its
+store), and pending asks are then replayed after it again. A renderer throws away
+what it shows for the session and draws the transcript in its place, so a
+reconnect redraws the conversation and fills the gap instead of showing a second
+copy. Its last entry may be an answer still being written: the `output` frames
+after it continue that answer.
+
+EVERY FRAME IS SMALL BY CONSTRUCTION, and the bridge refuses one that is not
+rather than splitting it, as it does a permission ask. Text is neutralized and
+bounded where the session builds it, in grapheme clusters AND bytes: tool names
+128 clusters, a summary 1,000, what was typed 4,000, an answer 8,000, a result
+4,000, middle-elided with the `…[<k> chars elided]…` marker. A transcript keeps
+only the newest entries that fit 48 KiB encoded, and `truncated` says older
+ones were left out. These text fields keep TAB and LF and nothing else a
+terminal would act on — CR, ESC and the bidi controls are replaced like
+everywhere else on this wire — and the schema re-asserts both the character set
+and the cluster bound. `toolCallId` is the provider's join key, cut at 128 code
+units and never elided; it may be empty.
+
+**THE CLIFF, STATED PLAINLY.** As at every member before it,
+`ProtocolVersionSchema` is a `z.literal`: a daemon speaking `0.6` refuses a
+cached `0.5` renderer at `hello` with `version_mismatch` and closes 1008. The
+fix is a page reload.
+
+**What a renderer has to do.**
+
+1. Reload, once. See the cliff above.
+2. To draw the conversation, declare `transcript` in `attach.capabilities`.
+   Nothing else changes for a renderer that does not.
+3. On `transcript`, replace what is shown for the session. Show `truncated`
+   as "earlier messages are not shown", not as an error.
+4. Join `tool_result` to its `tool_call` by `toolCallId`, and draw a result
+   whose call you never saw on its own. Treat a `tool_call` or `tool_result` for
+   an id already drawn as an update of it: a client that attaches between a
+   call's start and its message being recorded may be sent the call in the
+   transcript and again live.
+5. Render every text field as text, never as markup.
+
+
 ## geist/0.5
 
 Start work from the phone (R36-SPAWN.1, R36-SPAWN.3). Four added message types,

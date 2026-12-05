@@ -19,6 +19,7 @@ import { z } from "zod";
  *                    `client_left` `error` `protocol_error`
  *                    `permission_request` `permission_resolved`
  *                    `session_resumed` `session_spawned` `registry`
+ *                    `transcript` `tool_call` `tool_result`
  *
  * `pair_device`, `authenticate` and `device_credential` are the device-credential
  * exchange added in `geist/0.2` (R33-REACH.5). They terminate at the daemon:
@@ -46,7 +47,7 @@ export const GEIST_PROTOCOL_FAMILY = "geist/0.x";
  * to `conformance/MIGRATIONS.md`, and regenerating the conformance corpus
  * (R32-FLEET.5). `check:geist-protocol` fails the build otherwise.
  */
-export const GEIST_PROTOCOL_VERSION = "0.5";
+export const GEIST_PROTOCOL_VERSION = "0.6";
 
 const ProtocolFamilySchema = z.literal(GEIST_PROTOCOL_FAMILY);
 const ProtocolVersionSchema = z.literal(GEIST_PROTOCOL_VERSION);
@@ -551,6 +552,29 @@ const NEUTRALIZED_TEXT = new RegExp(
 	"u",
 );
 
+/**
+ * The same table with TAB (U+0009) and LF (U+000A) let through, and nothing else:
+ * the text the transcript frames carry is shown as lines. Mirrors
+ * `boundedSafeText(…, { lineBreaks: true })` in `safe-text.ts`, which keeps
+ * exactly those two; CR stays forbidden, because a bare CR is how a terminal is
+ * made to overwrite a line it already showed.
+ */
+const NEUTRALIZED_LINES_TEXT = new RegExp(
+	`^[^${NEUTRALIZED_FORBIDDEN_RANGES.flatMap(([first, last]) =>
+		first <= 0x0a && last >= 0x09
+			? [
+					[first, 0x08],
+					[0x0b, last],
+				].filter(([from, to]) => from <= to)
+			: [[first, last]],
+	)
+		.map(([first, last]) =>
+			first === last ? codePointEscape(first) : `${codePointEscape(first)}-${codePointEscape(last)}`,
+		)
+		.join("")}]*$`,
+	"u",
+);
+
 function codePointEscape(codePoint: number): string {
 	return `\\u{${codePoint.toString(16)}}`;
 }
@@ -605,8 +629,8 @@ function graphemeCount(value: string): number {
 class NeutralizedGraphemeBound extends RegExp {
 	readonly maxGraphemes: number;
 
-	constructor(maxGraphemes: number) {
-		super(NEUTRALIZED_TEXT.source, NEUTRALIZED_TEXT.flags);
+	constructor(maxGraphemes: number, pattern: RegExp = NEUTRALIZED_TEXT) {
+		super(pattern.source, pattern.flags);
 		this.maxGraphemes = maxGraphemes;
 	}
 
@@ -644,6 +668,21 @@ function safeText(maxGraphemes: number) {
 		.regex(
 			new NeutralizedGraphemeBound(maxGraphemes),
 			`must be at most ${maxGraphemes} grapheme clusters and carry no control, bidi or invisible code point that should have been neutralized before the wire`,
+		);
+}
+
+/**
+ * `safeText` for text shown as lines: TAB and LF may appear, every other
+ * forbidden code point may not. COUNTERPART: `boundedSafeText` with
+ * `lineBreaks: true`, through `transcript.ts` in
+ * `packages/coding-agent/src/core/socket-server/`.
+ */
+function safeLines(maxGraphemes: number) {
+	return z
+		.string()
+		.regex(
+			new NeutralizedGraphemeBound(maxGraphemes, NEUTRALIZED_LINES_TEXT),
+			`must be at most ${maxGraphemes} grapheme clusters and carry no control, bidi or invisible code point but TAB and LF`,
 		);
 }
 
@@ -901,6 +940,96 @@ export const RegistryFrameSchema = z.object({
 export type RegistryFrame = z.infer<typeof RegistryFrameSchema>;
 
 // ---------------------------------------------------------------------------
+// the conversation, for renderers that draw it themselves (geist/0.6)
+// ---------------------------------------------------------------------------
+
+/**
+ * A tool call's id: the provider's join key between a `tool_call` and its
+ * `tool_result`, not text. Cut to this bound by the producer, never elided.
+ * Unlike a permission ask's id it may be empty: no producer invents one.
+ */
+const ToolCallIdSchema = z.string().max(128);
+
+/**
+ * `tool_call` — relayed. Exact mirror of `ToolCallMessage`. Sent only to a
+ * connection whose `attach` declared the `transcript` capability, in place of
+ * the `[Tool: <name>]` line of `output` every other connection is still sent.
+ *
+ * `summary` is what the call is about — its command, else its path, else its
+ * arguments as JSON — and like every text field of these three frames it is the
+ * session's own text, neutralized and bounded by its producer with line breaks
+ * kept. A renderer shows it as text, never as markup.
+ */
+export const ToolCallFrameSchema = z.object({
+	type: z.literal("tool_call"),
+	toolCallId: ToolCallIdSchema,
+	toolName: safeLines(128),
+	summary: safeLines(1000),
+});
+export type ToolCallFrame = z.infer<typeof ToolCallFrameSchema>;
+
+/**
+ * `tool_result` — relayed. Exact mirror of `ToolResultMessage`: how the call
+ * with this `toolCallId` ended, and its result's text, bounded (an image is
+ * `[image]`). Sent to the same connections as `tool_call`, in place of the
+ * result lines of `output`.
+ */
+export const ToolResultFrameSchema = z.object({
+	type: z.literal("tool_result"),
+	toolCallId: ToolCallIdSchema,
+	toolName: safeLines(128),
+	isError: z.boolean(),
+	text: safeLines(4000),
+});
+export type ToolResultFrame = z.infer<typeof ToolResultFrameSchema>;
+
+/**
+ * One entry of a `transcript`: what was typed, the text of an answer, or a
+ * tool call or its result in the shape the live frames carry them. Mirror of
+ * the socket wire's `TranscriptEntry`.
+ */
+export const TranscriptEntrySchema = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("user"), text: safeLines(4000) }),
+	z.object({ kind: z.literal("assistant"), text: safeLines(8000) }),
+	z.object({
+		kind: z.literal("tool_call"),
+		toolCallId: ToolCallIdSchema,
+		toolName: safeLines(128),
+		summary: safeLines(1000),
+	}),
+	z.object({
+		kind: z.literal("tool_result"),
+		toolCallId: ToolCallIdSchema,
+		toolName: safeLines(128),
+		isError: z.boolean(),
+		text: safeLines(4000),
+	}),
+]);
+export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
+
+/**
+ * `transcript` — relayed. Exact mirror of `TranscriptMessage`: the
+ * conversation so far, oldest first, sent right after `session_metadata` to a
+ * connection whose `attach` declared the `transcript` capability, and before
+ * any replayed `permission_request`. It may arrive again later in the same
+ * attachment (a Durable host sends it once its store is read), again followed
+ * by the permission replay. Every one REPLACES what a renderer shows for the
+ * session, so a reattach or a resend redraws rather than appending a copy.
+ *
+ * Small by construction, like a permission ask, and refused rather than split
+ * by the bridge if it is not: the producer keeps only the newest entries that
+ * fit 48 KiB encoded, and `truncated` says older ones were left out. The last
+ * entry may be an answer still being written, which the `output` frames after
+ * this one continue.
+ */
+export const TranscriptFrameSchema = z.object({
+	type: z.literal("transcript"),
+	entries: z.array(TranscriptEntrySchema).max(4096),
+	truncated: z.boolean(),
+});
+export type TranscriptFrame = z.infer<typeof TranscriptFrameSchema>;
+
+// ---------------------------------------------------------------------------
 // unions, decoding, encoding
 // ---------------------------------------------------------------------------
 
@@ -936,6 +1065,9 @@ export const ServerFrameSchema = z.discriminatedUnion("type", [
 	SessionResumedFrameSchema,
 	SessionSpawnedFrameSchema,
 	RegistryFrameSchema,
+	TranscriptFrameSchema,
+	ToolCallFrameSchema,
+	ToolResultFrameSchema,
 ]);
 export type GeistServerFrame = z.infer<typeof ServerFrameSchema>;
 

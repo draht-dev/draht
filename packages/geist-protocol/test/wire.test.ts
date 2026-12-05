@@ -94,6 +94,9 @@ describe("frame unions", () => {
 			"session_resumed",
 			"session_spawned",
 			"registry",
+			"transcript",
+			"tool_call",
+			"tool_result",
 		]);
 		const laterClientFrames = new Set([
 			"pair_device",

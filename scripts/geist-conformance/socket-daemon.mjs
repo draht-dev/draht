@@ -16,6 +16,8 @@
  *   {"cmd":"permission_select"}                      → broadcast the fixed SELECT ask below
  *   {"cmd":"permission_answered"}                    → resolve the select ask `answered`
  *   {"cmd":"permission_resolved"}                    → broadcast a fixed cancellation
+ *   {"cmd":"tool_call"}                              → broadcast the fixed tool call below
+ *   {"cmd":"tool_result"}                            → broadcast that call's fixed result
  *   {"cmd":"stop"}                                   → clean shutdown
  * Readiness is one newline-JSON line on stdout: {"ready":true,"pid":N}
  *
@@ -30,10 +32,23 @@
  * corpus records the whole ask → answer → resolution arm under its real
  * conditions rather than three frames pushed from stdin.
  *
+ * The transcript (geist/0.6) a client declaring `transcript` is sent on attach,
+ * and the tool frames, are built by the REAL builders in `transcript.ts` from
+ * fixed messages, for the reason the server is real: the corpus records what a
+ * session produces. Each tool frame goes out through the server's split
+ * broadcast, so a client that did not declare `transcript` is sent the text a
+ * session always sent instead.
+ *
  * Usage: bun scripts/geist-conformance/socket-daemon.mjs --socket-dir <dir> --session-id <id> --cwd <cwd>
  */
 
-import { SocketServer } from "../../packages/coding-agent/src/core/socket-server/index.js";
+import {
+	SocketServer,
+	toolCallMessage,
+	toolResultMessage,
+	transcriptEntries,
+	transcriptMessage,
+} from "../../packages/coding-agent/src/core/socket-server/index.js";
 
 function arg(name, fallback) {
 	const index = process.argv.indexOf(`--${name}`);
@@ -103,6 +118,38 @@ const PERMISSION_SELECT_REQUEST = {
 	deadline: null,
 };
 
+/** The conversation so far: a question, an answer that ran a command, its result, and the start of the next answer. */
+const TRANSCRIPT = transcriptMessage(
+	transcriptEntries(
+		[
+			{ role: "user", content: "what is in this directory?", timestamp: 0 },
+			{
+				role: "assistant",
+				content: [
+					{ type: "text", text: "Let me look." },
+					{ type: "toolCall", id: "conformance-tool-call-0", name: "bash", arguments: { command: "ls" } },
+				],
+				timestamp: 0,
+			},
+			{
+				role: "toolResult",
+				toolCallId: "conformance-tool-call-0",
+				toolName: "bash",
+				content: [{ type: "text", text: "README.md\nsrc\n" }],
+				isError: false,
+				timestamp: 0,
+			},
+		],
+		"Two entries: README.md and",
+	),
+);
+
+/** The live tool call and its result, after the transcript. */
+const TOOL_CALL = toolCallMessage("conformance-tool-call-3", "read", { path: "README.md" });
+const TOOL_RESULT = toolResultMessage("conformance-tool-call-3", "read", false, "# geist conformance\n\nA fixture.\n");
+
+server.onTranscriptReplay(() => TRANSCRIPT);
+
 server.onPermissionResponse((message, clientId) => {
 	// Plumbing only, exactly like the real session-side registry would be reached:
 	// the id comes from the server's view of who is connected, never from the
@@ -157,6 +204,10 @@ process.stdin.on("data", (chunk) => {
 				surface: "conformance",
 				clientId: null,
 			});
+		} else if (command.cmd === "tool_call") {
+			server.broadcastToolCall(TOOL_CALL, `\n[Tool: ${TOOL_CALL.toolName}]\n`);
+		} else if (command.cmd === "tool_result") {
+			server.broadcastToolResult(TOOL_RESULT, `${TOOL_RESULT.text}\n`);
 		} else if (command.cmd === "stop") {
 			void server.stop().then(() => process.exit(0));
 		}

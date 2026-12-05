@@ -496,13 +496,30 @@ export async function recordCorpus() {
 			throw new Error(`the fleet snapshot is not orderable — no epoch/seq: ${JSON.stringify(fleet)}`);
 		}
 
-		// 2. Attach — the daemon dials the real .sock and relays its metadata.
-		a.send({ type: "attach", sessionId: SESSION_ID, clientId: "client-a", mode: "read-write" });
+		// 2. Attach — the daemon dials the real .sock and relays its metadata. client-a
+		//    draws the conversation itself (geist/0.6), so the session sends it the
+		//    transcript so far right after the metadata.
+		a.send({ type: "attach", sessionId: SESSION_ID, clientId: "client-a", mode: "read-write", capabilities: ["transcript"] });
 		await a.expect("session_metadata");
+		const replayed = await a.expect("transcript");
+		if (!replayed.entries.some((entry) => entry.kind === "tool_call")) {
+			throw new Error(`the recorded transcript carries no tool call: ${JSON.stringify(replayed)}`);
+		}
 
 		// 3. Real session output, relayed.
 		socketDaemon.child.stdin.write(`${JSON.stringify({ cmd: "output", data: "geist conformance corpus\n", stream: "stdout" })}\n`);
 		await a.expect("output");
+
+		// 3a. A tool call and its result, as frames, because client-a declared
+		//     `transcript`. Recorded before any other client attaches: one that did
+		//     not declare it would be sent the same call as `output` text instead.
+		socketDaemon.child.stdin.write(`${JSON.stringify({ cmd: "tool_call" })}\n`);
+		const toolCall = await a.expect("tool_call");
+		socketDaemon.child.stdin.write(`${JSON.stringify({ cmd: "tool_result" })}\n`);
+		const toolResult = await a.expect("tool_result");
+		if (toolResult.toolCallId !== toolCall.toolCallId) {
+			throw new Error(`the recorded result names another call: ${JSON.stringify({ toolCall, toolResult })}`);
+		}
 
 		// 4. A second attached client — client-a sees it join.
 		const b = await connect("client-b");

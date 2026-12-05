@@ -1,5 +1,5 @@
 /**
- * The geist/0.5 wire surface: `session_spawn`, `registry_resync` and their two
+ * The geist/0.5 wire surface, unchanged in 0.6: `session_spawn`, `registry_resync` and their two
  * answers.
  *
  * A SCHEMA TEST, not a transport one. It proves what parses and what is
@@ -29,9 +29,9 @@ const registryFrame = {
 	projects: [{ id: "fr3n", name: "fr3n", root: "/work/fr3n" }],
 };
 
-describe("the published member is 0.5", () => {
+describe("the 0.5 frames, still declared in 0.6", () => {
 	test("GEIST_PROTOCOL_VERSION is the current member", () => {
-		expect(GEIST_PROTOCOL_VERSION).toBe("0.5");
+		expect(GEIST_PROTOCOL_VERSION).toBe("0.6");
 	});
 
 	test("the four 0.5 message types are declared, in the direction each belongs to", () => {

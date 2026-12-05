@@ -803,12 +803,9 @@ test(
 			await page.tap("#send");
 			await waitForText(page, "#transcript", prompt, { timeout: 30_000 });
 
-			const agentBubble = page.locator('#transcript .entry[data-kind="agent"]').last();
-			await until(
-				async () => (await agentBubble.innerText().catch(() => "")).length >= 24,
-				"the stub's answer to start streaming into the transcript",
-				45_000,
-			);
+			// Attaching replays earlier turns. Wait for the opening of this reply before dropping the connection.
+			const agentBubble = page.locator('#transcript .entry[data-kind="agent"]').filter({ hasText: fullReply.slice(0, 24) });
+			await agentBubble.waitFor({ timeout: 45_000 });
 
 			// ── the front end dies ──────────────────────────────────────────────
 			const killedAt = Date.now();

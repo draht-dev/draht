@@ -5,7 +5,8 @@ export {
 	requestFrame,
 	SocketPermissionAsks,
 	serveAttachable,
-	TranscriptPrinter,
+	TranscriptRelay,
+	type TranscriptSink,
 } from "./attach.ts";
 export { type DurableHost, type DurableHostOptions, openDurableHost } from "./host.ts";
 export {

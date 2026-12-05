@@ -1,6 +1,6 @@
 // A hosted session on draht's attach socket, driven by a raw socket client as the gateway's bridge drives it: input
 // in, the transcript out, a parked tool call asked as a permission frame, and the ask kept across a restart.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,14 +38,18 @@ class Client {
 		});
 	}
 
-	static async attach(socketPath: string, clientId: string): Promise<Client> {
+	static async attach(
+		socketPath: string,
+		clientId: string,
+		capabilities: string[] = ["permission-relay"],
+	): Promise<Client> {
 		const socket = connect(socketPath);
 		await new Promise<void>((resolve, reject) => {
 			socket.once("connect", resolve);
 			socket.once("error", reject);
 		});
 		const client = new Client(socket);
-		client.send({ type: "attach", clientId, mode: "read-write", capabilities: ["permission-relay"] });
+		client.send({ type: "attach", clientId, mode: "read-write", capabilities });
 		await client.next((frame) => frame.type === "session_metadata");
 		return client;
 	}
@@ -136,8 +140,8 @@ describe("a session served on the attach socket", () => {
 		return session;
 	}
 
-	async function attach(session: AttachableSession, clientId = "phone"): Promise<Client> {
-		const client = await Client.attach(session.socketPath, clientId);
+	async function attach(session: AttachableSession, clientId = "phone", capabilities?: string[]): Promise<Client> {
+		const client = await Client.attach(session.socketPath, clientId, capabilities);
 		clients.push(client);
 		return client;
 	}
@@ -167,6 +171,71 @@ describe("a session served on the attach socket", () => {
 		expect(output).toContain("[Tool: read]");
 		expect(output.indexOf("[Tool: read]")).toBeLessThan(output.indexOf("All read."));
 		expect(output.split("All read.")).toHaveLength(2);
+	});
+
+	it("sends a client that draws the conversation the tool call and its result as frames, not text", async () => {
+		writeFileSync(join(workspace, "README.md"), "# the readme\n");
+		const session = await serve([
+			fauxAssistantMessage(fauxToolCall("read", { path: "README.md" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage("All read."),
+		]);
+		const phone = await attach(session, "phone", ["permission-relay", "transcript"]);
+		const terminal = await attach(session, "terminal");
+
+		phone.send({ type: "input", clientId: "phone", data: "Read the readme" });
+		await until(() => phone.output().includes("All read.") && terminal.output().includes("All read."));
+
+		const call = phone.frames.find((frame) => frame.type === "tool_call");
+		expect(call).toMatchObject({ toolName: "read", summary: "README.md" });
+		const result = phone.frames.find((frame) => frame.type === "tool_result");
+		expect(result).toMatchObject({ toolCallId: call?.toolCallId, toolName: "read", isError: false });
+		expect(result?.text).toContain("# the readme");
+		expect(phone.output()).not.toContain("[Tool: read]");
+		// The same call, as the text a client that does not draw it has always been sent.
+		expect(terminal.output()).toContain("[Tool: read]");
+		expect(terminal.frames.map((frame) => frame.type)).not.toContain("tool_call");
+	});
+
+	it("sends a client that attaches later the conversation so far, and again after a restart", async () => {
+		writeFileSync(join(workspace, "README.md"), "# the readme\n");
+		const first = await serve([
+			fauxAssistantMessage(fauxToolCall("read", { path: "README.md" }), { stopReason: "toolUse" }),
+			fauxAssistantMessage("All read."),
+		]);
+		const before = await attach(first);
+		before.send({ type: "input", clientId: "phone", data: "Read the readme" });
+		await until(() => before.output().includes("All read."));
+
+		const late = await attach(first, "late", ["transcript"]);
+		const transcript = await late.next((frame) => frame.type === "transcript");
+		const expected = [
+			{ kind: "user", text: "Read the readme" },
+			{ kind: "tool_call", toolName: "read", summary: "README.md" },
+			{ kind: "tool_result", toolName: "read", isError: false },
+			{ kind: "assistant", text: "All read." },
+		];
+		expect(transcript).toMatchObject({ truncated: false, entries: expected });
+		// Sent right after the metadata, before anything else.
+		expect(late.frames.map((frame) => frame.type).slice(0, 2)).toEqual(["session_metadata", "transcript"]);
+
+		await first.stop();
+		sessions.splice(sessions.indexOf(first), 1);
+		// Attached the moment the socket exists, as the phone does after a resume. The host publishes its socket before it
+		// reads the store, so a transcript sent in between is empty and the one sent once the store is read replaces it.
+		// In one process the store is usually read before the attach is handled, so this test does not reach that window;
+		// the re-send itself is covered in coding-agent's socket-transcript test.
+		const serving = serve([]);
+		await until(() => existsSync(join(socketDir, "s-1.sock")));
+		const resumed = await Client.attach(join(socketDir, "s-1.sock"), "resumed", ["transcript"]);
+		clients.push(resumed);
+		await serving;
+		await until(() => {
+			const all = resumed.frames.filter((frame) => frame.type === "transcript");
+			const last = all[all.length - 1] as { entries?: unknown[] } | undefined;
+			return (last?.entries?.length ?? 0) > 0;
+		});
+		const replayed = resumed.frames.filter((frame) => frame.type === "transcript").at(-1);
+		expect(replayed).toMatchObject({ truncated: false, entries: expected });
 	});
 
 	it("asks a call that needs approval on the socket and runs it once allowed", async () => {

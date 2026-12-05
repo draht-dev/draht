@@ -1,8 +1,10 @@
 // A hosted session published on draht's attach socket, so the gateway can spawn it, list it in the fleet and attach
-// renderers to it exactly as it does for a `draht --attachable` process: input becomes queued input, the transcript
-// streams out as `output` frames, and a parked tool call is asked as a `permission_request`.
+// renderers to it exactly as it does for a `draht --attachable` process: input becomes queued input, the answer
+// streams out as `output` frames, each tool call goes out as `tool_call` and `tool_result` frames (or as `output`
+// text to a client that does not draw them), a client that draws the conversation is sent it on attach, and a parked
+// tool call is asked as a `permission_request`.
 import { join } from "node:path";
-import type { ModelThinkingLevel } from "@draht/ai";
+import type { Message, ModelThinkingLevel } from "@draht/ai";
 import type { Models } from "@draht/ai/models";
 import { BACKGROUND_CONTEXT, type Context } from "@draht/chord/context";
 import {
@@ -11,6 +13,14 @@ import {
 	type PermissionRequestMessage,
 	type PermissionResponseMessage,
 	SocketServer,
+	type ToolCallMessage,
+	type ToolResultMessage,
+	type TranscriptMessage,
+	toolCallMessage,
+	toolResultMessage,
+	toolResultText,
+	transcriptEntries,
+	transcriptMessage,
 } from "@draht/coding-agent";
 import {
 	AssistantEntry,
@@ -22,6 +32,7 @@ import {
 	type ModelRef,
 	type Report,
 	ToolResultEntry,
+	UserEntry,
 } from "@draht/durable";
 import { openNodeSqliteStorage } from "@draht/durable/storage/sqlite/node";
 import { openDurableHost } from "./host.ts";
@@ -37,62 +48,108 @@ const DENY = "deny";
 /** Grapheme budgets of the wire's fields, as `wire.ts` asserts them. */
 const BUDGET = { toolName: 128, cwd: 1024, title: 200, message: 4000, command: 4000, path: 1024 } as const;
 
-/**
- * Turns successive views of a conversation into the text an attached terminal shows: the answer as it streams, a
- * `[Tool: name]` line per call, and each tool's text result. What was in the transcript before the first view is
- * not printed again.
- */
-export class TranscriptPrinter {
-	readonly #printed = new Set<EntryId>();
-	/** The text of the in-flight answer already printed. */
-	#streamed = "";
-	#started = false;
+/** Where a {@link TranscriptRelay} sends what is new: the socket server's broadcasts. */
+export interface TranscriptSink {
+	broadcastOutput(data: string, stream?: "stdout" | "stderr"): void;
+	broadcastToolCall(message: ToolCallMessage, fallback: string): void;
+	broadcastToolResult(message: ToolResultMessage, fallback: string): void;
+}
 
-	/** The text to print for this view, empty when nothing is new. */
-	print(view: ConversationView): string {
-		if (!this.#started) {
-			this.#started = true;
+/**
+ * Turns successive views of a conversation into what attached clients are shown: the answer as it streams, as
+ * `output`; each tool call and its result, as `tool_call` and `tool_result` frames to a client that draws them and
+ * as a `[Tool: name]` line and the result's text to one that does not. What was in the transcript before the first
+ * view is not sent again; it is in {@link transcript}, which a client that draws the conversation is sent on attach.
+ */
+export class TranscriptRelay {
+	readonly #sink: TranscriptSink;
+	readonly #printed = new Set<EntryId>();
+	/** The text of the in-flight answer already sent. */
+	#streamed = "";
+	#view: ConversationView | undefined;
+	/** Output text not yet sent: flushed before each tool frame, so the frames keep the transcript's order. */
+	#pending = "";
+
+	constructor(sink: TranscriptSink) {
+		this.#sink = sink;
+	}
+
+	/** Sends what is new in this view. The first view only sets where the stream starts. */
+	advance(view: ConversationView): void {
+		const first = this.#view === undefined;
+		this.#view = view;
+		if (first) {
 			for (const entry of view.entries) this.#printed.add(entry.id);
 			this.#streamed = partialText(view);
-			return "";
+			return;
 		}
-		let out = "";
 		for (const entry of view.entries) {
 			if (this.#printed.has(entry.id)) continue;
 			this.#printed.add(entry.id);
-			out += this.#entry(entry);
+			this.#entry(entry);
 		}
 		const partial = partialText(view);
 		if (partial.startsWith(this.#streamed)) {
-			out += partial.slice(this.#streamed.length);
+			this.#pending += partial.slice(this.#streamed.length);
 			this.#streamed = partial;
 		} else if (partial !== "") {
 			// Another attempt, or a partial cut back: start its text on a line of its own.
-			out += `\n${partial}`;
+			this.#pending += `\n${partial}`;
 			this.#streamed = partial;
 		}
-		return out;
+		this.#flush();
 	}
 
-	#entry(entry: EntryRecord): string {
+	/**
+	 * The conversation as attached clients have been shown it, as of the last view: the window's entries and the answer
+	 * streamed so far. `truncated` when the window does not start the transcript.
+	 */
+	transcript(): TranscriptMessage {
+		const view = this.#view;
+		if (view === undefined) return transcriptMessage([]);
+		const messages: Message[] = [];
+		for (const entry of view.entries) {
+			if (UserEntry.is(entry) || AssistantEntry.is(entry) || ToolResultEntry.is(entry))
+				messages.push(...(entry.model ?? []));
+		}
+		return transcriptMessage(transcriptEntries(messages, this.#streamed), view.before !== undefined);
+	}
+
+	#flush(): void {
+		if (this.#pending === "") return;
+		this.#sink.broadcastOutput(this.#pending, "stdout");
+		this.#pending = "";
+	}
+
+	#entry(entry: EntryRecord): void {
 		if (AssistantEntry.is(entry)) {
 			const message = entry.model?.[0];
-			if (message?.role !== "assistant") return "";
+			if (message?.role !== "assistant") return;
 			const text = textParts(message.content);
 			// The streamed part of the answer is already on screen.
-			let out = text.startsWith(this.#streamed) ? text.slice(this.#streamed.length) : text;
+			this.#pending += text.startsWith(this.#streamed) ? text.slice(this.#streamed.length) : text;
 			this.#streamed = "";
-			if (text !== "") out += "\n";
-			for (const part of message.content) if (part.type === "toolCall") out += `\n[Tool: ${part.name}]\n`;
-			return out;
+			if (text !== "") this.#pending += "\n";
+			for (const part of message.content) {
+				if (part.type !== "toolCall") continue;
+				this.#flush();
+				this.#sink.broadcastToolCall(
+					toolCallMessage(part.id, part.name, part.arguments),
+					`\n[Tool: ${part.name}]\n`,
+				);
+			}
+			return;
 		}
 		if (ToolResultEntry.is(entry)) {
 			const message = entry.model?.[0];
-			if (message?.role !== "toolResult") return "";
+			if (message?.role !== "toolResult") return;
 			const text = textParts(message.content);
-			return text === "" ? "" : `${text}\n`;
+			this.#flush();
+			this.#sink.broadcastToolResult(
+				toolResultMessage(message.toolCallId, message.toolName, message.isError, toolResultText(message.content)),
+				text === "" ? "" : `${text}\n`,
+			);
 		}
-		return "";
 	}
 }
 
@@ -314,13 +371,16 @@ export async function serveAttachable(options: AttachableSessionOptions): Promis
 			agent: { model: options.model, cwd: options.cwd, thinkingLevel: options.thinkingLevel },
 		});
 
-		const printer = new TranscriptPrinter();
+		const relay = new TranscriptRelay(server);
+		server.onTranscriptReplay(() => relay.transcript());
 		const watch = await conversation.watch(context);
-		printer.print(watch.value);
+		relay.advance(watch.value);
+		// The socket was published before the store was read: a client that attached in between was sent an empty
+		// transcript, which this replaces. On a resume from the phone that is the ordinary case, not a race.
+		server.broadcastTranscript();
 		watch.start(async (call) => {
 			if (call.kind !== "value") return;
-			const text = printer.print(call.value);
-			if (text !== "") server.broadcastOutput(text, "stdout");
+			relay.advance(call.value);
 		});
 
 		server.onInput((data, clientId) => {

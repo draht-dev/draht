@@ -1,6 +1,32 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.6-1] - 2026-12-06
+
+### Changed
+
+- docs(chord): ERNDL-1411: list-lifecycle.ts' comments say the shared lifecycle in words (ERNDL-1411)
+- docs(chord): ERNDL-1411 docs pass: the whole list's no-end rule from its declaration, the follow's threshold, rewraps (ERNDL-1411)
+- fix(chord): ERNDL-1411 round 2: a whole list forgets the kept end at its declaration (ERNDL-1411)
+- fix(chord): ERNDL-1411 round 1: staging's list handle, overload order, no kept end (ERNDL-1411)
+- feat(chord): a list read whole, self.list without options (ERNDL-1411)
+- refactor(chord): a document's fingerprint is schemaFingerprint, pinned equal by a test; fingerprint.ts's head names a schema's fingerprint (ERNDL-1379)
+- feat(chord): schemaFingerprint(schema, name), the fingerprint of a schema's normal form as documents keep it, exported for an app's own stored shapes (a schema built anew with the same shape has the same fingerprint; optional and required differ; a schema outside the vocabulary throws naming it) (ERNDL-1379)
+- fix(chord): ERNDL-1406: BoundsLayout's local lead term named leadTerm (ERNDL-1406)
+- fix(chord): ERNDL-1406 keeper follow-ups: a list's text in updateWhere and deleteWhere named in the CHANGELOG and design §10, with a write test; comment lines rewrapped; p4's plan recorder reads WITH statements too (a list's arms) (ERNDL-1406)
+- docs(chord): ERNDL-1406 docs pass: benchmarks.md's two-list count says one CTE per list term (ERNDL-1406)
+- fix(chord): ERNDL-1406 round 4: the list-encoding map only for a plan with a listed lead (ERNDL-1406)
+- fix(chord): ERNDL-1406 round 3: the lead's list known from the render (ConditionSql.list takes the term; each term's JSON kept for the arms, no second walk of the condition), the bounds layout in BoundsLayout; counted test over 128 chained filters, a term standing twice (ERNDL-1406)
+- fix(chord): ERNDL-1406 round 2: a plan shape is shared only where it renders alike: one list CTE per inArray term in render order (no array identity), counts' bounds layout apart from row plans', sameAs comparing the bounds layout, lead, arms' rest and lists; counts and unarmed plans render lists plainly; the probes as named tests (ERNDL-1406)
+- fix(chord): ERNDL-1406 round 1: every list of the condition in a materialized CTE the arms read once (ERNDL-1403's count holds with two lists); a bound written as its length and a mask of its first 30 positions, past them whole (an order of any width pages right); a list's text as stored (a lone surrogate U+FFFD in its JSON and its arms); one encoding a plan, no arms for counts; the probes as named tests; design and benchmarks figures from the tests' setups (ERNDL-1406)
+- fix(chord): a paged read seeks to its cursor within a fixed key: bounds leave the order columns the condition fixes to their value, come before the condition, and a page continuing within a listed lead column reads in arms of one statement; counted through a visit-counting SQLite facade (one key of 3,000 rows: 3,029 rows visited, was 49,500); bench case, example 98, design §10, benchmarks (ERNDL-1406)
+- docs(chord): ERNDL-1403 keeper nits: lines of 121 columns rewrapped in design §10's bullet, example 97's header and listCounting's comment (ERNDL-1403)
+- docs(chord): ERNDL-1403 docs pass: slices.md names pagedRows, the prefetch and the facade's test; benchmarks.md counts json_each(?) placeholders; example 97 states the prefetch (ERNDL-1403)
+- fix(chord): ERNDL-1403 round 2: the split-key case reads its first page once; the list-counting facade's test in its own file (ERNDL-1403)
+- fix(chord): ERNDL-1403 round 1: the bound is on values bound, not a page's time (the prefetch stated); the list counter counts only json_each(?) slots; the split-key case splits a key; one pagedRows generator for both rows(); docs and example nits (ERNDL-1403)
+- fix(chord): rows() pages by at least the values its condition's lists bind, so a read naming n keys binds its list at most once per n rows, not on every page of 100 (n + rows values at most, was n × p); counted through a SQLite facade; bench case, example 97, design §10, rule 17, benchmarks (ERNDL-1403)
+- test(chord): the ordered member over a changing input of the owner's values restarts at a first page of projected rows; docs: the touched paragraphs say their old decision numbers in plain words, two comment lines reflowed (ERNDL-1399)
+- feat(chord): an ordered member over a changing input: self.ordered(over, attach) over a writable lets go of the attachment at each new value (a token per input in the lists' reads; a stale call, end, settlement or attach throw counts nothing) and starts every list's window again at a first page of the new input within the same list object; a more reconciles the input first; a paused list keeps no read (ERNDL-1399)
+- fix(chord,p3): sync reads each batch once and few large commits at a time; backup's bench (ERNDL-1156)
 
 ## [2026.12.3-2] - 2026-12-03
 

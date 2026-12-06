@@ -1,6 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.6-1] - 2026-12-06
+
+### Changed
+
+- fix(ai): send DeepSeek mid-conversation system messages in place for Flash, not V4 Pro
+- fix(ai): send non-strict tools to Groq (badlogic/pi-mono#12782)
+- fix(ai): update glm-5.4 Coding Plan price in test
+
+### Fixed
+
+- Groq gets non-strict tools, DeepSeek Flash mid-conversation system messages and GLM-5.4 its Coding Plan price in the committed catalog
 
 ## [2026.12.3-1] - 2026-12-03
 

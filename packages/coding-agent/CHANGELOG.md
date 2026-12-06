@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.6-1] - 2026-12-06
+
+### Changed
+
+- docs(coding-agent): note that Pi ignores skill allowed-tools (badlogic/pi-mono#12784)
+- fix(coding-agent): resolve auth print --model for env and models.json keys (badlogic/pi-mono#12783)
+- fix(coding-agent): copy skill name and description so SKILL.md is not retained (badlogic/pi-mono#12781)
 
 ## [2026.12.5-1] - 2026-12-05
 

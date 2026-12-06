@@ -1,6 +1,6 @@
 {
 	"name": "@draht/chord",
-	"version": "2026.12.5-1",
+	"version": "2026.12.6-1",
 	"description": "Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, workers, web and terminal clients",
 	"homepage": "https://draht.dev",
 	"type": "module",

@@ -1,6 +1,23 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.7-1] - 2026-12-07
+
+### Changed
+
+- feat(codemode): say what offered tools resolve to in scripts, resolve names without case
+- feat(durable): prime subagents with the APIs their task needs
+- feat(durable): code mode presents namespaces and api()
+- feat(codemode): shared tool discovery with api()
+- docs(durable): spec §2.2's input draft takes an optional InputEntry, as §6, the README and the types say
+- fix(durable): the live provider e2e cases run only with PI_LIVE_E2E=1, not because ~/.pi/agent/auth.json has credentials (ERNDL-1412, D773)
+- fix(durable): the code-mode restart-timeout case moves the Harness's clock past the deadline instead of racing a 300 ms one (ERNDL-1412)
+- fix(chord): the tests' waits for an assertion have no deadline of their own: vi.waitFor and expect.poll become waitFor (ERNDL-1412, D737)
+- fix(durable): the declined-timer case runs its naps on a clock that stands still until a timer is armed (ERNDL-1412)
+- fix(chord, durable): a case's hang guard is 120 s, as the node:test suites'; waits have no deadline of their own and a failed case names the waits it was stuck in (ERNDL-1412, D737)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.3-1] - 2026-12-03
 

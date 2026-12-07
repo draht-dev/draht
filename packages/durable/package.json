@@ -1,6 +1,6 @@
 {
 	"name": "@draht/durable",
-	"version": "2026.12.6-1",
+	"version": "2026.12.7-1",
 	"description": "Durable conversation, task, and document runtime for draht",
 	"homepage": "https://draht.dev",
 	"type": "module",

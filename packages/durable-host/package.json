@@ -1,6 +1,6 @@
 {
 	"name": "@draht/durable-host",
-	"version": "2026.12.6-1",
+	"version": "2026.12.7-1",
 	"private": true,
 	"description": "Hosts a Durable agent the draht way: draht's models and credentials, Durable's coding tools, the project's context files, and draht's permission gate as a tool hook",
 	"type": "module",

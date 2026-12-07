@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.7-1] - 2026-12-07
+
+### Changed
+
+- feat(ai,coding-agent): add Baseten decision models
+- feat(ai,coding-agent): add OpenCode Zen and Go decision models
+- fix(ai): the context overflow test names OpenRouter's mistralai/mistral-large-2512 (ERNDL-1537)
+- fix(ai): reject a custom fetch in the Bedrock adapter instead of ignoring it (badlogic/pi-mono#12822)
+- fix(ai): drop Qwen Token Plan models models.dev now marks deprecated from test expectations
 
 ## [2026.12.6-1] - 2026-12-06
 

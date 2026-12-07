@@ -1,6 +1,24 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.7-1] - 2026-12-07
+
+### Changed
+
+- feat(codemode): say what offered tools resolve to in scripts, resolve names without case
+- feat(coding-agent): codemode lists namespaces and points to api()
+- feat(mcp): declarability check, titled content blocks, better summaries
+- feat(codemode): shared tool discovery with api()
+- feat(ai,coding-agent): add Baseten decision models
+- feat(ai,coding-agent): add OpenCode Zen and Go decision models
+- fix(coding-agent): warn when keybindings.json cannot be parsed (badlogic/pi-mono#12818)
+- fix(coding-agent): don't install or update-check project autoload:false deltas over global packages (badlogic/pi-mono#12817)
+- fix(coding-agent): update minimatch to 11.0.9
+- fix(coding-agent): compare resolved paths in the clone-in-another-cwd test so it passes on macOS
+- feat(coding-agent): let extensions record usage with pi.appendUsage()
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.6-1] - 2026-12-06
 

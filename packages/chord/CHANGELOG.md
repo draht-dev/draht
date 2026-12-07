@@ -1,6 +1,77 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.7-1] - 2026-12-07
+
+### Changed
+
+- docs(chord): what a worker runs cites no private decision numbers; the feature map names the directory (ERNDL-1548)
+- fix(chord): round 1 of the facet's directory: p4's /v1 exports LoadedScript, the comments and changelog name the directory, a page keeps an unchanged facet (ERNDL-1548)
+- fix(chord): a facet is bound to its plugin's directory: the same script from another directory is evaluated again and shipped to workers (ERNDL-1548)
+- docs(chord): slices.md's entry on a plugin as a folder of a repository with round 1's parts and a §21 row in the feature map; the §21 text and discovery's and the watcher's comments touched here say their reasons in plain words (ERNDL-1542)
+- fix(chord): a build walks the import path the resolution selected (its extension or a directory's index) for the links it went through, so an extensionless import of a linked file is rebuilt when the link is retargeted (ERNDL-1542)
+- fix(chord): a build records the links its relative imports went through and a link pointing elsewhere rebuilds the reader (no byte comparison of aliases); workspace membership by npm's own rule, ported from @npmcli/map-workspaces; an install's completion compares the installed bytes with the latest a discovery found, an event no discovery saw keeping its mark; one Owner per package.json in a build (ERNDL-1542)
+- fix(chord): a link change where a resolution led rebuilds its readers (the path through links to a linked directory's index or a file a forwarder re-exports is an input); workspaces matched in npm's order with a trailing slash; every install top a package file was admitted from is recorded, and a package's own imports are checked against every package.json admitting it; an explicit install clears the mark its discovery made for the bytes it installed; review nits (ERNDL-1542)
+- docs: round 1: pluginTitle takes the declared name in target §5, §19 and recipes; VIEW_ID_PATTERN a plugin name's characters; Chord's design §21, decisions, plugin-authoring and README on a linked repository counting as the root's, installPlugin refusing a one-repository root and taking the kinds, a root package.json that can't be read, globs through links, install marks from what is installed, npm workspace matching, testPlugin's root and kinds; testHarness takes a repository; lines rewrapped (ERNDL-1542)
+- fix(chord): example 102 waits for the watcher with a deadline; build's and install's comments say what the code does (ERNDL-1542)
+- fix(chord): install marks compare what is installed (a package's bytes with its install top's; an install counts the bytes its discovery read, a later edit asks again, a first package.json asks); an install rebuilds every facet that bundled a package from its top; a bare import is checked against its own file's package.json only; a link a source file was reached through is an input; workspace tops matched as npm does (braces, ! exclusions); the watcher looks up package.json events by path; installPlugin takes the app's kinds (ERNDL-1542)
+- fix(chord): discovery reports a root whose package.json can't be read and takes none of its folders; one rule for whether a package.json lists plugins (discovery, installPlugin, testPlugin); globs follow in-repository links and read only folders a remaining segment may match; an install checks a repository with discovery's own overlap rules; testPlugin finds a scoped plugin's root above its scope folder (ERNDL-1542)
+- docs: plain plugin names and Chord's plugin layout: Chord's design §21, plugin-authoring, decisions, slices, CHANGELOG; p4's target §2/§3/§19/§21/§23/§26, names, plugins §1 layouts and the copy rule, page, data, apps, testing, base, things, things-decisions 224, recipes, README (ERNDL-1542)
+- feat(chord): a build counts a repository linked into its root as the root's (main's placement by the discovered plugins, kept for repositories); the plugin examples on repositories and the layout example 102 (ERNDL-1542)
+- feat(chord): a plugin is a folder of a repository: discovery by repositories (one plugin, its facets at the top or in src/, or chord.plugins folders), named by its folder's path; dependencies from the nearest package.json, installed once per install top; builds copy any file of the root and check bare imports against the importing file's package.json; the host-kind import check removed; p2's built-ins one repository (ERNDL-1542)
+- docs(p4): the registration check's wiring, sign-in's paths and package names marked (ERNDL-1542, planned); route() built in names.md; the base's host kinds as the exception to p4.; slices.md records Chord's names losing ~ (ERNDL-1539)
+- feat(chord): a restricted name is [a-z0-9@/._-]: ~ is no name character, so an app may delimit names with it (ERNDL-1539)
+- docs: slices.md's Brands entry and feature-map row cover the store half (KeyOf via ValueOf, comparisons by the column's type, replacePrefix<T>, branded defaults, the widening, their tests); the CHANGELOG names the stricter store types under Breaking Changes; target §2's /v1/web names PaneId and PaneGroupId; README's notes ranges; prose lines within 120 columns (ERNDL-1537)
+- feat(chord): a table's key keeps each key column's own type, and typed comparisons infer from the column alone (NoInfer): swapped, parent-branded or plain values in keys and conditions are type errors (ERNDL-1537)
+- feat(chord): str<T>, int<T>, num<T> take any string or number subtype: another library's brand (Durable's ids) fits, a literal union is the author's promise (ERNDL-1537)
+- feat(chord): brands take a default; replacePrefix<T> keeps a branded column's type (ERNDL-1537)
+- feat(chord): brands: Brand<B, N> and str<T>(), int<T>(), num<T>(), types only (ERNDL-1537)
+- docs(chord): slices.md records a reference that goes away keeps its last state (ERNDL-1536)
+- docs(chord,p4): docs pass for a reference that goes away (ERNDL-1536)
+- fix(chord): the not-granted failure kept at a reference's end keeps no host (ERNDL-1536)
+- fix(chord): review round 1 part C recheck (ERNDL-1536)
+- fix(chord,p4): review round 1 part C (ERNDL-1536)
+- fix(chord): review round 1 part B (ERNDL-1536)
+- fix(chord,p4): review round 1 (ERNDL-1536)
+- feat(chord): a reference that goes away keeps its last state for sync reads (ERNDL-1536)
+- test(chord): the node web and reload suites' waits have no deadline of their own; a case that times out names the wait it stopped in
+- feat(chord): a hold declares the followed members its holder reads (host.hold/host.get { follow }, HoldOptions, FollowedName<C>): the reference follows them for its life and the hold names them; when it binds the live instance at the object's own version and fingerprint its first answer waits for them (the bound carries the rows), elsewhere they come by their own start; followMembers adds names later; a hold on a draining instance sends its version's mapping, a follow's indexes are read off the version it binds, a pending hold doesn't resend a told failure (ERNDL-1476)
+- fix(chord): an archive or batch with a bool index column imports (ERNDL-1269)
+- docs(chord): benchmarks names perf-open's measurement in words, not a private path (ERNDL-1477, keeper nit)
+- docs(chord): docs pass for answers past the window: slices entry, relay forwarding, protocol 5 wording, Path.releasedOn, reflows (ERNDL-1477)
+- fix(chord): only a bound from the link a relayed hold is held on, or a denial released it on, spends its answer; a stale one marks no replacement (ERNDL-1477 round 9)
+- docs(chord): a relayed hold's first bound forwarded, even empty, marks its re-holds rebind; the test checks delivery after the ack; changelog titles (ERNDL-1477 round 8)
+- fix(chord): a first bound forwarded empty still spends the hold's answer: later re-holds carry rebind (ERNDL-1477 round 8, code and test; docs follow)
+- fix(chord): a relay forwards a filtered bound or state empty, as a filtered event, so acks credit in order (ERNDL-1477 round 7)
+- fix(chord): a relay forwards a first bound after its waiting state; an ack passes once over pending calls; one answer microtask per turn (ERNDL-1477 round 6)
+- fix(chord): cut back to a hold's first bound past the window, the rest the window as it was; invariants in design §3 (ERNDL-1477)
+- fix(chord): a follow during a pending rebinding is answered; an ack doesn't split a turn's rebindings (ERNDL-1477 round 4)
+- fix(chord): a rebinding's fresh start is a push; rebindings of one turn share one bound (ERNDL-1477 round 3)
+- fix(chord): a relay's re-hold carries hold.rebind and binds as a push; no relay-side pacing (ERNDL-1477 round 2)
+- fix(chord): answers after the waiting state, a relay's readmission paced as a rebinding, one fresh start per member (ERNDL-1477 round 1)
+- docs(chord): answers past the window in design §3/§11/§22, decisions, slices, benchmarks, changelog (ERNDL-1477)
+- feat(chord): answers go past the flow-control window, pushes stay under it (ERNDL-1477)
+- test(chord): a missed collection says whether the object went later (pending work) or stays retained, and the GC cases of remote references assert the hosts reported nothing (ERNDL-1412)
+- fix(chord): the tests' waits for an assertion have no deadline of their own: vi.waitFor and expect.poll become waitFor (ERNDL-1412, D737)
+- fix(chord): the reload drain case shows the drain bound by a lower bound on the time, not an upper one (ERNDL-1412)
+- fix(chord): the TUI tests' waitFor and the flood's poll have no deadline of their own (ERNDL-1412, D737)
+- fix(chord): the launcher's three-Ctrl-C case paces its keys by what the launcher read, not the test's clock (ERNDL-1412)
+- fix(chord, durable): a case's hang guard is 120 s, as the node:test suites'; waits have no deadline of their own and a failed case names the waits it was stuck in (ERNDL-1412, D737)
+- fix(chord): the worker's SIGTERM and disconnect case starts its two workers at once (ERNDL-1412)
+- fix(chord): the failed-stylesheet case waits for the old stylesheet's removal, a frame after the reload (ERNDL-1412)
+- fix(chord): the stall cases end the stall on an event and keep the heartbeat above a loaded machine's pauses (ERNDL-1412)
+- fix(chord): retry-on's GC case takes its weak references while the object is held (ERNDL-1412)
+- fix(chord): routines' tests wait for the calls they expect, not a 5 ms timer (ERNDL-1412)
+- fix(chord): http's close case ends its quick route on an event, not a 30 ms sleep (ERNDL-1412)
+- fix(chord): bindings' one-member case counts the sets made instead of reading the heap (ERNDL-1412)
+- fix(chord): admission's three timing ratios become counted assertions (ERNDL-1412)
+- fix(chord): telemetry-sqlite's same-millisecond case stops the monotonic clock too (ERNDL-1412)
+- fix(chord): the medium-string codec guard counts encodes instead of timing them (ERNDL-1412)
+- fix(chord): read-plan's probe-text guard counts comparisons instead of timing them (ERNDL-1412)
+- fix(chord): run the watcher's /proc/self/fd tests on Linux only
+
+### Fixed
+
+- make bun run check pass after upstream sync
 
 ## [2026.12.6-1] - 2026-12-06
 

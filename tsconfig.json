@@ -44,6 +44,7 @@
 			"@draht/codemode": ["./packages/codemode/src/index.ts"],
 			"@draht/codemode/cloudflare": ["./packages/codemode/src/cloudflare.ts"],
 			"@draht/codemode/declarations": ["./packages/codemode/src/declarations.ts"],
+			"@draht/codemode/discovery": ["./packages/codemode/src/discovery.ts"],
 			"@draht/codemode/portable": ["./packages/codemode/src/portable.ts"],
 			"@draht/codemode/source": ["./packages/codemode/src/source.ts"],
 			"@draht/codemode/worker": ["./packages/codemode/src/runtime/worker.ts"],

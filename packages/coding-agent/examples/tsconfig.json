@@ -127,6 +127,9 @@
 			"@draht/codemode/declarations": [
 				"../../../packages/codemode/src/declarations.ts"
 			],
+			"@draht/codemode/discovery": [
+				"../../../packages/codemode/src/discovery.ts"
+			],
 			"@draht/codemode/portable": [
 				"../../../packages/codemode/src/portable.ts"
 			],

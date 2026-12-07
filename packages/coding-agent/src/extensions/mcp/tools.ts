@@ -123,7 +123,7 @@ export function createMcpToolDefinition(options: {
 	server: string;
 	tool: McpTool;
 	name: string;
-	exposure: McpExposure;
+	exposure: ToolExposure;
 	namespace: ToolNamespace;
 	/** Scope of the configuration that defines the server, which the tool's annotations come from. */
 	annotationsScope: SourceScope;
@@ -144,7 +144,7 @@ export function createMcpToolDefinition(options: {
 		parameters: normalizeMcpInputSchema(tool.inputSchema) as unknown as TSchema,
 		// A JSON schema object, which is what TypeBox schemas are at runtime.
 		outputSchema: createMcpResultSchema(tool.outputSchema) as unknown as TSchema,
-		exposure: toToolExposure(options.exposure),
+		exposure: options.exposure,
 		namespace: options.namespace,
 		...(annotations ? { annotations, annotationsScope: options.annotationsScope } : {}),
 		...createMcpToolRenderers(label),

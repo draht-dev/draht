@@ -10,6 +10,7 @@
 
 import type { CodemodeJsonSchema } from "@draht/codemode";
 import { searchCatalog } from "@draht/codemode/discovery";
+import { isMcpInputSchemaDeclarable } from "@draht/mcp";
 import { type Static, Type } from "typebox";
 import type { ExtensionAPI, ToolDefinition, ToolExposure } from "../../core/extensions/types.ts";
 
@@ -58,7 +59,13 @@ function searchAndLoad(
 	limit: number,
 ): ToolSearchResultTool[] {
 	const active = tools.getActiveTools();
-	const candidates = tools.getAllTools().filter((tool) => isSearchable(tool.exposure) && !active.includes(tool.name));
+	// A tool whose parameter names providers reject (an MCP tool moved off `direct`) would fail every request.
+	const candidates = tools
+		.getAllTools()
+		.filter(
+			(tool) =>
+				isSearchable(tool.exposure) && !active.includes(tool.name) && isMcpInputSchemaDeclarable(tool.parameters),
+		);
 	const catalog = {
 		tools: candidates.map((tool) => ({
 			name: tool.name,

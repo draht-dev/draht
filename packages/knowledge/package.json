@@ -1,6 +1,6 @@
 {
 	"name": "@draht/knowledge",
-	"version": "2026.12.6-1",
+	"version": "2026.12.6",
 	"description": "Client knowledge base — per-client vector DB for knowledge persistence across projects",
 	"homepage": "https://draht.dev",
 	"type": "module",

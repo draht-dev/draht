@@ -46,6 +46,7 @@ const deepseekCompat: Omit<
 	cacheControlFormat: "anthropic",
 	sendSessionAffinityHeaders: false,
 	supportsLongCacheRetention: false,
+	supportsTemperature: true,
 	chatTemplateKwargs: {},
 	chatTemplateArgs: {},
 	sessionAffinityFormat: "openai",

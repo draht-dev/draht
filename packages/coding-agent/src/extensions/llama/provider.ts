@@ -264,7 +264,7 @@ export function createLlamaProvider(): LlamaProviderController {
 
 			if (!context.allowNetwork || context.signal.aborted) return;
 			const credential = context.credential?.type === "api_key" ? context.credential : undefined;
-			// Refreshes get no AuthContext; Pi's default one, which resolve() reads, is process.env.
+			// Refreshes get no AuthContext; draht's default one, which resolve() reads, is process.env.
 			const serverUrl = configuredServerUrl(credential, process.env.LLAMA_BASE_URL);
 			if (!serverUrl) return;
 			const client = new LlamaClient(serverUrl, credential?.key ?? process.env.LLAMA_API_KEY);

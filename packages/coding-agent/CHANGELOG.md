@@ -1,6 +1,15 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.8-1] - 2026-12-08
+
+### Changed
+
+- fix(coding-agent): refresh the llama.cpp catalog from LLAMA_BASE_URL without a stored credential (badlogic/pi-mono#12903)
+- feat(ai): enforce supportsTemperature across chat APIs and gateways
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.7-1] - 2026-12-07
 

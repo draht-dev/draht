@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.8-1] - 2026-12-08
+
+### Changed
+
+- feat(ai): enforce supportsTemperature across chat APIs and gateways
+
+### Fixed
+
+- apply the new temperature and none-effort rules to the committed catalog data
 
 ## [2026.12.7-1] - 2026-12-07
 

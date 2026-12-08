@@ -1,6 +1,22 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.8-1] - 2026-12-08
+
+### Changed
+
+- fix(chord,p4): process locks on macOS and the BSDs are kernel locks that end with their holder (badlogic/pi-mono#12635)
+- docs(chord): the build memo's decision names the owner's approval of the contract form, 2026-12-08 (ERNDL-1586)
+- docs(chord): the keeper's should and nit: slices.md's What exists and feature map name the build memo and the build.ts input rule; base.md's testing.ts ranges (ERNDL-1586)
+- fix(chord): Astra's round 4: BuildMemo.base takes and returns a BaseBundle (a kept base is no later caller's type); an entry under a directory named ..x is under the memo's (a .. component, not a prefix); the guard's docs say it detects changed recorded inputs only (ERNDL-1586)
+- docs(chord): Opus's S11: a developer's edit during a run also fails the test processes then running whose kept base read the file (at their exit); rerun them (ERNDL-1586)
+- fix(chord): round 4 of the build memo: a page base kept for the test process's life by its request, under the harness's contract that the checkout does not change, no validation (the walk, the closed world and BaseBundle.lookups gone); changedInputs() for the contract's guard, p4's harness failing a test process at its exit when a kept input changed (ERNDL-1586)
+- fix(chord): round 3 of the build memo: a link or a lookup leaving the memo's directories keeps nothing (the base records its lookups), the resolution paths above probed not listed, overlapping directories walked once (ERNDL-1586)
+- fix(chord): Opus's round-2 should: a base that read a file in a directory above the memo's is not kept; the walk's dead break gone (ERNDL-1586)
+- docs(chord): Opus's recheck nits: the memo's request is BundleRequest (base-process.ts has BaseRequest), comments wrapped at 120 columns, no stray blank line in Fixed (ERNDL-1586)
+- fix(chord): round 2 of the build memo: the page base only, checked against the closed world its resolution could consult (no facet memo, measured); p4's roots of links per server again; NODE_OPTIONS and cleanup tests (ERNDL-1586)
+- fix(chord): round 1 of the build memo: kept builds compared by the region their resolution could consult, one per slot, waits bounded by the waiter's context, one build per slot after a rejection; p4 roots of links shared only for the checkout, no memo in a release (ERNDL-1586)
+- fix(chord): a build reads and records every own or copied file, one of an extension with no loader of its own (.txt) with esbuild's default: an edit of it reaches the sweep (ERNDL-1586)
+- feat(chord): a build memo for test harnesses; p4's test servers share one per process (ERNDL-1586)
 
 ## [2026.12.7-1] - 2026-12-07
 

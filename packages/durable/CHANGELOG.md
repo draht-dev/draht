@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.8-1] - 2026-12-08
+
+### Changed
+
+- feat(durable): pi.live retry backoffs record their start, from (ERNDL-1581)
 
 ## [2026.12.7-1] - 2026-12-07
 

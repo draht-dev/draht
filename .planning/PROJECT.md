@@ -1,4 +1,4 @@
-# DRAHT — Dynamic Routing for Agent & Task Handling
+# DRAHT — Dynamic Routing And Harness Technology
 
 ## Vision
 A custom local AI agent harness for DACH freelancing, built on Pi Agent's minimal core (4 tools, extension system, model-agnostic). Draht adds supported local extensions, client knowledge persistence, and multi-agent orchestration optimized for solo freelancers scaling to teams. Private infrastructure, business-workflow, and delivery workspaces are examples or internal tools unless the product map explicitly promotes them.

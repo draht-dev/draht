@@ -1,6 +1,6 @@
 {
   "name": "@draht/matrix-gateway",
-  "version": "2026.12.7-1",
+  "version": "2026.12.7",
   "private": true,
   "type": "module",
   "bin": {

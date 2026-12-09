@@ -11,6 +11,12 @@ import { readRenderers } from "./renderers/read.ts";
 import { type TypeBoxAgentTool, wrapToolDefinition } from "./tool-definition-wrapper.ts";
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, type TruncationResult, truncateHead } from "./truncate.ts";
 
+/**
+ * Text limit of `structuredContent`, which programmatic callers such as codemode scripts receive. Their text goes to
+ * the script, not the model, so it is not cut to the model's DEFAULT_MAX_LINES or DEFAULT_MAX_BYTES (#66).
+ */
+const STRUCTURED_TEXT_MAX_BYTES = 16 * 1024 * 1024;
+
 const readSchema = Type.Object({
 	path: Type.String({ description: "Path to the file to read (relative or absolute)" }),
 	offset: Type.Optional(Type.Number({ description: "Line number to start reading from (1-indexed)" })),
@@ -25,14 +31,23 @@ export const readToolSystemPromptContribution = {
 export type ReadToolInput = Static<typeof readSchema>;
 
 /**
- * Result for programmatic callers such as codemode scripts: the text for text files, and an image
- * block for images that codemode's `image()` accepts. `note` is the text that goes with the image,
- * such as resize hints. Property descriptions are left out so the type stays on one line in tool
- * descriptions.
+ * Result for programmatic callers such as codemode scripts: the selected text for text files, without the model's
+ * line and byte caps or continuation notes, and an image block for images that codemode's `image()` accepts. `note`
+ * is the text that goes with the image, such as resize hints. A selection over STRUCTURED_TEXT_MAX_BYTES resolves to
+ * a `partial` block instead of a string, so a script cannot take part of a file for all of it: `text` holds the
+ * whole lines that fit (or the start of a first line that alone is over the limit), and `next_offset` is the
+ * `offset` that reads on. Property descriptions are left out so the type stays short in tool descriptions.
  */
 const readOutputSchema = Type.Union([
 	Type.String(),
 	Type.Object({ type: Type.Literal("image"), data: Type.String(), mimeType: Type.String(), note: Type.String() }),
+	Type.Object({
+		type: Type.Literal("partial"),
+		text: Type.String(),
+		next_offset: Type.Number(),
+		total_lines: Type.Number(),
+		note: Type.String(),
+	}),
 ]);
 
 export type ReadToolOutput = Static<typeof readOutputSchema>;
@@ -100,7 +115,7 @@ export interface ReadToolOptions {
 	operations?: ReadOperations;
 }
 
-/** The image block and its note, or the text for text files and images that could not be processed. */
+/** The structured result of an image read: the image block and its note, or the text when it could not be processed. */
 function toReadOutput(content: (TextContent | ImageContent)[]): ReadToolOutput {
 	const text = content.find((block) => block.type === "text")?.text ?? "";
 	const image = content.find((block) => block.type === "image");
@@ -113,6 +128,40 @@ interface SelectedLines {
 	truncation: TruncationResult;
 	/** Bytes of the first selected line, for the notice when it alone exceeds the byte limit. */
 	firstLineBytes: number;
+	/** What programmatic callers get, from {@link toStructuredText}. */
+	structured: StructuredText;
+}
+
+/** The selected text within STRUCTURED_TEXT_MAX_BYTES. */
+interface StructuredText {
+	text: string;
+	/** Selected lines that `text` holds, whole or (only the first line) cut. */
+	lines: number;
+	/** Whether `text` is every selected line, whole. */
+	complete: boolean;
+}
+
+/**
+ * The selected lines joined, or as many whole lines as fit STRUCTURED_TEXT_MAX_BYTES; a first line that alone does not
+ * fit is cut at a character boundary. `lines` are the selected lines in order, possibly fewer than `selectedLines`
+ * when the stream stopped storing them past the limit; a line stored cut is still over the limit, so it is never
+ * taken whole.
+ */
+function toStructuredText(lines: readonly string[], selectedLines: number): StructuredText {
+	let bytes = 0;
+	let count = 0;
+	for (const line of lines) {
+		const lineBytes = Buffer.byteLength(line, "utf-8") + (count > 0 ? 1 : 0);
+		if (bytes + lineBytes > STRUCTURED_TEXT_MAX_BYTES) break;
+		bytes += lineBytes;
+		count++;
+	}
+	if (count === 0 && lines.length > 0) {
+		const head = Buffer.from(lines[0], "utf-8").subarray(0, STRUCTURED_TEXT_MAX_BYTES);
+		// A streaming decode holds back an incomplete trailing character.
+		return { text: new TextDecoder().decode(head, { stream: true }), lines: 1, complete: false };
+	}
+	return { text: lines.slice(0, count).join("\n"), lines: count, complete: count === selectedLines };
 }
 
 /**
@@ -130,14 +179,21 @@ function isStreamableRange(offset: number | undefined, limit: number | undefined
 function selectLinesFromBuffer(buffer: Buffer, startLine: number, limit: number | undefined): SelectedLines {
 	const allLines = buffer.toString("utf-8").split("\n");
 	const endLine = limit === undefined ? undefined : Math.min(startLine + limit, allLines.length);
-	const truncation = truncateHead(allLines.slice(startLine, endLine).join("\n"));
-	const firstLineBytes = truncation.firstLineExceedsLimit ? Buffer.byteLength(allLines[startLine], "utf-8") : 0;
-	return { totalFileLines: allLines.length, truncation, firstLineBytes };
+	const selected = allLines.slice(startLine, endLine);
+	const truncation = truncateHead(selected.join("\n"));
+	const firstLineBytes = selected.length > 0 ? Buffer.byteLength(selected[0], "utf-8") : 0;
+	return {
+		totalFileLines: allLines.length,
+		truncation,
+		firstLineBytes,
+		structured: toStructuredText(selected, selected.length),
+	};
 }
 
 /**
- * Select lines from a file read in chunks. Only lines truncateHead can show are stored; the rest are
- * counted, so memory does not grow with the file. Stops reading when the signal aborts.
+ * Select lines from a file read in chunks. Only lines truncateHead or the structured text can show are stored; the
+ * rest are counted, so memory does not grow with the file past STRUCTURED_TEXT_MAX_BYTES. Stops reading when the
+ * signal aborts.
  */
 async function selectLinesFromStream(
 	chunks: AsyncIterable<Uint8Array>,
@@ -151,6 +207,8 @@ async function selectLinesFromStream(
 	const storedLines: string[] = [];
 	let storedBytes = 0;
 	let storedPastCaps = false;
+	// The stored lines truncateHead gets for the model-facing text, once more are stored than it needs.
+	let modelLines: number | undefined;
 	let line = 0;
 	let selectedLines = 0;
 	let selectedBytes = 0;
@@ -165,9 +223,8 @@ async function selectLinesFromStream(
 		lineHasText = true;
 		if (!pieces) return;
 		const piece = text.slice(start, end);
-		// A line over the byte cap is never shown, and a first line over it is only measured: never store
-		// all of a 1 GB line.
-		if (lineBytes <= DEFAULT_MAX_BYTES) pieces.push(piece);
+		// A line over the structured text's cap is shown cut at most: never store all of a 1 GB line.
+		if (lineBytes <= STRUCTURED_TEXT_MAX_BYTES) pieces.push(piece);
 		lineBytes += Buffer.byteLength(piece, "utf-8");
 	};
 	const finishLine = () => {
@@ -175,7 +232,10 @@ async function selectLinesFromStream(
 			if (selectedLines === 0) firstLineBytes = lineBytes;
 			// Storing continues one line past the caps: truncateHead ignores a trailing empty line, so the
 			// line after the cap must be there for it to decide truncation as for the full text.
-			if (storedLines.length > DEFAULT_MAX_LINES || storedBytes > DEFAULT_MAX_BYTES) storedPastCaps = true;
+			if (modelLines === undefined && (storedLines.length > DEFAULT_MAX_LINES || storedBytes > DEFAULT_MAX_BYTES)) {
+				modelLines = storedLines.length + 1;
+			}
+			if (storedBytes > STRUCTURED_TEXT_MAX_BYTES) storedPastCaps = true;
 			const text = pieces.join("");
 			storedBytes += Buffer.byteLength(text, "utf-8") + (storedLines.length > 0 ? 1 : 0);
 			storedLines.push(text);
@@ -218,12 +278,33 @@ async function selectLinesFromStream(
 	select(decoder.decode());
 	if (line >= startLine && line < endLine) finishLine();
 	const truncation: TruncationResult = {
-		...truncateHead(storedLines.join("\n")),
+		...truncateHead(storedLines.slice(0, modelLines).join("\n")),
 		// truncateHead's counts for the joined selected lines, which drop a trailing empty line.
 		totalLines: selectedBytes === 0 ? 0 : selectedLines - (lastLineEmpty ? 1 : 0),
 		totalBytes: selectedBytes,
 	};
-	return { totalFileLines: line + 1, truncation, firstLineBytes };
+	return {
+		totalFileLines: line + 1,
+		truncation,
+		firstLineBytes,
+		structured: toStructuredText(storedLines, selectedLines),
+	};
+}
+
+/** The structured result of a text read: the text when it is every selected line, else a `partial` block. */
+function toStructuredReadOutput(
+	{ structured, totalFileLines, firstLineBytes }: SelectedLines,
+	startLineDisplay: number,
+): ReadToolOutput {
+	if (structured.complete) return structured.text;
+	const limit = formatSize(STRUCTURED_TEXT_MAX_BYTES);
+	const lastLine = startLineDisplay + structured.lines - 1;
+	const nextOffset = lastLine + 1;
+	const note =
+		structured.lines === 1 && firstLineBytes > STRUCTURED_TEXT_MAX_BYTES
+			? `Line ${startLineDisplay} is ${formatSize(firstLineBytes)}, over the ${limit} limit: text holds its start. Read on with offset=${nextOffset}.`
+			: `Showing lines ${startLineDisplay}-${lastLine} of ${totalFileLines}: the rest is over the ${limit} limit. Read on with offset=${nextOffset}.`;
+	return { type: "partial", text: structured.text, next_offset: nextOffset, total_lines: totalFileLines, note };
 }
 
 export function createReadToolDefinition(
@@ -261,6 +342,8 @@ export function createReadToolDefinition(
 			_onUpdate?,
 			ctx?: ExtensionContext,
 		) {
+			// The structured result of a text read; image reads derive theirs from the content.
+			let structuredText: ReadToolOutput | undefined;
 			return new Promise<{ content: (TextContent | ImageContent)[]; details: ReadToolDetails | undefined }>(
 				(resolve, reject) => {
 					if (signal?.aborted) {
@@ -309,7 +392,7 @@ export function createReadToolDefinition(
 								// Read text content. Convert offset from 1-indexed input to 0-indexed line access.
 								const startLine = offset ? Math.max(0, offset - 1) : 0;
 								const startLineDisplay = startLine + 1;
-								const { totalFileLines, truncation, firstLineBytes } =
+								const selection =
 									ops.createReadStream && isStreamableRange(offset, limit)
 										? await selectLinesFromStream(
 												ops.createReadStream(absolutePath, { signal }),
@@ -319,6 +402,7 @@ export function createReadToolDefinition(
 											)
 										: selectLinesFromBuffer(await ops.readFile(absolutePath), startLine, limit);
 								if (aborted) return;
+								const { totalFileLines, truncation, firstLineBytes } = selection;
 								// Check if offset is out of bounds.
 								if (startLine >= totalFileLines) {
 									throw new Error(`Offset ${offset} is beyond end of file (${totalFileLines} lines total)`);
@@ -353,6 +437,7 @@ export function createReadToolDefinition(
 									outputText = truncation.content;
 								}
 								content = [{ type: "text", text: outputText }];
+								structuredText = toStructuredReadOutput(selection, startLineDisplay);
 							}
 
 							if (aborted) return;
@@ -364,7 +449,7 @@ export function createReadToolDefinition(
 						}
 					})();
 				},
-			).then((result) => ({ ...result, structuredContent: toReadOutput(result.content) }));
+			).then((result) => ({ ...result, structuredContent: structuredText ?? toReadOutput(result.content) }));
 		},
 		...readRenderers,
 	};

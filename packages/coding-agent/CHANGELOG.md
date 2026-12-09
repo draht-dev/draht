@@ -5,6 +5,7 @@
 ### Fixed
 
 - Ran `codemode` scripts without asking in the `auto` permission mode, so headless (`-p`, `--mode json`) runs can use codemode; every nested tool call is still gated like a direct call, and `ask`/`supervised` still ask. A call blocked for lack of a UI now says it was not run and names the `permissions.yml` rule that would allow it ([#65](https://github.com/draht-dev/draht/issues/65))
+- Fixed codemode `tools.read` silently truncating files at 2000 lines or 50KB: scripts now get the whole selected text without the model's continuation notes, and a `partial` block with `next_offset` past 16 MiB ([#66](https://github.com/draht-dev/draht/issues/66))
 
 ## [2026.12.8-1] - 2026-12-08
 

@@ -1,6 +1,6 @@
 {
 	"name": "@draht/rlm",
-	"version": "2026.12.8-1",
+	"version": "2026.12.8",
 	"description": "Recursive Language Models — root-LLM-produces-code / REPL-executes / truncated-stdout scaffold",
 	"homepage": "https://draht.dev",
 	"type": "module",

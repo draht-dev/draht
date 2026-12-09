@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Ran `codemode` scripts without asking in the `auto` permission mode, so headless (`-p`, `--mode json`) runs can use codemode; every nested tool call is still gated like a direct call, and `ask`/`supervised` still ask. A call blocked for lack of a UI now says it was not run and names the `permissions.yml` rule that would allow it ([#65](https://github.com/draht-dev/draht/issues/65))
+
 ## [2026.12.8-1] - 2026-12-08
 
 ### Changed

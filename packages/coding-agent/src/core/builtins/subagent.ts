@@ -29,6 +29,7 @@ import {
 	AgentFSM,
 	type AgentFSMTransitionEvent,
 	DEFAULT_SESSION_PERMISSION_MODE,
+	describeAllowRule,
 	type GatedTool,
 	isPermissionMode,
 	loadRules,
@@ -836,7 +837,10 @@ export function createPermissionGateToolCallHandler(
 					case "cancelled":
 						return { block: true, reason: "the turn was aborted before this call was approved" };
 					default:
-						return { block: true, reason: `${decision.reason} ${NO_UI_APPROVAL_SUFFIX}` };
+						return {
+							block: true,
+							reason: `${decision.reason}. Not run: it needs approval and nobody can be asked. To run it without asking, ${describeAllowRule(event.toolName)}. ${NO_UI_APPROVAL_SUFFIX}`,
+						};
 				}
 			}
 
@@ -1608,7 +1612,7 @@ export function createSubagentExtension(options: { runner?: AgentRunner } = {}):
 		const MODE_DESCRIPTIONS: Record<PermissionMode, string> = {
 			supervised: "like ask, and every file change requires approval",
 			ask: "rules as authored; unmatched bash commands, and read-only tools that may reach the web, require approval",
-			auto: "auto-approve bash unless the command looks dangerous, and start workflows and duet batches without asking (deny rules still block)",
+			auto: "auto-approve bash unless the command looks dangerous, and start workflows, duet batches and codemode scripts without asking (deny rules still block)",
 			yolo: "no approval prompts this session (deny rules still block)",
 		};
 

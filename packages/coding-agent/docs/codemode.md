@@ -245,6 +245,10 @@ for (const block of result.output) {
 }
 ```
 
+## Permissions
+
+Each `tools.*` call a script makes goes through the permission gate like a direct call of that tool: the same rules in `permissions.yml` and the same permission mode decide it, and a blocked call rejects inside the script. The `codemode` call itself is gated too. Without a matching rule, the `auto` mode runs the script without asking, since every tool call in it is gated on its own; `ask` and `supervised` ask first, since `models.*` calls are paid requests that the gate does not see. An explicit rule for `codemode` applies as for any other tool. With no UI (print or JSON mode), a call that needs approval is not run, and the error names the rule that would allow it.
+
 ## Limits
 
 - A script's VM has 256 MB of memory. Running out throws `InternalError: out of memory`; filter or aggregate large data instead of accumulating it.

@@ -4,6 +4,7 @@ import { join, parse } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	DEFAULT_SESSION_PERMISSION_MODE,
+	describeAllowRule,
 	findDangerousPattern,
 	type GatedTool,
 	isPermissionMode,
@@ -1440,6 +1441,40 @@ describe("PermissionGate modes", () => {
 			const gate = new PermissionGate([], { cwd: "/repo", mode: "auto" });
 			expect(gate.evaluate("mcp_server_tool", { query: "x" }).action).toBe("approve");
 		});
+	});
+
+	describe("codemode, whose nested tool calls run the gate themselves (#65)", () => {
+		const script = { code: 'await tools.bash({ command: "rm -rf /" });' };
+
+		it("auto mode runs scripts without asking; supervised and ask ask first", () => {
+			expect(new PermissionGate([], { cwd: "/repo", mode: "auto" }).evaluate("codemode", script).action).toBe(
+				"allow",
+			);
+			for (const mode of ["supervised", "ask"] as const) {
+				expect(new PermissionGate([], { cwd: "/repo", mode }).evaluate("codemode", script).action, mode).toBe(
+					"approve",
+				);
+			}
+		});
+
+		it("auto mode still honors explicit deny and approve rules", () => {
+			for (const action of ["deny", "approve"] as const) {
+				const gate = new PermissionGate([{ tool: "codemode", action }], { cwd: "/repo", mode: "auto" });
+				expect(gate.evaluate("codemode", script).action).toBe(action);
+			}
+		});
+
+		it("the nested call gets its own verdict", () => {
+			const gate = new PermissionGate([], { cwd: "/repo", mode: "auto" });
+			expect(gate.evaluate("bash", { command: "rm -rf /" }).action).toBe("approve");
+		});
+	});
+
+	it("names a scoped allow rule for a call that was not run", () => {
+		expect(describeAllowRule("codemode")).toContain("{ tool: codemode, action: allow }");
+		expect(describeAllowRule("bash")).toContain('{ tool: bash, pattern: "<command glob>", action: allow }');
+		expect(describeAllowRule("read")).toContain('{ tool: read, paths: ["<path glob>"], action: allow }');
+		expect(describeAllowRule("codemode")).toContain(".draht/permissions.yml");
 	});
 
 	it("orders modes by how much they ask: ask, then auto, then yolo", () => {

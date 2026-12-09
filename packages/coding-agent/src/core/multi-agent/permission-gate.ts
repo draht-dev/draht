@@ -87,7 +87,8 @@ export type PermissionAction = "deny" | "allow" | "approve";
  *   requires approval. `powershell` is excluded from this auto-allow — the
  *   danger filter is bash-shaped and has no powershell-specific coverage, so
  *   unmatched powershell calls always require approval, even in auto mode.
- *   Unmatched `AUTO_ALLOWED_DELEGATION_TOOLS` calls are auto-allowed too.
+ *   Unmatched `AUTO_ALLOWED_DELEGATION_TOOLS` and `AUTO_ALLOWED_CONTAINER_TOOLS` calls are
+ *   auto-allowed too.
  *   Explicit `deny`/`approve` rules behave as authored.
  * - `yolo`: every `approve` (rule-based or default) is downgraded to
  *   `allow`. Explicit `deny` rules still block — yolo is "stop asking",
@@ -156,6 +157,14 @@ const DEFAULT_ALLOWED_TOOLS = new Set(["subagent", "polyphase_result"]);
  * for the spend. Explicit rules can still `deny`/`approve` these.
  */
 const AUTO_ALLOWED_DELEGATION_TOOLS = new Set(["workflow", "duet_delegate"]);
+/**
+ * Tools that run code which reaches other tools only through the session's tool pipeline: every
+ * `tools.*` call a `codemode` script makes runs this same gate, with the verdict a direct call of
+ * that tool gets. `auto` mode starts them without asking; `ask` and `supervised` ask first, since
+ * the script's `models.*` calls (classifiers, image generation) are paid requests the gate does
+ * not see. Explicit rules can still `deny`/`approve` these.
+ */
+const AUTO_ALLOWED_CONTAINER_TOOLS = new Set(["codemode"]);
 
 function isPermissionAction(value: unknown): value is PermissionAction {
 	return typeof value === "string" && (VALID_ACTIONS as readonly string[]).includes(value);
@@ -240,6 +249,22 @@ export function loadRules(projectDir?: string, globalDir?: string): PermissionRu
 	const projectRules = readRulesFile(projectRulesPath);
 
 	return [...projectRules, ...globalRules];
+}
+
+/**
+ * Where to put which rule so that a `toolName` call runs without asking, for a message about a call
+ * that was not run. Command and path tools get a `pattern` or `paths` placeholder, so the hint never
+ * suggests allowing every command or every path.
+ */
+export function describeAllowRule(toolName: string): string {
+	const normalized = toolName.toLowerCase();
+	const scope =
+		normalized === "bash" || normalized === "powershell"
+			? ', pattern: "<command glob>"'
+			: PATH_SCOPED_TOOLS.has(normalized) || READ_ONLY_PATH_TOOLS.has(normalized)
+				? ', paths: ["<path glob>"]'
+				: "";
+	return `put { tool: ${toolName}${scope}, action: allow } first under rules: in ${CONFIG_DIR_NAME}/${RULES_FILE_NAME}`;
 }
 
 /**
@@ -2318,6 +2343,13 @@ export class PermissionGate {
 			};
 		}
 
+		if (this.mode === "auto" && AUTO_ALLOWED_CONTAINER_TOOLS.has(toolName)) {
+			return {
+				action: "allow",
+				reason: `auto mode: no rule matched; every tool call "${toolName}" makes runs this gate itself`,
+			};
+		}
+
 		if (toolName === "bash") {
 			if (this.mode === "auto") {
 				const command = getCommandArg(args);
@@ -2453,6 +2485,6 @@ export class PermissionGate {
 			};
 		}
 
-		return { action: "approve", reason: `no rule matched for tool "${toolName}"; defaults to approve` };
+		return { action: "approve", reason: `no rule matched for tool "${toolName}"; requires approval by default` };
 	}
 }

@@ -196,7 +196,7 @@ class SubmissionHandle implements Submission {
 }
 
 /**
- * Reject an input entry an untyped caller got wrong: its kind must be a non-empty string. `pi.` kinds are pi core's by
+ * Reject an input entry an untyped caller got wrong: its kind must be a non-empty string. `pi.` kinds are draht core's by
  * convention (spec section 12, "Reserved `pi.` names"), not checked.
  */
 function checkInputEntry(entry: InputEntry): void {

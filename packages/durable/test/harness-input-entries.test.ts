@@ -136,7 +136,7 @@ describe("input entries", () => {
 		await harness.close(context);
 	});
 
-	it("places an input as a `pi.` entry kind: the prefix is pi core's by convention, not checked", async () => {
+	it("places an input as a `pi.` entry kind: the prefix is draht core's by convention, not checked", async () => {
 		const setup = chatSetup();
 		setup.faux.setResponses([answer("hi")]);
 		const { harness, root } = await openChat(new MemoryStorage(), setup);

@@ -104,7 +104,7 @@ export type SubmissionDraft = {
 			 * take back, such as another agent's message. `Submission.abort()` withdraws it either way.
 			 */
 			readonly onAbort?: "withdraw" | "keep";
-			/** Place the input as this entry; default `pi.user` without data. `pi.` kinds are reserved for pi core. */
+			/** Place the input as this entry; default `pi.user` without data. `pi.` kinds are reserved for draht core. */
 			readonly entry?: InputEntry;
 	  }
 	| {

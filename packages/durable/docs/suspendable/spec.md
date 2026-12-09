@@ -297,7 +297,7 @@ A key's state lives in the task's memos under the reserved prefix
 holding `{ version, value }`, `{ expired: true }`, and, once a wake used it,
 `consumed: true`. Memos already have the needed lifetime (spec §5.2): kept
 through checkpoints, reconciliation, handover, and migration, dropped with the
-terminal or `completing` state. The `pi.` memo prefix is reserved for pi
+terminal or `completing` state. The `pi.` memo prefix is reserved for draht
 core; hooks already prefix their memo names (spec §7.2).
 
 Within one transaction, every write to a task record (a signal, the expiry and

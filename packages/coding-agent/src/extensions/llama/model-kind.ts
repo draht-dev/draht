@@ -1,4 +1,4 @@
-// Kinds of llama.cpp router models (preset, models directory, Hugging Face cache) and the order and labels Pi lists them with.
+// Kinds of llama.cpp router models (preset, models directory, Hugging Face cache) and the order and labels draht lists them with.
 import type { LlamaModelInfo } from "./client.ts";
 
 /**
@@ -64,7 +64,7 @@ function kindOf(model: LlamaModelInfo, repos: PresetRepo[], drafts: PresetRepo[]
 }
 
 // Cache IDs are `owner/name:tag`. A preset naming no tag lets llama.cpp pick the quantization,
-// so every cached tag of that repository counts: Pi cannot tell which one the router picked.
+// so every cached tag of that repository counts: draht cannot tell which one the router picked.
 function cacheEntryOf(id: string, repo: string): boolean {
 	const lower = id.toLowerCase();
 	return repo.includes(":") ? lower === repo : lower.startsWith(`${repo}:`);

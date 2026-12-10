@@ -115,7 +115,7 @@ describe("evaluating a facet", () => {
 		const root = await tempRoot();
 		await writePlugin(root, "dots", {
 			"worker.ts":
-				'import { pluginFile } from "@earendil-works/chord/plugins";\nexport default { setup: () => {}, file: () => pluginFile("..notes/a.txt") };',
+				'import { pluginFile } from "@draht/chord/plugins";\nexport default { setup: () => {}, file: () => pluginFile("..notes/a.txt") };',
 		});
 		const { script, plugin } = await built(root, "dots");
 		const probe = evaluateFacet(script, { hostPackages: HOSTS, plugin }) as unknown as Probe;

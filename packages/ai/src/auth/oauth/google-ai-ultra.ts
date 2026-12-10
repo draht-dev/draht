@@ -14,7 +14,7 @@ import { generatePKCE } from "./pkce.ts";
 
 /**
  * An app's own Google `Desktop app` OAuth client, approved by Google for the AI Ultra plan. Google approves each
- * app's client separately and does not allow one app to use another's, so pi-ai ships none.
+ * app's client separately and does not allow one app to use another's, so @draht/ai ships none.
  */
 export interface GoogleAiUltraClient {
 	clientId: string;
@@ -306,7 +306,7 @@ async function postRefresh(
 }
 
 /**
- * When the access token really expires. pi refreshes 5 minutes before that (`resolve.ts`), which is what Google's
+ * When the access token really expires. draht refreshes 5 minutes before that (`resolve.ts`), which is what Google's
  * docs ask for.
  */
 function accessExpiry(body: TokenResponse): number {

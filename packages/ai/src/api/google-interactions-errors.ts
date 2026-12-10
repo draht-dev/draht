@@ -61,7 +61,7 @@ export function classifyGoogleInteractionsError(input: {
 				// Google's text is kept as the explanation; we add only the reset time and the guide link it lacks.
 				// No model switch or upgrade link: all plan models share the allowance (Google's branding rules).
 				// Both Google's wording and "Monthly Google AI Ultra allowance reached" mark the message as not
-				// retryable for pi's agent-level retry (utils/retry.ts).
+				// retryable for draht's agent-level retry (utils/retry.ts).
 				const hint = limit.explained
 					? [resetsIn && `Resets in ${resetsIn}.`, learnMore].filter(Boolean).join(" ")
 					: `Monthly Google AI Ultra allowance reached${resetsIn ? ` (resets in ${resetsIn})` : ""}. Use a Gemini API key until then. ${learnMore}`;
@@ -121,7 +121,7 @@ function hintFor(status: number, error: ErrorBody, modelId: string): string | un
 		status === 403 &&
 		(error.reason === "SERVICE_DISABLED" || /oauth client is not authorized/i.test(error.message))
 	) {
-		return "The Google AI Ultra plan is currently unavailable in Pi.";
+		return "The Google AI Ultra plan is currently unavailable in draht.";
 	}
 	if (status === 402 || status === 403) {
 		return `Your Google account does not have an eligible Google AI Ultra plan. Upgrade at ${UPGRADE_URL}, or use a Gemini API key.`;
@@ -129,7 +129,7 @@ function hintFor(status: number, error: ErrorBody, modelId: string): string | un
 	return undefined;
 }
 
-// "is not available on the Google AI Ultra plan" marks the message as not retryable for pi's agent-level retry.
+// "is not available on the Google AI Ultra plan" marks the message as not retryable for draht's agent-level retry.
 function notOnPlan(modelId: string): string {
 	return `${modelId} is not available on the Google AI Ultra plan. Choose another model.`;
 }

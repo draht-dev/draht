@@ -317,7 +317,7 @@ function convertContent(content: TextContent | ImageContent): Interactions.TextC
 		: { type: "image", mime_type: content.mimeType, data: content.data };
 }
 
-/** Builds the assistant message from step events and emits pi stream events. */
+/** Builds the assistant message from step events and emits draht stream events. */
 class StepConverter {
 	/** Final interaction status, set by `interaction.completed`. */
 	status: string | undefined;

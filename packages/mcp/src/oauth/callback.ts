@@ -130,6 +130,11 @@ export class OAuthCallbackServer {
 	}
 
 	private handle(rawUrl: string, host: string | undefined, response: ServerResponse): void {
+		// Any local process can send a request target `URL` refuses; it must not throw out of the server's handler.
+		if (!URL.canParse(rawUrl, this.redirectUrl)) {
+			this.reply(response, 400, { ok: false, message: "Bad request" });
+			return;
+		}
 		const url = new URL(rawUrl, this.redirectUrl);
 		const redirect = new URL(this.redirectUrl);
 		if (host !== redirect.host || url.origin !== redirect.origin) {

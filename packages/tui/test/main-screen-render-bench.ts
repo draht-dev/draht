@@ -2,7 +2,7 @@
  * Main-screen (regular mode) render benchmark.
  *
  * Measures wall time, allocation churn and retained heap of TuiMainScreen frames on a long
- * transcript, for the frames pi draws while a turn runs:
+ * transcript, for the frames draht draws while a turn runs:
  * - loader: one status line changes per frame (the 80 ms working indicator)
  * - editor: one character appended to the editor per frame (typing)
  * - stream: the last message grows by a few words per frame (streaming answer)

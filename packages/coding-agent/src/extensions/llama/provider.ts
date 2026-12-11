@@ -153,7 +153,7 @@ function isLlamaClassifierModel(model: AnyModel): model is ClassifierModel<Llama
 	);
 }
 
-/** The fields of a chat model that say whether it thinks and how Pi asks for it. */
+/** The fields of a chat model that say whether it thinks and how draht asks for it. */
 interface LlamaThinking {
 	reasoning: boolean;
 	thinkingLevelMap?: ThinkingLevelMap;
@@ -162,7 +162,7 @@ interface LlamaThinking {
 
 const NO_THINKING: LlamaThinking = { reasoning: false, compat: { supportsReasoningEffort: false } };
 
-/** Pi's thinking levels above `off`, spelled as llama.cpp's `reasoning_effort` values. */
+/** draht's thinking levels above `off`, spelled as llama.cpp's `reasoning_effort` values. */
 const EFFORT_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
 /**

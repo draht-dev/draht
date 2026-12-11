@@ -363,7 +363,7 @@ describe("llama.cpp extension", () => {
 					return;
 				}
 				if (request.url === "/props?model=hybrid&autoload=false") {
-					// "none" alone is no level Pi can offer.
+					// "none" alone is no level draht can offer.
 					json(response, {
 						chat_template: "{% if enable_thinking %}think{% endif %}",
 						chat_template_caps: { supports_reasoning_effort: true, reasoning_effort_levels: ["none"] },

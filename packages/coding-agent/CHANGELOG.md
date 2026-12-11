@@ -1,11 +1,29 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.11-1] - 2026-12-11
+
+### Changed
+
+- fix(coding-agent): send llama.cpp effort levels with enable_thinking in chat_template_kwargs (badlogic/pi-mono#12994)
+- fix(coding-agent): offer llama.cpp template effort levels and keep thinking for sleeping and unloaded models (badlogic/pi-mono#12992)
+- fix(coding-agent): the #11613 regression test writes its ticks from one process
+- fix(coding-agent): wait for the held refresh lock before the cancelled sign-in test starts
+- fix(coding-agent): keep a Bun launcher shebang across bun self-updates
+- chore(radius): default to deepseek-v4.1-flash
+- feat(coding-agent): name the model in the system prompt (badlogic/pi-mono#12969)
+- fix(coding-agent): exported session header counts all usage (badlogic/pi-mono#12763)
+- Google AI Ultra plan (badlogic/pi-mono#12614)
+- Revert "feat(ai): enforce supportsTemperature across chat APIs and gateways"
+- fix(coding-agent): follow-ups to model rank and label (badlogic/pi-mono#12926)
+- feat(ai,tui,coding-agent): rank and label models; list llama.cpp presets above cache copies and drafts (badlogic/pi-mono#12926)
 
 ### Fixed
 
-- Ran `codemode` scripts without asking in the `auto` permission mode, so headless (`-p`, `--mode json`) runs can use codemode; every nested tool call is still gated like a direct call, and `ask`/`supervised` still ask. A call blocked for lack of a UI now says it was not run and names the `permissions.yml` rule that would allow it ([#65](https://github.com/draht-dev/draht/issues/65))
-- Fixed codemode `tools.read` silently truncating files at 2000 lines or 50KB: scripts now get the whole selected text without the model's continuation notes, and a `partial` block with `next_offset` past 16 MiB ([#66](https://github.com/draht-dev/draht/issues/66))
+- remove pi references leaked by upstream sync
+- remove pi references leaked by upstream sync
+- codemode tools.read returns the whole selected text instead of truncating at 2000 lines or 50KB
+- run codemode scripts without asking in auto mode, so headless runs can use codemode
+- remove pi references leaked by upstream sync
 
 ## [2026.12.8-1] - 2026-12-08
 

@@ -1,6 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.11-1] - 2026-12-11
+
+### Changed
+
+- fix(ai): drop GitHub Copilot kimi-k3 from catalog tests
+- fix(ai,coding-agent): fix CI after upstream catalog and settings changes
+- chore(radius): default to deepseek-v4.1-flash
+- Google AI Ultra plan (badlogic/pi-mono#12614)
+- Revert "feat(ai): enforce supportsTemperature across chat APIs and gateways"
+- fix(coding-agent): follow-ups to model rank and label (badlogic/pi-mono#12926)
+- fix(ai): test an OpenCode Claude model that upstream still lists (claude-sonnet-4-5 is gone)
+- feat(ai,tui,coding-agent): rank and label models; list llama.cpp presets above cache copies and drafts (badlogic/pi-mono#12926)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.8-1] - 2026-12-08
 

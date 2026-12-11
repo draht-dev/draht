@@ -1,6 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.11-1] - 2026-12-11
+
+### Changed
+
+- fix(chord): plugin watcher tests wait for macOS FSEvents between fixture writes, watch starts and applies
+- fix(chord): the base's entry resolver answers only its own specifier, chord:base-entry (one call per build)
+- fix(chord): lazy page modules, review round 1
+- feat(chord): lazy page modules: a literal import() in a page's base code is a chunk loaded at the first call
+- fix(chord,env): two tests that failed under test.sh on macOS
+- fix(chord): ERNDL-1588 round 1: the directory itself by the relative path, not by spelling (within(): a trailing separator, a case Windows ignores); the redundant equalities beside inside() gone; tests of a ..x folder's package and install top, Windows path rules and a directory entry in the build memo (ERNDL-1588)
+- fix(chord): a file or folder whose name starts with .. lies inside its directory: one inside() helper (discover.ts) replaces the five checks that read every relative path starting with .. as leaving (build, watcher, discovery, pluginFile, the build memo) (ERNDL-1588)
+- fix(chord): sameJson compares values nested any depth: past 256 levels it walks a list of pending pairs instead of recursing, so 5,000-deep values no longer overflow the stack
+
+### Fixed
+
+- rename @earendil-works/chord to @draht/chord in the picked chord pluginFile tests
 
 ## [2026.12.8-1] - 2026-12-08
 

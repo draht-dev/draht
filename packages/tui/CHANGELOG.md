@@ -1,6 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.11-1] - 2026-12-11
+
+### Changed
+
+- fix(tui): reuse unchanged rows above the screen in regular-mode frames (badlogic/pi-mono#12991)
+- fix(tui): skip Intl.Segmenter for standalone characters in wrap, truncate and compositing (badlogic/pi-mono#12990)
+- fix(tui): lex only changed blocks' inline text while Markdown streams (badlogic/pi-mono#12982)
+- fix(tui): include box drawing in simple width fast path (badlogic/pi-mono#12883)
+- feat(ai,tui,coding-agent): rank and label models; list llama.cpp presets above cache copies and drafts (badlogic/pi-mono#12926)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.3-1] - 2026-12-03
 

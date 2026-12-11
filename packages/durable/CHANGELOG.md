@@ -1,6 +1,23 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.11-1] - 2026-12-11
+
+### Changed
+
+- feat(durable): an untagged prompt section takes any non-empty key
+- feat(env): file search marks the matched characters; p2's @ popover highlights them
+- feat(env): fuzzy file search in the pi-env daemon, used by p2's @ completion
+- fix(p4): an MCP server's row names its namespace, the kind's version 3 (ERNDL-1572)
+- feat(durable): a tool may declare its own code-mode namespace
+- docs(durable): spec §8.3: prepare appends the planned pi.system entry, if any, and estimates it (ERNDL-1609)
+- docs(durable): review round 1 nits: spec §7.4 paragraph rewrapped, README names new tools too, planSystemEntry's undefined is 'nothing needs appending'; README and spec §12 tell a section change's cache effect from a tool change's (a top-level tool list can change even with positional system messages), the baseline after a compaction or reset written in full (ERNDL-1609)
+- fix(durable): review round 1: planSystemEntry returns one entry or none; docs say a changed section keeps its place and qualify the prompt cache claims by provider; tests check the baseline's full order, a head keeping tool deltas, and read the context once (ERNDL-1609)
+- fix(durable): a prompt section or tool out of the extensions' order is patched, not the whole prompt or tool set re-sent: planSections plans the minimal patch whatever the order, tool changes are pi-ai's getToolStateChanges as the coding agent declares them; a compaction's baseline restores the order (ERNDL-1609)
+- feat(p4,durable): p4's names are pi's: pi.<plugin> kinds and pi__ tool names; pi. is reserved for pi core by convention
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.8-1] - 2026-12-08
 

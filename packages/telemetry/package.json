@@ -1,6 +1,6 @@
 {
 	"name": "@draht/telemetry",
-	"version": "2026.12.8-1",
+	"version": "2026.12.11-1",
 	"description": "Vendor-neutral telemetry contracts and typed schema utilities for draht",
 	"homepage": "https://draht.dev",
 	"type": "module",

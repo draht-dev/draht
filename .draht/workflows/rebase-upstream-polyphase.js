@@ -20,7 +20,8 @@ export const meta = {
 // ---------------------------------------------------------------- constants
 const FABLE = "anthropic/claude-fable-5-1";
 const SONNET = "anthropic/claude-sonnet-5-5";
-const REPO = "/srv/work/draht/draht-mono";
+// The checkout to work in: the run's args (daily-sync.sh passes its own clone), else the shared checkout.
+const REPO = args.trim() || "/srv/work/draht/draht-mono";
 const POLICY = ".draht/prompts/rebase-upstream.md";
 const GUARD = "node scripts/check-draht-customizations.mjs";
 const CLASSIFY_CHUNK = 40;

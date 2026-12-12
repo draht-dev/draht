@@ -1,6 +1,6 @@
 {
 	"name": "@draht/factory",
-	"version": "2026.12.11-1",
+	"version": "2026.12.11",
 	"private": true,
 	"description": "Self-improving software factory: scheduled build cycles from a spec, measured markers, compounding skill library, multi-channel owner reports",
 	"type": "module",

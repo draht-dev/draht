@@ -16,6 +16,7 @@ import {
 	type NestedToolCall,
 	type SignalResult,
 	type Storage,
+	type StorageWrite,
 	type TaskId,
 	type ToolExecutionApi,
 	type ToolRegistration,
@@ -33,7 +34,7 @@ import {
 } from "../src/codemode/codemode.ts";
 import { allEntries, chatSetup, openChat } from "./chat-support.ts";
 import { addHooks } from "./harness-support.ts";
-import { context } from "./session-support.ts";
+import { ControlledStorage, context } from "./session-support.ts";
 import { aborted, type Deferred, deferred, eventually } from "./task-support.ts";
 
 /** The answer a gate waits for, under the key `ok` of the gated call's task. */
@@ -117,8 +118,6 @@ export function parkChat(options: { readonly extension?: boolean; readonly model
 	const hooks: {
 		beforeAttempt?: () => Promise<void>;
 		beforeHandle?: (name: string) => Promise<void>;
-		/** Synchronous, at each slot status lookup, with the value read. */
-		onSlotsRead?: (live: Readonly<LiveState>) => void;
 		/** In each run of the `gated` tool's body, before it answers. */
 		gatedBody?: (label: string) => Promise<void>;
 		/** In each pass of the gate, before it reads its answer. */
@@ -278,7 +277,6 @@ function instrument(
 			return {
 				get value() {
 					counters.slotReads++;
-					hooks.onSlotsRead?.(watch.value);
 					return watch.value;
 				},
 				start: (listener: Parameters<typeof watch.start>[0]) => watch.start(listener),
@@ -304,6 +302,32 @@ function instrument(
 			};
 		}) as ToolExecutionApi["executeTool"],
 	};
+}
+
+/**
+ * Memory storage that runs `onGatedPark` once, synchronously as memory adopts the commit that parks a gated call: after
+ * that commit, before any watch delivers it (deliveries run later), so before code mode can see the call parked.
+ */
+export class GatedParkStorage extends ControlledStorage {
+	onGatedPark: (() => void) | undefined;
+
+	override commit(...[batches, receive, commitContext]: Parameters<ControlledStorage["commit"]>) {
+		const step = (index: number, seq: Parameters<typeof receive>[1]): void => {
+			receive(index, seq);
+			const run = this.onGatedPark;
+			if (run !== undefined && batches[index]!.some(parksGated)) {
+				this.onGatedPark = undefined;
+				run();
+			}
+		};
+		return super.commit(batches, step, commitContext);
+	}
+}
+
+function parksGated(write: StorageWrite): boolean {
+	if (write.type !== "task" || write.value.state.status !== "sleeping") return false;
+	const input = write.value.input as ToolTaskInput;
+	return input.kind === "nested" && input.call.name === "gated";
 }
 
 /** Open the chat over `storage`, scheduling on. */

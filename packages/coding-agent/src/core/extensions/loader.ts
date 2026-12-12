@@ -26,7 +26,12 @@ import {
 	validateMcpServerConfig,
 } from "../mcp-servers.ts";
 import { readPiManifest } from "../pi-manifest.ts";
-import { createSyntheticSourceInfo, getSyntheticPathSource, isSyntheticPath } from "../source-info.ts";
+import {
+	createSyntheticSourceInfo,
+	getResourcePathKey,
+	getSyntheticPathSource,
+	isSyntheticPath,
+} from "../source-info.ts";
 import { time } from "../timings.ts";
 import { isValidUsage } from "../usage-totals.ts";
 import type { ModelRouteRequest, VirtualModelDefinition } from "../virtual-models.ts";
@@ -954,9 +959,9 @@ export async function discoverAndLoadExtensions(
 
 	const addPaths = (paths: string[]) => {
 		for (const p of paths) {
-			const resolved = path.resolve(p);
-			if (!seen.has(resolved)) {
-				seen.add(resolved);
+			const pathKey = getResourcePathKey(p);
+			if (!seen.has(pathKey)) {
+				seen.add(pathKey);
 				allPaths.push(p);
 			}
 		}

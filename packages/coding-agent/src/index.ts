@@ -146,6 +146,7 @@ export type {
 	ModelSelectionOptions,
 	ModelSelectSource,
 	NormalizedBuildSystemPromptOptions,
+	PendingNamespace,
 	PowerShellToolCallEvent,
 	ProjectTrustContext,
 	ProjectTrustEvent,

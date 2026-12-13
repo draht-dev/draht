@@ -137,6 +137,12 @@ export function createGrepToolDefinition(
 						fn();
 					}
 				};
+				// Before each step that asks the file system: an abort since the last one rejects and ends the search.
+				const stoppedByAbort = (): boolean => {
+					if (!signal?.aborted) return false;
+					settle(() => reject(new Error("Operation aborted")));
+					return true;
+				};
 
 				(async () => {
 					try {
@@ -154,10 +160,7 @@ export function createGrepToolDefinition(
 							start = (args, cwd) => spawn(rgPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
 						}
 
-						if (signal?.aborted) {
-							settle(() => reject(new Error("Operation aborted")));
-							return;
-						}
+						if (stoppedByAbort()) return;
 
 						// Custom `isDirectory` rejects with ENOENT for a path that names nothing; the lookup keeps its
 						// answer. Locally the entry is found by lstat and then asked.
@@ -166,10 +169,7 @@ export function createGrepToolDefinition(
 							customOps ? (candidate) => ops.isDirectory(candidate) : localEntry,
 							signal,
 						);
-						if (signal?.aborted) {
-							settle(() => reject(new Error("Operation aborted")));
-							return;
-						}
+						if (stoppedByAbort()) return;
 						const searchPath = lookup.candidate.absolutePath;
 						if (lookup.kind === "missing") {
 							settle(() => reject(new Error(`Path not found: ${searchPath}`)));
@@ -195,10 +195,7 @@ export function createGrepToolDefinition(
 								);
 								return;
 							}
-							if (signal?.aborted) {
-								settle(() => reject(new Error("Operation aborted")));
-								return;
-							}
+							if (stoppedByAbort()) return;
 						}
 
 						// Clamp so String() never yields exponent notation, which rg rejects.

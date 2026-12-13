@@ -496,7 +496,7 @@ describe("a timeout while parked, as the script's own failure", () => {
 
 	it("keeps the spill path in details when its own text is cut", async () => {
 		const chat = parkChat();
-		const directory = await mkdtemp(join(tmpdir(), "pi-durable-codemode-timeout-"));
+		const directory = await mkdtemp(join(tmpdir(), "draht-durable-codemode-timeout-"));
 		try {
 			const env = new NodeExecutionEnv({ cwd: directory });
 			env.createTempDir = async () => ({ ok: true, value: directory });

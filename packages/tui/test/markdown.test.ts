@@ -2096,12 +2096,14 @@ bar`,
 		it("should print link targets next to clickable links when showLinkUrls is set", () => {
 			setCapabilities({ images: null, trueColor: false, hyperlinks: true });
 			const theme = { ...defaultMarkdownTheme, showLinkUrls: true };
-			const output = new Markdown("[Pi](https://pi.dev/) https://example.com", 0, 0, theme).render(80).join("");
+			const output = new Markdown("[Draht](https://draht.dev/) https://example.com", 0, 0, theme)
+				.render(80)
+				.join("");
 
-			assert.ok(output.includes("\x1b]8;;https://pi.dev/\x1b\\"));
+			assert.ok(output.includes("\x1b]8;;https://draht.dev/\x1b\\"));
 			assert.strictEqual(
 				stripAnsi(output.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "")).trimEnd(),
-				"Pi (https://pi.dev/) https://example.com",
+				"Draht (https://draht.dev/) https://example.com",
 			);
 		});
 

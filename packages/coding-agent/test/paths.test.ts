@@ -204,7 +204,7 @@ describe("isLocalPath", () => {
 
 describe("resolveLinkUrl", () => {
 	it("keeps URLs a terminal can open", () => {
-		expect(resolveLinkUrl("https://pi.dev/", "/repo")).toBe("https://pi.dev/");
+		expect(resolveLinkUrl("https://draht.dev/", "/repo")).toBe("https://draht.dev/");
 		expect(resolveLinkUrl("mailto:a@b.c", "/repo")).toBe("mailto:a@b.c");
 	});
 

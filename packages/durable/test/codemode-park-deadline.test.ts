@@ -1,7 +1,7 @@
 // A parked script's deadline (`timeout_ms`, spec §7.6 "Parking"): a task the call owns sleeps until the original
 // absolute deadline beside the parked calls, ends the script there, and is disarmed by every outcome the call decides.
-import { createModels } from "@earendil-works/pi-ai";
-import { createRegistry, Harness, MemoryStorage, type TaskId } from "@earendil-works/pi-durable";
+import { createModels } from "@draht/ai";
+import { createRegistry, Harness, MemoryStorage, type TaskId } from "@draht/durable";
 import { describe, expect, it } from "vitest";
 import { CodemodeJournalDoc } from "../src/codemode/codemode.ts";
 import { CodemodeDeadlineTask, disarmDeadline } from "../src/codemode/deadline.ts";

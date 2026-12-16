@@ -538,14 +538,17 @@ describe("PermissionGate.evaluate", () => {
 		expect(gate.evaluate("frobnicate", {}).action).toBe("approve");
 	});
 
-	it("resolves a path the way the tools do: ~, a leading @ and file:// never read as inside the project", () => {
+	it("resolves a path the way the tools do: ~ and file:// never read as inside the project, a leading @ is part of the name", () => {
 		const gate = new PermissionGate([], { cwd: "/repo" });
-		// The tools expand these to the home directory, /etc and /etc: none of them is under /repo.
+		// The tools expand these to the home directory and /etc: none of them is under /repo.
 		expect(gate.evaluate("read", { path: "~/.ssh/id_rsa" }).action).toBe("approve");
 		expect(gate.evaluate("write", { path: "~/.bashrc" }).action).toBe("approve");
 		expect(gate.evaluate("ls", { path: "~" }).action).toBe("approve");
-		expect(gate.evaluate("read", { path: "@/etc/passwd" }).action).toBe("approve");
 		expect(gate.evaluate("read", { path: "file:///etc/passwd" }).action).toBe("approve");
+		// The tools keep a leading @ (badlogic/pi-mono#13028): @/etc/passwd is /repo/@/etc/passwd, and an @ path
+		// that climbs out of the project is still outside it.
+		expect(gate.evaluate("read", { path: "@/etc/passwd" }).action).toBe("allow");
+		expect(gate.evaluate("read", { path: "@/../../etc/passwd" }).action).toBe("approve");
 		// The same spellings naming a file inside the project still allow.
 		expect(gate.evaluate("read", { path: "@src/index.ts" }).action).toBe("allow");
 		expect(gate.evaluate("read", { path: "file:///repo/src/index.ts" }).action).toBe("allow");
@@ -741,13 +744,15 @@ describe("PermissionGate read-only hints", () => {
 			{ uri: "file:///etc/passwd" },
 			{ options: { nested: [{ target: "src/../../etc" }] } },
 			{ path: "  /etc/passwd  " },
-			{ path: "@/etc/passwd" },
+			{ path: "@/../../etc/passwd" },
 			{ uri: "file://host/share/key" },
 		]) {
 			expect(decide(args), JSON.stringify(args)).toBe("approve");
 		}
 		for (const args of [
 			{ path: "src/a.ts" },
+			// A leading @ is part of the name, as in the tools: this is /repo/@/etc/passwd.
+			{ path: "@/etc/passwd" },
 			{ paths: ["/repo/src/a.ts", "README.md"] },
 			{ uri: "file:///repo/docs/index.md" },
 			{ query: "how does the gate decide?", limit: 5, recursive: true, url: "https://example.com/a/../b" },

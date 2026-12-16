@@ -738,9 +738,10 @@ class PluginsComponent implements Plugins {
 		this.#latest.set(key, build);
 		const discovery = this.#discovery;
 		const start = await this.#watcher.building(plugin, context);
-		const make = () => buildFacet(plugin, kind, options, context);
 		const cache = this.#options.cache;
-		const built = await (cache === undefined ? make() : cache.facet(plugin, kind, options, make, context));
+		const built = await (cache === undefined
+			? buildFacet(plugin, kind, options, context)
+			: cache.facet(plugin, kind, options, context));
 		if (this.#latest.get(key) !== build) return built;
 		await this.#watcher.built(plugin, built, start, context);
 		// A newer build may have started while the watcher looked again.

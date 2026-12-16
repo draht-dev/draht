@@ -39,7 +39,7 @@ afterAll(() => {
 
 /** A fresh directory holding `files` (name to text). */
 function folder(files: Record<string, string>): string {
-	const dir = join(tmpdir(), `pi-durable-paths-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+	const dir = join(tmpdir(), `draht-durable-paths-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 	mkdirSync(dir, { recursive: true });
 	dirs.push(dir);
 	for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);

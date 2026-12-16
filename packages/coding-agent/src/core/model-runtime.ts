@@ -671,7 +671,7 @@ export class ModelRuntime implements Models {
 
 	/**
 	 * Retire this runtime when a session replaces it: its catalog refreshes and auth resolution stop,
-	 * so it starts no new OAuth refresh. Resolves when credential writes in progress have finished. pi-ai
+	 * so it starts no new OAuth refresh. Resolves when credential writes in progress have finished. @draht/ai
 	 * finishes and saves an OAuth refresh whose token request has started even when it is aborted, so
 	 * exiting after this does not lose a rotated refresh token (#11692).
 	 */

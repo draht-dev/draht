@@ -286,7 +286,7 @@ describe("regression #11692: OAuth refresh in flight at shutdown", () => {
 	it("a login's catalog refresh cut off by a session replacement reports no timeout", async () => {
 		const login = rotatingLogin();
 		const { runtime, modelRuntime } = await createReplacingSessionRuntime(login);
-		// Tests run with PI_OFFLINE; the login's refresh must reach the network phase to refresh the token.
+		// Tests run with DRAHT_OFFLINE; the login's refresh must reach the network phase to refresh the token.
 		const refresh = modelRuntime.refresh.bind(modelRuntime);
 		vi.spyOn(modelRuntime, "refresh").mockImplementation((options) => refresh({ ...options, allowNetwork: true }));
 		const context = {

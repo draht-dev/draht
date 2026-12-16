@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.16-1] - 2026-12-16
+
+### Changed
+
+- feat: append client token to User-Agent
+- fix(agent,coding-agent,durable): tell the model to call script-only tools from codemode
 
 ## [2026.12.3-1] - 2026-12-03
 

@@ -1,6 +1,119 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.16-1] - 2026-12-16
+
+### Changed
+
+- fix(chord): fetchPlugin round 3: the guide calls the standalone export; pipeline alone owns the file's close and takes the signal as is; docs rewrapped (ERNDL-1737)
+- fix(chord): fetchPlugin round 2: a package bounded by its archive's bytes decompressed (no tar header parsing), read through one owned pipeline that closes the file; a cancelled spawn failure rejects with the context's reason (ERNDL-1737)
+- fix(chord): fetchPlugin review: claims its folder first and removes only that; output kept as a 64 KiB byte tail, npm's never parsed (the unpacked size summed from the tarball's headers); Windows' taskkill joined, the command killed alone when it fails; relative folders; aborts reject with the context's reason (ERNDL-1737)
+- feat(chord): fetchPlugin, installPlugin's fetch alone (no discovery, naming or dependencies; an npm package bounded by its unpacked size before extraction); install commands in a process group killed and awaited on abort (ERNDL-1737)
+- fix(chord): crossed never throws: a revoked proxy or a ChordError with throwing getters crosses by its safe message, its code and reason only when they read as strings (ERNDL-1842)
+- fix(chord): a thrown value no string conversion reads is named by its type in PluginError and crossed (ERNDL-1842)
+- feat(chord): select plugin folders with PluginRoot.only without changing their root
+- docs: run instructions no longer name a machine-local wrapper script
+- feat(chord): export the file watcher as @earendil-works/chord/files (ERNDL-1840)
+- test(chord): the relative page entry's memo test compares with the page path the child expects, not a POSIX pattern
+- fix(chord): worker bases round 3: the memo admits an entry synchronously and only when it is absolute and normalized (a .. after a link is another file to esbuild than to the kernel), so a close before the owner's build settles is seen and a bypassed build starts at once; tests without the wait counters
+- fix(chord): worker bases round 2: the memo keeps only an absolute entry naming a file whose real path lies under its directories, page bases as worker bases (a relative entry, a link out, a directory: built every time); the closed-joiner tests own the build first and see the joiners waiting
+- fix(chord): worker bases round 1: esbuild gets the worker entry as given, with a memo or without; the memo keeps only an entry naming a file whose real path lies under its directories, keyed as spelled with the working directory; slices and decisions name worker bases
+- feat(chord): BuildMemo keeps worker bases: createWorkers({ memo }) forks from the bundle another component of the process built for the same entry and conditions, each writing it into its own directory; Chord's workers tests pass one memo per file over the checkout
+- fix: update deps with npm audit advisories, deny dependency install scripts
+- test(chord,durable): round 1: the stylesheet apps take a port the system picks; the split rule names a describe's slow cases; head comments say why
+- test(chord): the stylesheet cases that wait out the 10 s bound in their own file, styles-timeouts.test.ts
+- test(chord): split the suite's slowest files by describe: workers.test.ts into workers, -failures, -stop, -rollout; app.test.ts into app, -base-code, -export
+- fix(chord): test a nested retry during a private retry's placement (hot swap)
+- fix(chord): a private retry is placed before it holds (hot swap, review round 1)
+- fix(chord): a remote object keeps its failure with its stack as text (hot swap)
+- fix(chord): a shared remote object keeps no consumer's contract (hot swap)
+- fix(chord): ERNDL-1854 round 2 nits: a reference's queries members made with its other members; INERT's comment and the CHANGELOG reworded (ERNDL-1854)
+- fix(chord): ERNDL-1854 round 1: staging's readers take only a named query the object or a reference declares (ERNDL-1854)
+- fix(chord): staging takes a list over a named query of a reference whose contract has an ordered or followed member; sign-in's server facet reloads while a person holds their sign-ins (ERNDL-1854)
+- fix(chord): the skipped-directory watcher test counts only the scans it asks for (badlogic/pi-mono#13193)
+- fix(p4): html-widgets: the review rounds' fixes (ERNDL-1642) (badlogic/pi-mono#13186)
+- docs(chord): ERNDL-1851 review nits: a blank line, a rewrapped rule, the fan test's comment (ERNDL-1851)
+- docs(chord): an on routine's follow before its wait is for cost; a fan-in count guards it (ERNDL-1851)
+- fix(chord): an on routine takes its watch in openWhenValued's callback, in the turn its first value appeared (ERNDL-1851)
+- fix(chord): an on routine waits with openWhenValued, opens in the turn its follow gave a value, ends quietly on an ended source (ERNDL-1851)
+- fix(chord): an on routine holds its source followed until its watch opens, and asks it right after it subscribed (ERNDL-1851)
+- docs(chord): a build started while another unskips its test folder is made again, in the decision; the watcher's header rewrapped
+- docs(chord): the watcher paragraphs and the test-folder bullet rewrapped
+- fix(chord): a build reading from a test folder another build unskipped just before it started, its listing missing at the start and there at the end, is made again
+- test(chord): FacetCache's own read and write failures injected at the named calls (EACCES), so the case holds as root and on Windows
+- fix(chord): a skipped test folder skips only its contents and stays its parent's name, so watching it for an importer changes no other listing; every rescan part not held, a subtree too, joins the listings
+- fix(chord): a test folder is never part of a folder view; its importers compare it through listings, a build made again when it read from a folder skipped at its start (the folder itself a link too)
+- fix(chord): a held directory a tree covers, scanned alone, joins the listings as a rescan's part does; a skipped directory never joins its parent's listing
+- fix(chord): FacetCache's own file system failures are misses on a read and keep nothing on a write: a lookup answers what the build answers
+- fix(chord): FacetCache never makes a removed run directory again: a stopped run's jobs write nothing
+- docs(chord): the facet build cache's measured savings on p4's heaviest test files
+- feat(p4): the test runner owns the run's facet build cache (P4_FACET_CACHE: a folder made for the run and removed at its end, one the caller names kept); the wrapper script goes
+- fix(chord): a rescan's part keeps its directory's listing true, node_modules and .git are no names of any listing, and a test folder a build reads from is watched and the build made again; docs for the cache's checkout contract
+- fix(chord): FacetCache keeps and takes only the facets of plugins in the run's unchanging checkout, by absolute paths, with a tripwire of real, unlinked input files; copies build every time; cache I/O never turns a build into a throw
+- fix(chord): a scoped CSS module's imports resolve from its file's absolute path again (a declared dependency's @import), its source map name staying relative
+- feat(chord): the plugins' file watcher scans a tree once at a start: directories watched before their listing, rescans of the parts asked for, plugins' test folders not watched
+- feat(chord): a facet build cache for test harnesses (FacetCache): a test run's facets kept on disk, taken while the watcher's record of their build holds, also in a copy of the root at the same depth
+- fix(chord): a facet's stylesheet names its CSS modules in its source map relative to the plugin, so the same files build the same stylesheet and name in any checkout
+- docs(chord): one file watcher, the marks compared with what runs (ERNDL-1781)
+- feat(chord): the plugins' marks compared with what runs, on the file watcher (ERNDL-1781)
+- feat(chord): a file watcher: trees and directories, stat-first rescans on events, sweeps, verifies and rereads (ERNDL-1781)
+- feat(chord,p4): routes read the request's framer; Files' page route names it in frame-ancestors (ERNDL-1820)
+- fix(chord): export AcceptOptions; slices.md row for ctx.admittedOrigin; host-link's head says relay origin
+- feat(chord): a call reads the origin its link was admitted from (ctx.admittedOrigin)
+- fix(chord): a waiting watch rechecks only on a last value gained or a move onto an ended chain (ERNDL-1797)
+- fix(chord): watch waits wake on a failure gaining a last value; ends and reentrancy checked (ERNDL-1797)
+- fix(chord): watch() waits through a failure before the first value instead of rejecting (ERNDL-1797)
+- fix(chord): a second lost worker link within a minute fails the address also when its last holder left in between (ERNDL-1786)
+- fix(chord): a running worker that closed its own link and exited 0 is a lost link, not a crash (ERNDL-1786)
+- fix(chord): run ssh in batch mode for plugin installs (badlogic/pi-mono#13082)
+- docs(chord): uuid.ts's header names Chord's own new ids (ERNDL-1745)
+- feat(chord): Chord's own random ids are UUIDv7: folder ids, telemetry scopes, the import aside (ERNDL-1745)
+- feat(p4, chord): restore tells backups apart by when each last backed up (ERNDL-1748)
+- feat(chord): followedNames(contract), the followed state members of a contract's current version; the page's holds follow the followed members they read (ERNDL-1744)
+- docs(chord): host.usableRegistry and the first-render registry reads in design §3, §17, §23, the READMEs and the changelog (ERNDL-1744)
+- feat(chord): useRegistry and TuiScope.registry read a usable registry in the first render (ERNDL-1744)
+- feat(chord): host.usableRegistry, a synchronous registry read for code outside objects (ERNDL-1744)
+- docs(p4): the id rule in the guides, without overstating scope or order (ERNDL-1745)
+- feat(chord): export uuidv7 from the root for apps' own ids (ERNDL-1745)
+- fix(chord): Node tests wait for file events and timers, not fixed sleeps
+- feat: run every package's vitest suite as one run
+- docs(chord): rewrap the 1721 reload-drain decision (ERNDL-1721)
+- docs(chord): every guide and summary states the denial exception; a reload's retirement as one tagged state (ERNDL-1721)
+- fix(chord): a call spared by a readmission inside a reload's fate is retired as it is spared; the reload's waits stated as they are (ERNDL-1721)
+- fix(chord): a call that committed answers through a denial too; a reload ends a spared call once its attempt's drain is over (ERNDL-1721)
+- fix(chord): a removal's throw never replaces a first attempt's fault; an ended request's wait leaves the clock (ERNDL-1726)
+- fix(chord): what a contained step after a reload's commit leaves (ERNDL-1726)
+- docs(chord): the owner approved the reload_step_failed onError kind (ERNDL-1726)
+- docs(chord): the 1725 entry's deferral points at ERNDL-1726's containment (ERNDL-1726)
+- fix(chord): a reload never rejects halfway after its commit: the steps after it are contained per item (ERNDL-1726)
+- docs(chord): the owner approved the reload fate decisions; restart needed after a post-commit throw deferred (ERNDL-1725)
+- docs(chord): rewrap §21's handover paragraph; #retryActivating's closing as a const (ERNDL-1725)
+- fix(chord): the holds kept for a successor go when its factory bound, it was denied or it failed (ERNDL-1725)
+- fix(chord): a replaced parked attempt's close is its ending, its references the handover's; no ending waits for a successor (ERNDL-1725)
+- test(chord): a spared call and a routine's abort listener that ends its object during a reload's restart (ERNDL-1725)
+- fix(chord): one owner per teardown across a reload fate; holds handed over to the current successor (ERNDL-1725)
+- fix(chord): a fate's start re-reads the object after app code; old teardown owned before holders are told (ERNDL-1725)
+- fix(chord): a reload fate is decided when it starts; one fate's throw never stops another (ERNDL-1725)
+- docs(chord): rewrap ProviderSide.#run's doc (ERNDL-1721)
+- fix(chord): a served call is its handler's context and its own chain node, with no allocation per call; the call chain in its own file (ERNDL-1721)
+- fix(chord): over a link a committed call answers through a failure of the object's next instance (ERNDL-1721)
+- docs(chord): a reload cuts a spared call even mid-drain; the committed-call bullet in sub-bullets (ERNDL-1721)
+- fix(chord): spared calls end at the transitions every path passes: a denial shown, a reload's commit, the object's end (ERNDL-1721)
+- fix(chord): a spared call stays reachable and cancellable until its answer settles; an abort's first cause is final (ERNDL-1721)
+- fix(chord): a call that committed answers through a change of its admission (ERNDL-1721)
+- fix(chord): GC tests wait for V8's background compiles; one more FSEvents settle in plugins.test.ts
+- docs(p4,chord): the last comment lines over 120 columns wrapped (ERNDL-1704)
+- fix(chord): an API's published file resolves as Node resolves the package's exports: the most specific pattern, every * of the target replaced; its own test file (ERNDL-1704)
+- fix(chord): an API's published files resolve under its conditions alone; other imports as without them; the single-file exemption is for copied files only (ERNDL-1704)
+- fix(chord): a single-file plugin may import an API's published files, whose own relative imports are the API's (ERNDL-1704)
+- feat(chord): refuse a host package's other paths instead of bundling a second copy (ERNDL-1704)
+- feat(chord): files an app's API publishes are copied and tracked (ERNDL-1704)
+
+### Fixed
+
+- fetchPlugin names an oversized npm package on Node 22 too
+- rebrand fetchPlugin guide import path to @draht/chord
+- restore chord src READMEs after upstream sync
+- restore packages/chord/src/host/README.md to main
 
 ## [2026.12.11-1] - 2026-12-11
 

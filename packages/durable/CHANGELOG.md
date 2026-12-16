@@ -1,6 +1,69 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.16-1] - 2026-12-16
+
+### Changed
+
+- feat: append client token to User-Agent
+- fix(agent,coding-agent,durable): tell the model to call script-only tools from codemode
+- fix(durable): withdrawn inputs are copied only where the abort keeps them
+- fix: update deps with npm audit advisories, deny dependency install scripts
+- test(chord,durable): round 1: the stylesheet apps take a port the system picks; the split rule names a describe's slow cases; head comments say why
+- test(durable): workerd cases get the 120 s hang guard of Durable's other configs
+- test(durable): split the suite's slowest files: sqlite-commit's reference seeds over two files, tools-images' processor reads into their own
+- feat(durable): Conversation.abort() answers the inputs it withdrew
+- docs(durable): spec 8.8 names the older held run the fault case is about (ERNDL-1852)
+- fix(durable): a held run's answer is decided in one place, summary first, and an observer's synchronous throw is always reported (ERNDL-1852)
+- fix(durable): onRunEnd resolves every hook before calling any, keeps a held run's summary, and says exactly when it runs (ERNDL-1852)
+- feat(durable): onRunEnd, an observe-only hook for every run's end (ERNDL-1852)
+- docs(durable): pi.usage's comments name a host's own spend, recorded through recordUsage (a cache refresh)
+- fix(durable): ConversationTranscript keeps what did not change and handles gaps as spec 9.3 says
+- feat(p4): prompt cache settings on model providers, and cache warming on the worker
+- fix(durable): a park stores the recorded intent; a dropped subject is its tool's extension_error
+- docs(durable): unescape the last code span in spec 7.6's details paragraph
+- fix(durable): say why subject() reads a copy: a first run's execute gets the live arguments, a checkpoint is read-only
+- fix(durable): a nested call's subject: its recorded intent, once per settling attempt, reported when dropped
+- feat(durable): a tool's summary of a nested call, kept whole where callers list their calls
+- fix(durable,coding-agent): derive the form count from forms itself (ERNDL-1783)
+- fix(durable): file URL forms round-trip, name by name (ERNDL-1783)
+- fix(durable): vary a file URL's decoded path; APFS-proof lookup tests (ERNDL-1783)
+- fix(durable): vary only the given spelling, place lazily, name the spelling found (ERNDL-1783)
+- fix(durable): tool paths keep Unicode spaces; reads try the path as written first (ERNDL-1783)
+- feat(coding-agent): turn off PowerShell 7 telemetry for powershell tool commands (badlogic/pi-mono#13102)
+- fix(durable): a parked script's timeout keeps no failed call's whole output; nits (badlogic/pi-mono#12026)
+- feat(durable): the sandbox-close test lets the closed run's result arrive late, so the park check sees the run finished (badlogic/pi-mono#12026)
+- fix(durable): a parked script's timeout ends as its own failure, from calls read at one point; slots by task ID (badlogic/pi-mono#12026)
+- fix(durable): the park rule drops the issued count its idle check implies (badlogic/pi-mono#12026)
+- docs: code mode's park in the footguns, the harness guide and the design record's pointers (badlogic/pi-mono#12026)
+- fix(durable): the park rule states only what it needs; Earlier is tagged; the deadline task ends with null (badlogic/pi-mono#12026)
+- fix(durable): a slot moved by a removal is found by the last slot indexed alone; a test of it (badlogic/pi-mono#12026)
+- feat(durable): a call seen parked that runs again keeps the script running: a test (badlogic/pi-mono#12026)
+- docs(durable): parking by the slot, one read of the ended batch, the timeout's call list (badlogic/pi-mono#12026)
+- feat(durable): tests of review round 1's park findings (badlogic/pi-mono#12026)
+- fix(durable): code mode decides a park synchronously by the calls' slots (badlogic/pi-mono#12026)
+- feat(durable): a park check reads the call that kept it from parking first: a cost test (badlogic/pi-mono#12026)
+- feat(durable): the park tests' support keeps only what they use (badlogic/pi-mono#12026)
+- docs(durable): the park check's cost in spec §7.6 (badlogic/pi-mono#12026)
+- fix(durable): only a commit that may have parked a nested call starts code mode's park check (badlogic/pi-mono#12026)
+- docs(durable): code mode's module comment says how a script parks (badlogic/pi-mono#12026)
+- fix(durable): code mode's park relies on the stopped run alone; a park waits for the count's commit (badlogic/pi-mono#12026)
+- feat(durable): stock characterization of gated parallel and sequential rounds beside code mode's park (badlogic/pi-mono#12026)
+- docs(durable): code mode's park, its tie rule and its deadline task (badlogic/pi-mono#12026)
+- feat(durable): the restart matrix drives by submission alone (badlogic/pi-mono#12026)
+- feat(durable): a parked script survives SIGKILL of its process, also in its replay (badlogic/pi-mono#12026)
+- feat(durable): restart matrix of a parked script, cut before and after every commit (badlogic/pi-mono#12026)
+- feat(durable): tests of a parked script's deadline task (badlogic/pi-mono#12026)
+- feat(durable): code mode parks while its script waits only on parked nested calls (badlogic/pi-mono#12026)
+- fix(tui,coding-agent): insert @-completed files as plain paths, keep @ in tool paths (badlogic/pi-mono#13028)
+- fix(durable): a faster image test and a thread test that holds on a loaded machine
+- feat: run every package's vitest suite as one run
+- feat(codemode,coding-agent): pending namespaces for tools that arrive late
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+- remove pi references leaked by upstream sync
+- rebrand @earendil-works imports in codemode-park-deadline test
 
 ## [2026.12.11-1] - 2026-12-11
 

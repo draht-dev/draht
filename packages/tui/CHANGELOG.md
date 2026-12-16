@@ -1,6 +1,23 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.16-1] - 2026-12-16
+
+### Changed
+
+- fix(tui,coding-agent): larger visibleWidth cache, keep the session name between frames (badlogic/pi-mono#13078)
+- fix(tui): join nested plain containers once, at the outermost container (badlogic/pi-mono#13064)
+- fix(tui,coding-agent): stop Box sampling its background on every frame (badlogic/pi-mono#13061)
+- fix(tui,coding-agent): stop unchanged components from costing work on every frame (badlogic/pi-mono#13060)
+- fix(tui): keep at most 1,000 undo steps in Editor and Input (badlogic/pi-mono#13059)
+- fix(tui): share one cached editor layout between cursor movement and rendering (badlogic/pi-mono#13054)
+- fix(tui,coding-agent): only style Markdown links the terminal can open
+- fix(tui): space out expensive content frames by their recent cost (badlogic/pi-mono#13053)
+- fix(tui): forget a removed completion trigger on submit, replaced text, history and undo
+- fix(tui,coding-agent): insert @-completed files as plain paths, keep @ in tool paths (badlogic/pi-mono#13028)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.11-1] - 2026-12-11
 

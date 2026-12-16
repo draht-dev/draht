@@ -1,6 +1,47 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.16-1] - 2026-12-16
+
+### Changed
+
+- feat: append client token to User-Agent
+- fix(agent,coding-agent,durable): tell the model to call script-only tools from codemode
+- fix(coding-agent): auth-storage's test runs isolated; a bash truncation test checks for line-4001, not 4001
+- feat(coding-agent): decision and image models in models.json (badlogic/pi-mono#13224)
+- feat(ai): add Cloudflare's Clef 2 decision model to Workers AI (badlogic/pi-mono#13222)
+- fix: update deps with npm audit advisories, deny dependency install scripts
+- fix(durable,coding-agent): derive the form count from forms itself (ERNDL-1783)
+- fix(coding-agent): file URL forms round-trip; findFile stops on abort (ERNDL-1783)
+- fix(coding-agent): one lookup rule for every file tool (ERNDL-1783)
+- fix(coding-agent): tool path lookup by existence, in queue order, abortable (ERNDL-1783)
+- fix(coding-agent): tool paths keep Unicode spaces; reads try the path as written first (ERNDL-1783)
+- fix(ai,coding-agent): drop the unreachable Radius legacy catalog import and update its tests (main CI red since a777bd5ff)
+- fix(coding-agent): keep the shell found on Windows while its file exists (badlogic/pi-mono#13103)
+- feat(coding-agent): turn off PowerShell 7 telemetry for powershell tool commands (badlogic/pi-mono#13102)
+- houskape@gmail.com
+- fix(coding-agent): keep OAuth refreshes of a replaced session's model runtime at exit (badlogic/pi-mono#13085)
+- fix(coding-agent): stop ssh prompting over the TUI in the package update check (badlogic/pi-mono#13081)
+- fix(tui,coding-agent): larger visibleWidth cache, keep the session name between frames (badlogic/pi-mono#13078)
+- fix(tui,coding-agent): stop Box sampling its background on every frame (badlogic/pi-mono#13061)
+- fix(tui,coding-agent): stop unchanged components from costing work on every frame (badlogic/pi-mono#13060)
+- fix(ai,coding-agent): fix CI after upstream catalog and settings changes (badlogic/pi-mono#13058)
+- fix(tui,coding-agent): only style Markdown links the terminal can open
+- fix(coding-agent): skip the Mermaid lex for text without a Mermaid block (badlogic/pi-mono#13056)
+- fix(tui,coding-agent): insert @-completed files as plain paths, keep @ in tool paths (badlogic/pi-mono#13028)
+- feat: run every package's vitest suite as one run
+- fix(coding-agent): dedupe paths by real path and platform casing (badlogic/pi-mono#13027)
+- fix(coding-agent): compare served model IDs in cache miss detection (badlogic/pi-mono#13024)
+- fix(env,ai,coding-agent): four tests that failed CI at random, one of them a daemon bug
+- fix(coding-agent): name the current model in the prompt extensions see after a model switch
+- feat(codemode,coding-agent): pending namespaces for tools that arrive late
+
+### Fixed
+
+- remove pi references leaked by upstream sync
+- the permission gate tests follow the tools in keeping a leading @
+- give the permission dialog test's fake editor invalidate()
+- remove pi references leaked by upstream sync
+- build the graph engine with Go 1.26.12 (security release)
 
 ## [2026.12.11-1] - 2026-12-11
 

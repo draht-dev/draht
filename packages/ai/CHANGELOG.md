@@ -1,6 +1,31 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.16-1] - 2026-12-16
+
+### Changed
+
+- feat(p4): the model provider interface's version 5 binds a request to its model's definition; built-in kinds 8 are configurable (Configure, Sign in), their models composed with their configuration, the worker's requests bound at dispatch (ERNDL-1422)
+- feat: append client token to User-Agent
+- feat(coding-agent): decision and image models in models.json (badlogic/pi-mono#13224)
+- fix(ai): drop catalog corrections for models upstream no longer lists (badlogic/pi-mono#13223)
+- feat(ai): add Cloudflare's Clef 2 decision model to Workers AI (badlogic/pi-mono#13222)
+- test(ai): the Cloudflare AI Gateway's Anthropic BYOK case takes the gateway's cheapest anthropic-messages model with thinking from the catalog, not claude-sonnet-4-5 by name, which a regenerated catalog drops
+- feat(ai,p4): OpenRouter and Radius logins show their account's own model list, and Refresh (ERNDL-1730)
+- feat(ai): built-in model data's generation time from its manifest alone (ERNDL-1730)
+- fix(ai,coding-agent): drop the unreachable Radius legacy catalog import and update its tests (main CI red since a777bd5ff)
+- houskape@gmail.com
+- feat(ai): login flows can let the app catch the browser's redirect, name a default choice, and bind Radius credentials and catalogs to their gateway
+- feat(ai): add GPT-6.3 Astra
+- fix(ai): z.ai tests use the GLM models models.dev still lists
+- fix(ai,coding-agent): fix CI after upstream catalog and settings changes (badlogic/pi-mono#13058)
+- fix(ai): allow thinking off and cap toggle-only thinking on Qwen Token Plan (badlogic/pi-mono#13023)
+- fix(env,ai,coding-agent): four tests that failed CI at random, one of them a daemon bug
+- feat(ai): let Anthropic OAuth requests keep tool names (badlogic/pi-mono#13015)
+
+### Fixed
+
+- add Cloudflare's Clef 2 and the per-model Clef image limits to the committed catalog data
+- apply the Qwen Token Plan thinking rules to the committed catalog data
 
 ## [2026.12.11-1] - 2026-12-11
 

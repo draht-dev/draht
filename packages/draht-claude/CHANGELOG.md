@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.16-1] - 2026-12-16
+
+### Fixed
+
+- build the graph engine with Go 1.26.12 (security release)
 
 ## [2026.12.4-2] - 2026-12-04
 

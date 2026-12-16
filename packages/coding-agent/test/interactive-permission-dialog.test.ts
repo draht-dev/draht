@@ -309,7 +309,8 @@ function createHost(columns = RENDER_WIDTH): DialogHost {
 		},
 		extensionDialogDecidedBy: undefined,
 		editorContainer: { clear: vi.fn(), addChild: vi.fn() },
-		editor: { name: "editor", text: "", getText: () => "", setText: vi.fn() },
+		// showTopExtensionDialog invalidates the editor when it is shown again, as a real Component allows.
+		editor: { name: "editor", text: "", getText: () => "", setText: vi.fn(), invalidate: vi.fn() },
 		ui: { setFocus: vi.fn(), requestRender: vi.fn(), hideOverlay: vi.fn(), terminal: { columns } },
 		notices: [] as string[],
 		showExtensionNotify(message: string) {

@@ -39,6 +39,7 @@ Standing rules only. Task-specific playbooks live in `docs/` — read them when 
 - For `packages/coding-agent/test/suite/`, use `test/suite/harness.ts` plus the faux provider. Do not use real provider APIs, real API keys, or paid tokens.
 - Put issue-specific regressions under `packages/coding-agent/test/suite/regressions/` and name them `<issue-number>-<short-slug>.test.ts`.
 - NEVER commit unless user asks
+- Git hooks live in `.husky/` (tracked): `bun install` points git at them (`prepare`); after an install with scripts disabled run `git config core.hooksPath .husky` once per clone (worktrees share it). Without it no pre-commit hook runs.
 
 ## Codebase knowledge graph (orient before you grep)
 

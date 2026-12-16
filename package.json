@@ -67,7 +67,7 @@
 		"sync:hooks": "node scripts/generate-hooks-json.mjs",
 		"build:graph-binaries": "bash scripts/build-graph-binaries.sh",
 		"check:grammar-tags": "node scripts/check-grammar-tags.mjs",
-		"prepare": "husky",
+		"prepare": "git config core.hooksPath .husky",
 		"check:gateway-types": "npm --prefix packages/gateway run typecheck"
 	},
 	"devDependencies": {
@@ -78,7 +78,6 @@
 		"@types/node": "^22.20.0",
 		"concurrently": "^9.2.3",
 		"gpt-tokenizer": "4.1.0",
-		"husky": "^9.1.7",
 		"tsx": "^4.23.0",
 		"typescript": "7.0.2",
 		"shx": "0.3.4",

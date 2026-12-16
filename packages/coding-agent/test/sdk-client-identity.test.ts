@@ -134,6 +134,7 @@ describe("createAgentSession client identity", () => {
 		expect(options?.identity).toEqual({
 			userAgent: "detailed",
 			version: VERSION,
+			client: "draht-coding-agent",
 			attribution: DRAHT_ATTRIBUTION,
 		});
 		expect(getAttributionHeaders(model, options?.identity)).toEqual({
@@ -149,6 +150,7 @@ describe("createAgentSession client identity", () => {
 		expect(nvidiaOptions?.identity).toEqual({
 			userAgent: "detailed",
 			version: VERSION,
+			client: "draht-coding-agent",
 			attribution: DRAHT_ATTRIBUTION,
 		});
 		expect(getAttributionHeaders(nvidiaModel, nvidiaOptions?.identity)).toEqual({

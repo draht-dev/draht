@@ -9,6 +9,7 @@ export function getClientIdentity(): ClientIdentity {
 	return {
 		userAgent: "detailed",
 		version: VERSION,
+		client: "draht-coding-agent",
 		attribution: DRAHT_ATTRIBUTION,
 	};
 }

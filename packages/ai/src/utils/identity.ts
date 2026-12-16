@@ -3,9 +3,9 @@ import { DRAHT_AI_VERSION } from "./version.ts";
 
 /**
  * The `User-Agent` sent to providers:
- * - `"detailed"`: `draht/<version> (<platform>; <runtime>/<runtime version>; <arch>)`, or `draht/<version> (browser)`
- *   outside Node.js and Bun.
- * - `"short"`: `draht`.
+ * - `"detailed"`: `draht/<version> (<platform>; <runtime>/<runtime version>; <arch>) <client>`, or
+ *   `draht/<version> (browser) <client>` outside Node.js and Bun.
+ * - `"short"`: `draht <client>`.
  * - `{ custom }`: the given value.
  */
 export type UserAgentMode = "short" | "detailed" | { custom: string };
@@ -38,6 +38,11 @@ export interface ClientIdentity {
 	attribution?: ClientAttribution | null;
 	/** Version in the detailed `User-Agent`. Default: the @draht/ai version. */
 	version?: string;
+	/**
+	 * Trailing product token appended to `"detailed"` and `"short"` `User-Agent` values: one token without spaces,
+	 * optionally with a version (`my-app`, `my-app/1.2`). An empty string appends none. Default: `"draht-ai"`.
+	 */
+	client?: string;
 }
 
 /** The provider and endpoint a request goes to. */
@@ -58,13 +63,21 @@ export function mergeClientIdentity(...sources: (ClientIdentity | undefined)[]):
 		if (source.userAgent !== undefined) merged.userAgent = source.userAgent;
 		if (source.attribution !== undefined) merged.attribution = source.attribution;
 		if (source.version !== undefined) merged.version = source.version;
+		if (source.client !== undefined) merged.client = source.client;
 	}
 	return merged;
 }
 
+const DEFAULT_CLIENT = "draht-ai";
+
 /** The version in the detailed `User-Agent`. */
 export function getClientVersion(identity?: ClientIdentity): string {
 	return identity?.version ?? DRAHT_AI_VERSION;
+}
+
+/** The trailing client token in the `User-Agent`. */
+export function getClientName(identity?: ClientIdentity): string {
+	return identity?.client ?? DEFAULT_CLIENT;
 }
 
 function runtimeDescription(): string | undefined {
@@ -79,10 +92,13 @@ function runtimeDescription(): string | undefined {
 export function formatUserAgent(identity?: ClientIdentity): string {
 	const mode = identity?.userAgent ?? "detailed";
 	if (typeof mode === "object") return mode.custom;
-	if (mode === "short") return "draht";
+	const client = getClientName(identity);
+	const suffix = client === "" ? "" : ` ${client}`;
+	if (mode === "short") return `draht${suffix}`;
 	const product = `draht/${getClientVersion(identity)}`;
 	const runtime = runtimeDescription();
-	return runtime ? `${product} (${process.platform}; ${runtime}; ${process.arch})` : `${product} (browser)`;
+	const base = runtime ? `${product} (${process.platform}; ${runtime}; ${process.arch})` : `${product} (browser)`;
+	return `${base}${suffix}`;
 }
 
 function matchesHost(baseUrl: string, expectedHost: string): boolean {

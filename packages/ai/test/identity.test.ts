@@ -8,6 +8,7 @@ import {
 	DRAHT_ATTRIBUTION,
 	formatUserAgent,
 	getAttributionHeaders,
+	getClientName,
 	getIdentityHeaders,
 	mergeClientIdentity,
 	withClientIdentity,
@@ -72,22 +73,38 @@ describe("client identity", () => {
 	});
 
 	it("formats user agents", () => {
-		expect(formatUserAgent()).toBe(`draht/${DRAHT_AI_VERSION} (${process.platform}; ${runtime}; ${process.arch})`);
+		expect(formatUserAgent()).toBe(
+			`draht/${DRAHT_AI_VERSION} (${process.platform}; ${runtime}; ${process.arch}) draht-ai`,
+		);
 		expect(formatUserAgent({ version: "9.9.9" })).toBe(
+			`draht/9.9.9 (${process.platform}; ${runtime}; ${process.arch}) draht-ai`,
+		);
+		expect(formatUserAgent({ version: "9.9.9", client: "draht-coding-agent" })).toBe(
+			`draht/9.9.9 (${process.platform}; ${runtime}; ${process.arch}) draht-coding-agent`,
+		);
+		expect(formatUserAgent({ userAgent: "short", version: "9.9.9" })).toBe("draht draht-ai");
+		expect(formatUserAgent({ userAgent: "short", client: "draht-durable" })).toBe("draht draht-durable");
+		expect(formatUserAgent({ version: "9.9.9", client: "" })).toBe(
 			`draht/9.9.9 (${process.platform}; ${runtime}; ${process.arch})`,
 		);
-		expect(formatUserAgent({ userAgent: "short", version: "9.9.9" })).toBe("draht");
+		expect(formatUserAgent({ userAgent: "short", client: "" })).toBe("draht");
 		expect(formatUserAgent({ userAgent: { custom: "acme/1.0" } })).toBe("acme/1.0");
+		expect(formatUserAgent({ userAgent: { custom: "acme/1.0" }, client: "draht-coding-agent" })).toBe("acme/1.0");
+		expect(getClientName()).toBe("draht-ai");
+		expect(getClientName({ client: "draht-coding-agent" })).toBe("draht-coding-agent");
 	});
 
 	it("merges identities field by field", () => {
 		expect(mergeClientIdentity(undefined, undefined)).toBeUndefined();
 		expect(
 			mergeClientIdentity(
-				{ attribution: DRAHT_ATTRIBUTION, userAgent: "short" },
+				{ attribution: DRAHT_ATTRIBUTION, userAgent: "short", client: "draht-agent-core" },
 				{ attribution: undefined, version: "1.0.0" },
 			),
-		).toEqual({ attribution: DRAHT_ATTRIBUTION, userAgent: "short", version: "1.0.0" });
+		).toEqual({ attribution: DRAHT_ATTRIBUTION, userAgent: "short", client: "draht-agent-core", version: "1.0.0" });
+		expect(mergeClientIdentity({ client: "draht-agent-core" }, { client: "draht-coding-agent" })).toEqual({
+			client: "draht-coding-agent",
+		});
 		expect(mergeClientIdentity({ attribution: DRAHT_ATTRIBUTION }, { attribution: null })).toEqual({
 			attribution: null,
 		});
@@ -177,7 +194,7 @@ describe("client identity in requests", () => {
 		}).result();
 
 		const headers = capture.headers();
-		expect(headers.get("user-agent")).toBe("draht");
+		expect(headers.get("user-agent")).toBe("draht draht-ai");
 		expect(headers.get("x-openrouter-title")).toBe("model-title");
 		expect(headers.has("http-referer")).toBe(false);
 	});
@@ -215,12 +232,12 @@ describe("client identity in requests", () => {
 		};
 
 		const fromModels = await send(models);
-		expect(fromModels.get("user-agent")).toBe("draht");
+		expect(fromModels.get("user-agent")).toBe("draht draht-ai");
 		expect(fromModels.get("x-openrouter-title")).toBe("models");
 
-		const wrapped = withClientIdentity(models, { attribution: attribution("wrapper") });
+		const wrapped = withClientIdentity(models, { attribution: attribution("wrapper"), client: "draht-durable" });
 		const fromWrapper = await send(wrapped);
-		expect(fromWrapper.get("user-agent")).toBe("draht");
+		expect(fromWrapper.get("user-agent")).toBe("draht draht-durable");
 		expect(fromWrapper.get("x-openrouter-title")).toBe("wrapper");
 		expect(wrapped.getModel("openrouter", "test-model")).toBe(model);
 		// A MutableModels stays mutable.
@@ -235,9 +252,9 @@ describe("client identity in requests", () => {
 			}),
 		);
 
-		const fromRequest = await send(wrapped, { attribution: null });
+		const fromRequest = await send(wrapped, { attribution: null, client: "draht-coding-agent" });
 		expect(fromRequest.has("x-openrouter-title")).toBe(false);
-		expect(fromRequest.get("user-agent")).toBe("draht");
+		expect(fromRequest.get("user-agent")).toBe("draht draht-coding-agent");
 	});
 
 	it("sends the OpenCode session header to custom providers pointing at OpenCode", async () => {

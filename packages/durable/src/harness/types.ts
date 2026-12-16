@@ -865,9 +865,9 @@ export type HarnessOptions<Tool extends ToolRegistration = ToolRegistration> = {
 	readonly models: Models | (() => Models);
 	/**
 	 * How model requests identify the app to providers, merged field by field over `DEFAULT_HARNESS_IDENTITY`
-	 * (`{ attribution: DRAHT_ATTRIBUTION }`, provider attribution to draht). It applies to every request through the Harness's
-	 * models, including hooks and tools, and overrides the identity the `Models` was created with; a request's own
-	 * `identity` overrides it. Pass `{ attribution: null }` to send no attribution headers.
+	 * (`{ attribution: DRAHT_ATTRIBUTION, client: "draht-durable" }`, provider attribution to draht). It applies to every
+	 * request through the Harness's models, including hooks and tools, and overrides the identity the `Models` was created
+	 * with; a request's own `identity` overrides it. Pass `{ attribution: null }` to send no attribution headers.
 	 */
 	readonly identity?: ClientIdentity;
 	readonly registry: RegistryReader<Tool>;

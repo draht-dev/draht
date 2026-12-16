@@ -1221,9 +1221,9 @@ describe("Agent", () => {
 		await agent.prompt("and again");
 
 		expect(received).toEqual([
-			{ attribution: DRAHT_ATTRIBUTION },
-			{ attribution: acme, userAgent: "short" },
-			{ attribution: DRAHT_ATTRIBUTION, userAgent: "short" },
+			{ attribution: DRAHT_ATTRIBUTION, client: "draht-agent-core" },
+			{ attribution: acme, client: "draht-agent-core", userAgent: "short" },
+			{ attribution: DRAHT_ATTRIBUTION, client: "draht-agent-core", userAgent: "short" },
 		]);
 	});
 });

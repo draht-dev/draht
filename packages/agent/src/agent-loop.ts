@@ -35,10 +35,10 @@ import type {
 export type AgentEventSink = (event: AgentEvent) => Promise<void> | void;
 
 /**
- * Request identity of agent loops: @draht/ai's defaults with provider attribution to draht. `AgentLoopConfig.identity`
- * overrides it field by field.
+ * Request identity of agent loops: @draht/ai's defaults with `client: "draht-agent-core"` and provider attribution to
+ * draht. `AgentLoopConfig.identity` overrides it field by field.
  */
-export const DEFAULT_AGENT_IDENTITY: ClientIdentity = { attribution: DRAHT_ATTRIBUTION };
+export const DEFAULT_AGENT_IDENTITY: ClientIdentity = { attribution: DRAHT_ATTRIBUTION, client: "draht-agent-core" };
 
 /**
  * Start an agent loop with a new prompt message.

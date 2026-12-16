@@ -96,6 +96,12 @@ done
 value="${NODE_EXTRA_CA_CERTS-}"
 [[ -z "$value" ]] || test_env+=("NODE_EXTRA_CA_CERTS=$value")
 
+# Node's compile cache, kept in the checkout across runs: every process the suites start (test workers, the servers and
+# workers tests fork) loads thousands of source files, compiled again on each start without it. Keyed by each file's
+# content, so an edited file compiles afresh.
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+test_env+=("NODE_COMPILE_CACHE=${NODE_COMPILE_CACHE:-$repo_root/node_modules/.cache/node-compile}")
+
 # Preserve CI detection only for runner behavior and test reporting.
 for name in CI GITHUB_ACTIONS; do
 	value="${!name-}"

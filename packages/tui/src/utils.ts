@@ -83,8 +83,9 @@ function isEmojiGrapheme(segment: string): boolean {
 	return sawEmojiBase;
 }
 
-// Cache for non-ASCII strings
-const WIDTH_CACHE_SIZE = 512;
+// Cache for non-ASCII strings. A long transcript has thousands of such lines; at 512 entries a frame that measured
+// them evicted every entry before it came round again. The keys are the measured strings, mostly display lines.
+const WIDTH_CACHE_SIZE = 4096;
 const widthCache = new Map<string, number>();
 
 export const cjkBreakRegex =

@@ -3,7 +3,7 @@ import * as hostFs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveReadPathAsync } from "../src/core/tools/path-utils.ts";
+import { resolveReadPath } from "../src/core/tools/path-utils.ts";
 import { createReadTool } from "../src/core/tools/read.ts";
 
 vi.mock("node:fs/promises", async (original) => {
@@ -32,7 +32,9 @@ describe("custom read filesystem ownership", () => {
 			operations: {
 				access: async (path) => {
 					accesses.push(path);
-					if (path !== join("/remote-workspace", stored)) throw new Error("Remote file does not exist");
+					if (path !== join("/remote-workspace", stored)) {
+						throw Object.assign(new Error("Remote file does not exist"), { code: "ENOENT" });
+					}
 				},
 				readFile: async (path) => {
 					expect(path).toBe(join("/remote-workspace", stored));
@@ -72,7 +74,7 @@ describe("custom read filesystem ownership", () => {
 		directories.push(directory);
 		const stored = "café d’écran.txt".normalize("NFD");
 		writeFileSync(join(directory, stored), "local contents");
-		expect(await resolveReadPathAsync("café d'écran.txt", directory)).toBe(join(directory, stored));
+		expect(resolveReadPath("café d'écran.txt", directory)).toBe(join(directory, stored));
 		const result = await createReadTool(directory).execute("local", { path: "café d'écran.txt" });
 		expect(result.content).toEqual([{ type: "text", text: "local contents" }]);
 	});

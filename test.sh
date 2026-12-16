@@ -96,11 +96,14 @@ done
 value="${NODE_EXTRA_CA_CERTS-}"
 [[ -z "$value" ]] || test_env+=("NODE_EXTRA_CA_CERTS=$value")
 
-# Node's compile cache, kept in the checkout across runs: every process the suites start (test workers, the servers and
-# workers tests fork) loads thousands of source files, compiled again on each start without it. Keyed by each file's
-# content, so an edited file compiles afresh.
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-test_env+=("NODE_COMPILE_CACHE=${NODE_COMPILE_CACHE:-$repo_root/node_modules/.cache/node-compile}")
+# Node's compile cache for this run, removed with it: the hundreds of processes the suites start (test workers, the
+# servers and workers tests fork) load the same thousands of source files, compiled again by each without it. A cache
+# kept across runs would also keep every run's temporary worker bundles. NODE_DISABLE_COMPILE_CACHE=1 turns it off.
+if [[ "${NODE_DISABLE_COMPILE_CACHE-}" == 1 ]]; then
+	test_env+=("NODE_DISABLE_COMPILE_CACHE=1")
+else
+	test_env+=("NODE_COMPILE_CACHE=$test_root/cache/node-compile")
+fi
 
 # Preserve CI detection only for runner behavior and test reporting.
 for name in CI GITHUB_ACTIONS; do

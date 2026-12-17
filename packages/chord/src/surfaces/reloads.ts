@@ -28,7 +28,7 @@ export function reloadState<P extends Principal>(host: Host<P>): Pick<PageState<
 /**
  * Runs `apply` (a reload of `host`'s plugins) inside an apply: the revision moves before it and once it settled. One at
  * a time: the client's updates apply one after another. For code that performs reloads on a client host (the client
- * itself, Chord's tests, an app's tests reloading a page host as its client would; `@earendil-works/chord/surfaces`),
+ * itself, Chord's tests, an app's tests reloading a page host as its client would; `@draht/chord/surfaces`),
  * never for an app's plugins, which only read the state.
  */
 export async function applying<T, P extends Principal>(host: Host<P>, apply: () => Promise<T>): Promise<T> {

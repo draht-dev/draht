@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.17-1] - 2026-12-17
+
+### Changed
+
+- feat(ai): one Pi-themed OAuth landing page for every p4 sign-in return
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.16-1] - 2026-12-16
 

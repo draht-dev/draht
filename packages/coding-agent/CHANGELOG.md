@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.17-1] - 2026-12-17
+
+### Changed
+
+- fix(coding-agent): show the full transcript while Ctrl+G opens an external editor in fullscreen mode
 
 ## [2026.12.16-1] - 2026-12-16
 

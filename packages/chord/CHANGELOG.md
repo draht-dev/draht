@@ -1,6 +1,54 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.17-1] - 2026-12-17
+
+### Changed
+
+- fix(chord): a kept copy of a thrown object with no prototype has none, so it reads as unprintable as the original (hot swap)
+- test(chord): a required plugin's unprintable thrown value reads as its kept copy in PluginError (hot swap)
+- docs(chord): rewrap the kept-error sentences to the files' width (hot swap)
+- fix(chord): an aggregate's entries read as data in both walks; an errors field is data; revocation ends copy nothing (hot swap, round 3)
+- fix(chord): watches and later reads get the kept copy; copying reads own data and never throws; routes, rejections, one copy per end (hot swap, round 2)
+- fix(chord): registries, abort reasons and every probe as a suite case; docs (hot swap, round 1)
+- fix(chord): kept failures are inert copies; a parked attempt keeps no dependency's error (hot swap, round 1)
+- test(chord): a failed private retry keeps no frames of what its placement threw, its cause's included (hot swap)
+- fix(chord): a kept error and an object's creator keep no retired code (hot swap)
+- fix(chord): name a registry table's inputs (hot swap, review nit)
+- fix(chord): a stop or abort between a source's end and the last notification cancels it (hot swap, round 2)
+- fix(chord): retire by what each kept value was derived from; closed values and value-free follows keep nothing (hot swap, round 1)
+- fix(chord): registries drop what a reload retired; a lost value is told once (hot swap)
+- docs(chord): decisions.md: reflow the reload-state rule; p4 named as an example only (hot swap)
+- fix(chord): reloadState is read-only for apps, applying in chord/surfaces; useSettled runs on changes only; tests by act (hot swap)
+- docs(chord): the late successor's sibling: references taken by old UI after the apply linger, bounded (hot swap)
+- fix(chord): useSettled compares snapshots with Object.is: a stable NaN settles no loop during an apply (hot swap)
+- fix(chord): the terminal's sandbox keeps no registered script between runs (hot swap)
+- fix(chord): the page consumes its bootstrap once; the client's reloads move around each apply; readers settle (hot swap)
+- jsdom and @types/jsdom as dev dependencies for the reload-state hooks tests
+- fix(chord): React readers settle after a client reload; t reads the host's language at each call (hot swap)
+- fix(chord): a client host's reloads as page state, reloadState(host) (hot swap)
+- feat(chord): fetchPlugin refuses an npm package over maxUnpackedBytes with FetchRefused (reason unpacked_too_large, max), not a plain Error (ERNDL-1737)
+- fix(chord): export lock test judges a worker running before the archive is in place, not before exportData's cleanup resolves
+- fix(chord): fetchPlugin's size bound holds on Node 22: past the bound is told by a flag, not by the pipeline's rejection
+- feat(chord): evolve's member editor adds a group of members at once: addMembers (ERNDL-1868)
+- test(chord): the app's serialized applyChanges, seen where an apply's build starts (ERNDL-1839)
+- fix(chord): applyOnly, review round 2: what a host reports it took, a load took, or a step that threw was given counts as running (ERNDL-1839)
+- fix(chord): applyOnly, review round 1: a facet a made kind holds but the plugin lost is dirty; scripts a host took beyond a build count as running (ERNDL-1839)
+- feat(chord): applyOnly, a scoped apply: only the plugins a predicate takes are built or removed (ERNDL-1839)
+- fix(chord): a listing's nesting check ignores case on Windows, as its paths do (ERNDL-1839)
+- fix(chord): a selection of plugins and roots with only, recheck: another copy's facet in a first set, one-repository roots (ERNDL-1839)
+- fix(chord): a selection of plugins, final recheck: a build also compares with first sets made while it waited (ERNDL-1839)
+- fix(chord): roots in a stack with only, final recheck: a repository broken as a whole claims its selected names (ERNDL-1839)
+- fix(chord): a selection of plugins, review round 1: first sets follow the latest discovery, made kinds' membership dirties (ERNDL-1839)
+- fix(chord): roots in a stack with only: a broken repository claims only the selected names it covers (ERNDL-1839)
+- fix(chord): roots in a stack, review round 2: every install takes its own count, held npm bounded (ERNDL-1839)
+- feat(chord): the app chooses which discovered plugins load; required per plugin; discoveries in order (ERNDL-1839)
+- fix(chord): roots in a stack, review round 1: a build's baseline from its start, one owner per file, installs refused over shadows (ERNDL-1839)
+- feat(chord): roots in a stack: a Pi's own plugins shadow the shared ones, problems attributed by listing, installs kept per physical plugin (ERNDL-1839)
+
+### Fixed
+
+- rebrand @earendil-works/chord to @draht/chord in the reloads.ts comment
+- rebrand @earendil-works/chord to @draht/chord in plugins.test.ts
 
 ## [2026.12.16-1] - 2026-12-16
 

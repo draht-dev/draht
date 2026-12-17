@@ -328,7 +328,7 @@ async function unpack(
 	}
 }
 
-/** What stops `archiveSize`'s read once past its bound: an intended end, told apart from a failure by its `past` flag. */
+/** What stops `archiveSize`'s read once past its bound: an intended end, not a failure. */
 const PAST_BOUND = new Error("past the bound");
 
 /**
@@ -338,9 +338,9 @@ const PAST_BOUND = new Error("past the bound");
  */
 async function archiveSize(file: string, max: number, what: string, context: Context): Promise<number> {
 	let total = 0;
-	// Node 22's pipeline rejects with an AbortError from tearing the stages down, not the PAST_BOUND the last one threw,
-	// so the bound is told by this flag, not by the error the pipeline rejects with.
-	let past = false;
+	// Told by this flag, not by the rejection: Node 22's pipeline rejects with an AbortError, not with what the stage
+	// threw, once that stage ends the read early (Node 26 rejects with what it threw).
+	let pastBound = false;
 	try {
 		// Settles only once every stage finished, the file closed.
 		await pipeline(
@@ -350,7 +350,7 @@ async function archiveSize(file: string, max: number, what: string, context: Con
 				for await (const chunk of archive) {
 					total += chunk.length;
 					if (total > max) {
-						past = true;
+						pastBound = true;
 						throw PAST_BOUND;
 					}
 				}
@@ -359,7 +359,7 @@ async function archiveSize(file: string, max: number, what: string, context: Con
 		);
 	} catch (error) {
 		context.abortSignal?.throwIfAborted();
-		if (!past) {
+		if (!pastBound) {
 			const why = error instanceof Error ? error.message : String(error);
 			throw new Error(`${what}: the packed archive can't be read: ${why}`, { cause: error });
 		}

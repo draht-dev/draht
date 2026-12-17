@@ -4811,7 +4811,7 @@ describe("a selection of plugins (ERNDL-1839)", () => {
 	/** A facet serving `test.<name>` labelled `label`. */
 	const serving = (name: string, label: string) =>
 		[
-			'import { constant, defineFacet, local, str } from "@earendil-works/chord";',
+			'import { constant, defineFacet, local, str } from "@draht/chord";',
 			`const T = local("test.${name}", { version: 1, params: {}, members: { label: str() } });`,
 			`export default defineFacet((host) => host.serve(T, () => ({ label: constant(${JSON.stringify(label)}) })));`,
 		].join("\n");
@@ -4834,7 +4834,7 @@ describe("a selection of plugins (ERNDL-1839)", () => {
 		});
 		await writePlugin(root, "b", {
 			"server.ts": [
-				'import { constant, defineFacet, local, str } from "@earendil-works/chord";',
+				'import { constant, defineFacet, local, str } from "@draht/chord";',
 				'import { label } from "../a/contract.ts";',
 				'const T = local("test.b", { version: 1, params: {}, members: { label: str() } });',
 				"export default defineFacet((host) => host.serve(T, () => ({ label: constant(label) })));",

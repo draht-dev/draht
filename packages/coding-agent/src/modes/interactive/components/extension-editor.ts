@@ -14,7 +14,7 @@ import {
 	type TUI,
 } from "@draht/tui";
 import type { KeybindingsManager } from "../../../core/keybindings.js";
-import { editInExternalEditor } from "../external-editor.js";
+import { editInExternalEditor, stopForExternalEditor } from "../external-editor.js";
 import { getEditorTheme, theme } from "../theme/theme.js";
 import { DynamicBorder } from "./dynamic-border.js";
 import { keyHint } from "./keybinding-hints.js";
@@ -127,8 +127,8 @@ export class ExtensionEditorComponent extends Container implements Focusable {
 
 	private async handleOpenExternalEditor(): Promise<void> {
 		const content = this.editor.getText();
-		this.tui.stop();
 		try {
+			stopForExternalEditor(this.tui);
 			const result = await editInExternalEditor({
 				command: this.externalEditorCommand,
 				content,

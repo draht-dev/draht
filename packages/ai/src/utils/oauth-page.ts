@@ -86,7 +86,7 @@ export interface OAuthPageOptions {
 	details?: string;
 }
 
-/** Renders the OAuth landing page with Pi's logo and the given texts. */
+/** Renders the OAuth landing page with the logo and the given texts. */
 export function oauthPageHtml(options: OAuthPageOptions): string {
 	const title = escapeHtml(options.title);
 	const heading = escapeHtml(options.heading);

@@ -7,9 +7,11 @@ on:
   pull_request:
     branches: [main]
 
+# A pull request checks its newest commit only. A push (main, upstream-sync/**) is never cancelled, and each push's
+# commit has a group of its own, as GitHub keeps one waiting run per group: every push's commit gets its own verdict.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 

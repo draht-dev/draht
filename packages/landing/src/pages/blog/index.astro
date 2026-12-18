@@ -3,8 +3,8 @@ import { getCollection } from "astro:content";
 import AtelierPage from "../../layouts/AtelierPage.astro";
 import { absoluteUrl, breadcrumbSchema } from "../../lib/seo";
 
-const title = "Blog — Draht";
-const description = "Notes on coding agents, TDD, DDD, and the engineering decisions behind Draht.";
+const title = "draht blog: coding agents, TDD and DDD";
+const description = "Notes from building draht: eight reasoning disciplines, discipline gates, atomic reasoning and live agent workflows.";
 
 const posts = (await getCollection("blog", ({ data }) => !data.draft))
 	.sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());

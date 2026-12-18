@@ -3154,6 +3154,7 @@ export class AgentSession {
 			}
 
 			let extensionCompaction: CompactionResult | undefined;
+			let summaryInstructions = customInstructions;
 
 			if (this._extensionRunner.hasHandlers("session_before_compact")) {
 				const result = (await this._extensionRunner.emit({
@@ -3175,6 +3176,9 @@ export class AgentSession {
 					extensionCompaction = result.compaction;
 					fromExtension = true;
 				}
+				if (result?.customInstructions !== undefined) {
+					summaryInstructions = result.customInstructions;
+				}
 			}
 
 			let summary: string;
@@ -3195,7 +3199,7 @@ export class AgentSession {
 				const result = await this._runDefaultCompaction(
 					preparation,
 					model,
-					customInstructions,
+					summaryInstructions,
 					this._compactionAbortController.signal,
 					"manual",
 				);
@@ -3482,6 +3486,7 @@ export class AgentSession {
 			abortController.signal.throwIfAborted();
 
 			let extensionCompaction: CompactionResult | undefined;
+			let summaryInstructions: string | undefined;
 
 			if (this._extensionRunner.hasHandlers("session_before_compact")) {
 				const extensionResult = (await this._extensionRunner.emit({
@@ -3503,6 +3508,7 @@ export class AgentSession {
 					extensionCompaction = extensionResult.compaction;
 					fromExtension = true;
 				}
+				summaryInstructions = extensionResult?.customInstructions;
 			}
 			abortController.signal.throwIfAborted();
 
@@ -3524,7 +3530,7 @@ export class AgentSession {
 				const compactResult = await this._runDefaultCompaction(
 					preparation,
 					model,
-					undefined,
+					summaryInstructions,
 					abortController.signal,
 					reason,
 				);

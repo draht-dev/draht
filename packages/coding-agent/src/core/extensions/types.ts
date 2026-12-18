@@ -1738,6 +1738,8 @@ export interface SessionBeforeForkResult {
 export interface SessionBeforeCompactResult {
 	cancel?: boolean;
 	compaction?: CompactionResult;
+	/** Override the instructions draht appends to its own summary prompt. Unused when `compaction` is returned. */
+	customInstructions?: string;
 }
 
 export interface SessionBeforeTreeResult {

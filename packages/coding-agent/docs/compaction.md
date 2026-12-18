@@ -296,7 +296,7 @@ Extensions can intercept and customize both compaction and branch summarization.
 
 ### session_before_compact
 
-Fired before auto-compaction or `/compact`. Can cancel or provide custom summary. See `SessionBeforeCompactEvent` and `CompactionPreparation` in the types file.
+Fired before auto-compaction or `/compact`. Can cancel, provide a custom summary, or change the instructions draht's own summarizer gets. See `SessionBeforeCompactEvent` and `CompactionPreparation` in the types file.
 
 ```typescript
 pi.on("session_before_compact", async (event, ctx) => {
@@ -328,6 +328,20 @@ pi.on("session_before_compact", async (event, ctx) => {
   };
 });
 ```
+
+#### Adding instructions
+
+Return `customInstructions` to keep draht's summarizer, its model routing and retries, and change only what it is told to keep. The value replaces `event.customInstructions`, which holds the text after `/compact` and is `undefined` for automatic compaction, so include it to keep the user's request:
+
+```typescript
+pi.on("session_before_compact", async (event) => ({
+  customInstructions: ["Keep every rejected option with its reason.", event.customInstructions]
+    .filter(Boolean)
+    .join("\n\n"),
+}));
+```
+
+When several extensions return a result, the last one wins, as for `session_before_tree`.
 
 #### Converting Messages to Text
 

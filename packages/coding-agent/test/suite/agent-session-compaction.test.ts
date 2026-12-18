@@ -399,6 +399,37 @@ describe("AgentSession compaction characterization", () => {
 		expect(requestOptions?.transport).toBeUndefined();
 	});
 
+	it("passes instructions from session_before_compact to the default summary", async () => {
+		const seen: (string | undefined)[] = [];
+		const harness = await createHarness({
+			withConfiguredAuth: false,
+			extensionFactories: [
+				(pi) => {
+					pi.on("session_before_compact", async (event) => {
+						seen.push(event.customInstructions);
+						return {
+							customInstructions: ["keep every rejected option", event.customInstructions]
+								.filter(Boolean)
+								.join("\n\n"),
+						};
+					});
+				},
+			],
+		});
+		harnesses.push(harness);
+		seedCompactableSession(harness);
+		const requests: string[] = [];
+		useSummaryStreamFn(harness, "summary", (context) => requests.push(JSON.stringify(context.messages)));
+
+		await harness.session.compact("name the files");
+		seedCompactableSession(harness);
+		await (harness.session as unknown as SessionWithCompactionInternals)._runAutoCompaction("threshold", false);
+
+		expect(seen).toEqual(["name the files", undefined]);
+		expect(requests[0]).toContain("Additional focus: keep every rejected option\\n\\nname the files");
+		expect(requests[1]).toContain("Additional focus: keep every rejected option");
+	});
+
 	it("persists usage from pi-generated manual compaction", async () => {
 		const harness = await createHarness({ withConfiguredAuth: false });
 		harnesses.push(harness);

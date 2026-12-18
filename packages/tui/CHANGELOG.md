@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.18-1] - 2026-12-18
+
+### Changed
+
+- fix(tui): simplify fuzzy alignment retries into one anchored pass
+- fix(tui): rank a model word followed by its version at that word in fuzzy search (badlogic/pi-mono#13302)
+- fix(tui): keep the scroll position when the terminal width changes in fullscreen (badlogic/pi-mono#13299)
 
 ## [2026.12.16-1] - 2026-12-16
 

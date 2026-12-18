@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.18-1] - 2026-12-18
+
+### Changed
+
+- fix(mcp): revert the URI label before embedded image resources
+- feat(durable,mcp): name the source of image results (badlogic/pi-mono#13300)
+- feat(coding-agent): name the file in read's image results (badlogic/pi-mono#13298)
 
 ## [2026.12.17-1] - 2026-12-17
 

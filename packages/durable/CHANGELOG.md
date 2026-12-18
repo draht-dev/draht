@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.18-1] - 2026-12-18
+
+### Changed
+
+- fix(durable): read counts the text's UTF-8 size per chunk, not the whole text at every chunk (quadratic at large maxBytes)
+- feat(durable,p4): a nested call's subject() also gets its outcome (structuredOutput, details) when it completed without error; the terminal tools keep the terminal they used as the subject, and their card is a row of its own also inside a script, linking to it
+- feat(durable,mcp): name the source of image results (badlogic/pi-mono#13300)
+- feat(p4): agent tools as things: the agent-tools interface groups them in Settings; code mode and context tools (search, read, handoff) as kinds; coding tools' output limits (WIP: tests to fix)
 
 ## [2026.12.16-1] - 2026-12-16
 

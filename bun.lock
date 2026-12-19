@@ -27,7 +27,7 @@
     },
     "packages/agent": {
       "name": "@draht/agent-core",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
         "@draht/schema": "workspace:*",
@@ -40,7 +40,7 @@
     },
     "packages/ai": {
       "name": "@draht/ai",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-ai": "dist/cli.js",
       },
@@ -72,7 +72,7 @@
     },
     "packages/chord": {
       "name": "@draht/chord",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/schema": "workspace:*",
         "@draht/telemetry": "workspace:*",
@@ -106,7 +106,7 @@
     },
     "packages/ci": {
       "name": "@draht/ci",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@anthropic-ai/sdk": "^0.39.0",
         "@octokit/rest": "^21.1.0",
@@ -119,7 +119,7 @@
     },
     "packages/codemode": {
       "name": "@draht/codemode",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "quickjs-wasi": "3.6.2",
       },
@@ -129,7 +129,7 @@
     },
     "packages/coding-agent": {
       "name": "@draht/coding-agent",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "coding-agent": "dist/bundle/cli.js",
         "draht": "dist/bundle/cli.js",
@@ -217,14 +217,14 @@
     },
     "packages/compliance": {
       "name": "@draht/compliance",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "devDependencies": {
         "@draht/coding-agent": "workspace:*",
       },
     },
     "packages/deploy-guardian": {
       "name": "@draht/deploy-guardian",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "devDependencies": {
         "@draht/coding-agent": "workspace:*",
         "@types/node": "^22.10.5",
@@ -234,7 +234,7 @@
     },
     "packages/draht-acp": {
       "name": "@draht/draht-acp",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-acp": "./src/main.ts",
       },
@@ -251,7 +251,7 @@
     },
     "packages/draht-claude": {
       "name": "draht-claude",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-claude": "./cli.mjs",
       },
@@ -261,7 +261,7 @@
     },
     "packages/draht-codex": {
       "name": "draht-codex",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-codex": "./cli.mjs",
       },
@@ -271,14 +271,14 @@
     },
     "packages/draht-tools": {
       "name": "@draht/tools",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-tools": "./bin/draht-tools.cjs",
       },
     },
     "packages/durable": {
       "name": "@draht/durable",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
         "@draht/chord": "workspace:*",
@@ -297,7 +297,7 @@
     },
     "packages/durable-host": {
       "name": "@draht/durable-host",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-durable": "./src/main.ts",
       },
@@ -314,7 +314,7 @@
     },
     "packages/factory": {
       "name": "@draht/factory",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-factory": "./dist/cli.js",
       },
@@ -330,7 +330,7 @@
     },
     "packages/gateway": {
       "name": "@draht/gateway",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-gateway": "src/cli.ts",
       },
@@ -347,7 +347,7 @@
     },
     "packages/geist": {
       "name": "@draht/geist",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "geist": "dist/cli.js",
       },
@@ -365,7 +365,7 @@
     },
     "packages/geist-acp": {
       "name": "@draht/geist-acp",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@agentclientprotocol/sdk": "1.2.1",
         "@draht/geist-core": "workspace:*",
@@ -377,7 +377,7 @@
     },
     "packages/geist-console": {
       "name": "@draht/geist-console",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/geist-protocol": "workspace:*",
       },
@@ -392,18 +392,18 @@
     },
     "packages/geist-core": {
       "name": "@draht/geist-core",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/geist-protocol": "workspace:*",
       },
     },
     "packages/geist-picker": {
       "name": "@draht/geist-picker",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
     },
     "packages/geist-protocol": {
       "name": "@draht/geist-protocol",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "yaml": "^2.9.0",
         "zod": "^3.25.0",
@@ -411,7 +411,7 @@
     },
     "packages/infra": {
       "name": "@draht/infra",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@aws-sdk/client-s3": "^3.972.0",
         "sst": "^4.2.1",
@@ -425,7 +425,7 @@
     },
     "packages/install": {
       "name": "@draht/install",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-install": "./dist/cli.js",
         "draht-init": "./dist/cli.js",
@@ -444,14 +444,14 @@
     },
     "packages/invoice": {
       "name": "@draht/invoice",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "devDependencies": {
         "@draht/coding-agent": "workspace:*",
       },
     },
     "packages/knowledge": {
       "name": "@draht/knowledge",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "better-sqlite3": "^12.11.1",
       },
@@ -465,7 +465,7 @@
     },
     "packages/landing": {
       "name": "@draht/landing",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@astrojs/sitemap": "^3.7.6",
         "@resvg/resvg-js": "^2.6.2",
@@ -476,7 +476,7 @@
     },
     "packages/matrix-gateway": {
       "name": "@draht/matrix-gateway",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-matrix-gateway": "dist/main.js",
       },
@@ -491,7 +491,7 @@
     },
     "packages/mcp": {
       "name": "@draht/mcp",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/schema": "workspace:*",
         "cross-spawn": "7.1.2",
@@ -503,7 +503,7 @@
     },
     "packages/mom": {
       "name": "@draht/mom",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "mom": "dist/main.js",
       },
@@ -527,7 +527,7 @@
     },
     "packages/orchestrator": {
       "name": "@draht/orchestrator",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@anthropic-ai/sdk": "^0.39.0",
       },
@@ -540,7 +540,7 @@
     },
     "packages/pods": {
       "name": "@draht/pods",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-pods": "dist/cli.js",
       },
@@ -551,7 +551,7 @@
     },
     "packages/reels": {
       "name": "@draht/reels",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "draht-reels": "./src/cli.ts",
       },
@@ -575,7 +575,7 @@
     },
     "packages/rlm": {
       "name": "@draht/rlm",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
         "@draht/knowledge": "workspace:*",
@@ -589,7 +589,7 @@
     },
     "packages/rlm-agent": {
       "name": "@draht/rlm-agent",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/rlm": "workspace:*",
         "@draht/router": "workspace:*",
@@ -605,7 +605,7 @@
     },
     "packages/router": {
       "name": "@draht/router",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/ai": "workspace:*",
       },
@@ -615,7 +615,7 @@
     },
     "packages/schema": {
       "name": "@draht/schema",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "devDependencies": {
         "@cfworker/json-schema": "4.1.1",
         "@oh-my-pi/omptype": "18.13.3",
@@ -629,7 +629,7 @@
     },
     "packages/telemetry": {
       "name": "@draht/telemetry",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "devDependencies": {
         "@types/node": "^24.3.0",
         "vitest": "^3.2.4",
@@ -637,11 +637,11 @@
     },
     "packages/templates": {
       "name": "@draht/templates",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
     },
     "packages/tui": {
       "name": "@draht/tui",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@types/mime-types": "^2.1.4",
         "chalk": "^5.5.0",
@@ -660,7 +660,7 @@
     },
     "packages/web-ui": {
       "name": "@draht/web-ui",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "dependencies": {
         "@draht/agent-core": "workspace:*",
         "@draht/ai": "workspace:*",
@@ -707,11 +707,11 @@
     },
     "packages/workflows": {
       "name": "@draht/workflows",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
     },
     "packages/x-markdown": {
       "name": "@draht/x-markdown",
-      "version": "2026.12.18-1",
+      "version": "2026.12.19-1",
       "bin": {
         "x-markdown": "./src/cli.ts",
       },

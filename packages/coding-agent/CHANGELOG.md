@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.19-1] - 2026-12-19
 
 ### Added
 
-- feat(coding-agent): `session_before_compact` can return `customInstructions` for draht's own summary, for manual and automatic compaction
+- session_before_compact can return customInstructions
 
 ## [2026.12.18-1] - 2026-12-18
 

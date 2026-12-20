@@ -28,7 +28,7 @@ vi.mock("../../../src/node/esbuild.ts", async (importOriginal) => {
 	};
 });
 
-const NODE: BuildOptions = { hostPackages: ["@earendil-works/chord"], platform: "node" };
+const NODE: BuildOptions = { hostPackages: ["@draht/chord"], platform: "node" };
 
 /** Builds `name`'s worker facet under `root`: the result and the esbuild builds it made. */
 async function built(root: string, name: string): Promise<{ facet: BuiltFacet; after: number; during: number }> {

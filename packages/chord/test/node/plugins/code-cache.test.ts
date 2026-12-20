@@ -26,7 +26,7 @@ import { HOST_PACKAGES, KINDS, tempRoot, writePlugin } from "./support.ts";
 async function plugin(root: string, name: string, label: string): Promise<void> {
 	await writePlugin(root, name, {
 		"worker.ts": [
-			'import { constant, defineFacet, local, str } from "@earendil-works/chord";',
+			'import { constant, defineFacet, local, str } from "@draht/chord";',
 			`const Item = local("test.${name}", { version: 1, params: {}, members: { label: str() } });`,
 			`export default defineFacet((host) => host.serve(Item, () => ({ label: constant(${JSON.stringify(label)}) })));`,
 		].join("\n"),
@@ -171,7 +171,7 @@ describe("what it keeps alive", () => {
 		const probed = (label: string) =>
 			writePlugin(root, "a", {
 				"worker.ts": [
-					'import { constant, defineFacet, local, str } from "@earendil-works/chord";',
+					'import { constant, defineFacet, local, str } from "@draht/chord";',
 					'const Item = local("test.a", { version: 1, params: {}, members: { label: str() } });',
 					`const facet = defineFacet((host) => host.serve(Item, () => ({ label: constant(${JSON.stringify(label)}) })));`,
 					"globalThis.codeCacheProbe?.push(new WeakRef(facet));",

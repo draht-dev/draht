@@ -4,7 +4,6 @@ description: "With a fixed checklist in every compaction, the agent knew 8 to 13
 date: "2026-12-18"
 author: "Oskar Freye"
 tags: ["compaction", "context", "claude-code", "packages"]
-draft: true
 ---
 
 Long sessions get compacted, and the summary replaces the conversation. One compaction loses little. The second one, a summary of a summary, starts losing the *why*: the reason behind a decision, the option you rejected and why, the agent's own list of follow-ups. Asked afterwards, the agent says things like "The reason for choosing those names is unknown, since it isn't in my notes."
@@ -50,7 +49,7 @@ Summaries get 10 to 26% longer, which leaves up to about 2,300 more tokens in co
 
 ## Install it
 
-In draht:
+In draht 2026.12.19 or later:
 
 ```bash
 draht install git:github.com/draht-dev/compaction-checklist

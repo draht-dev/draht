@@ -21,7 +21,7 @@ The internal site is configured for AWS (S3 + CloudFront) through SST; see
 active. Deployment ownership and active-state evidence are tracked through the
 [product support map](../../.planning/PRODUCT-MAP.md).
 
-Do not run `sst deploy` manually. CI/CD manages deployments.
+`.github/workflows/deploy-landing.yml` deploys the site to production on every push to `main` that changes `packages/landing/` or the repository's `llms.txt`; run it from the Actions tab to redeploy. Do not run `sst deploy` locally.
 
 ## Search and answer engines
 

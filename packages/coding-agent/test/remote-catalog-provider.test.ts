@@ -249,6 +249,8 @@ describe("remote catalog provider", () => {
 			credentials: new InMemoryCredentialStore(),
 			modelsStore: new InMemoryModelsStore(),
 			modelsPath: null,
+			// draht ships no default catalog URL; the remote catalog runs only with one.
+			catalogBaseUrl: "https://catalog.example.test",
 		});
 		await runtime.setRuntimeApiKey("openai", "test-key");
 		const discovered = { ...model("remote-only"), provider: "openai" };

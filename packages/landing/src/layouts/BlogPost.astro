@@ -52,6 +52,62 @@ const schema = [
 	</article>
 </AtelierPage>
 
+<script>
+	// The code blocks come from Markdown, so the copy buttons are added here rather than in the template.
+	async function copy(text: string) {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch {
+			// In-app browsers can refuse the Clipboard API; copying a selection still works there.
+			const area = document.createElement("textarea");
+			area.value = text;
+			area.setAttribute("readonly", "");
+			area.style.position = "fixed";
+			area.style.opacity = "0";
+			document.body.append(area);
+			area.select();
+			area.setSelectionRange(0, text.length);
+			const copied = document.execCommand("copy");
+			area.remove();
+			return copied;
+		}
+	}
+
+	for (const pre of document.querySelectorAll<HTMLPreElement>(".post-content pre")) {
+		const block = document.createElement("div");
+		block.className = "code-block";
+		pre.before(block);
+		block.append(pre);
+
+		const language = pre.dataset.language;
+		if (language && language !== "text" && language !== "plaintext") {
+			const label = document.createElement("span");
+			label.className = "code-lang";
+			label.textContent = language;
+			block.append(label);
+		}
+
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "code-copy";
+		button.setAttribute("aria-live", "polite");
+		button.textContent = "Copy";
+		let reset: ReturnType<typeof setTimeout> | undefined;
+		button.addEventListener("click", async () => {
+			if (!(await copy(pre.querySelector("code")?.textContent ?? pre.textContent ?? ""))) return;
+			button.textContent = "Copied ✓";
+			button.dataset.copied = "";
+			clearTimeout(reset);
+			reset = setTimeout(() => {
+				button.textContent = "Copy";
+				delete button.dataset.copied;
+			}, 1400);
+		});
+		block.append(button);
+	}
+</script>
+
 <style>
 	.post {
 		max-width: 720px;
@@ -235,6 +291,11 @@ const schema = [
 		margin: 0 0 1.5rem;
 		line-height: 1.6;
 	}
+	/* Prose in a text block wraps on narrow screens; code keeps its lines and scrolls. */
+	.post-content :global(pre[data-language="text"]) {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
 
 	.post-content :global(pre code) {
 		background: none;
@@ -242,6 +303,51 @@ const schema = [
 		padding: 0;
 		font-size: 13px;
 		color: var(--paper);
+	}
+
+	/* Copy button and language label, added by the script above; they match the install blocks'
+	   copy button on the home page. The top padding keeps the first line clear of them. */
+	.post-content :global(.code-block) {
+		position: relative;
+		margin: 0 0 1.5rem;
+	}
+	.post-content :global(.code-block pre) {
+		margin: 0;
+		padding-top: 44px;
+	}
+	.post-content :global(.code-lang),
+	.post-content :global(.code-copy) {
+		position: absolute;
+		top: 8px;
+		display: inline-flex;
+		align-items: center;
+		min-height: 28px;
+		font-family: var(--f-mono);
+		font-size: 10px;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		line-height: 1;
+		color: var(--paper-soft);
+	}
+	.post-content :global(.code-lang) {
+		left: 1.5rem;
+		pointer-events: none;
+	}
+	.post-content :global(.code-copy) {
+		right: 8px;
+		padding: 0 10px;
+		background: transparent;
+		border: 1px solid var(--rule-strong);
+		cursor: pointer;
+		transition: color 0.2s, border-color 0.2s;
+	}
+	.post-content :global(.code-copy:hover),
+	.post-content :global(.code-copy:focus-visible) {
+		color: var(--copper);
+		border-color: var(--copper);
+	}
+	.post-content :global(.code-copy[data-copied]) {
+		color: var(--patina);
 	}
 
 	.post-content :global(blockquote) {

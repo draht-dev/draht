@@ -1,6 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.21-1] - 2026-12-21
+
+### Changed
+
+- feat(agent): support provider model defaults
+- fix(ai,coding-agent): fix main CI (removed OpenRouter model, flaky MCP OAuth port test) (badlogic/pi-mono#13359)
+- test(ai): fail when the catalog generator loads another workspace package
+- fix(ai): keep the catalog generator off the Google API runtime
+- fix(ai,coding-agent): take Gemini rolling aliases from their own models.dev entries
+- fix(ai,coding-agent): set Gemini API flags in the catalog, not from the model ID
+- feat(ai,coding-agent): add Gemini Helium to Google AI Ultra and make it the default
+- feat(ai): name the app's product on Radius sign-in
+
+### Fixed
+
+- apply the Gemini catalog changes to the committed catalog data
 
 ## [2026.12.17-1] - 2026-12-17
 

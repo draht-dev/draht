@@ -1,6 +1,24 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.21-1] - 2026-12-21
+
+### Changed
+
+- feat(chord): a locale matches another region of its language only in its script; dates and numbers in the device's own tag
+- feat(chord): the web surface answers where a page's position is in its plugins' sources (ERNDL-1889)
+- fix(chord): a schema snapshot holds the app's schema object itself (never copied) and walks it at its first read, not at its declaration: a facet declares every contract of the files it imports and binds few (a p4 server start made 5,203 snapshots and read 2,784, a worker made 2,551 and read about 915)
+- fix(chord,p4): a Node host package the app's process loaded answers its own names (HostExports' loaded): p4's server reads /v1 and /v1/server from its own modules instead of bundling them (1,405 files, about 260 ms its server facet builds waited for at every start); from source the server listens after about 1,100 ms instead of 1,510 ms
+- feat(chord,p4): a facet compiles from its compiled code kept on disk (CodeCache, vm.Script's cachedData), written after its first run; p4's server and workers keep it in the cache directory's v8/: compiling a server's 41 facets took 50-54 ms, 13-18 ms from kept code, a worker's 30 34-51 ms, 9-19 ms; nothing of it stays in the process (V8's compilation cache stays off), with GC tests
+- fix(chord): a facet's imports are checked after its build, from esbuild's metafile; a build they can't vouch for (a rule broken, a link on an import's way, esbuild's own failure) is made again checked during it: a server start's 41 facet builds asked esbuild to resolve 2,350 imports again, three messages each on the server's one thread (about 650 ms where esbuild alone takes about 210 ms)
+- feat(chord): serve surface files Brotli-compressed to clients that accept it
+- fix(chord): a contract version's fingerprint is computed at its first read, a schema object is walked once per rule, hash64 loops by index: a p4 worker declared 2,185 versions and hashed 2,748 normal forms at its start (about 550 ms), binding a few dozen
+- docs(chord): host package names' measurements and the testPlugin bullet (ERNDL-1887)
+- fix(chord): host package names come from where the app's hosts load them; a require stays plain (ERNDL-1887)
+- feat(chord): a plugin's import of a name its host package lacks fails the build (ERNDL-1887)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.17-1] - 2026-12-17
 

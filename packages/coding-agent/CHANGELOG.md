@@ -1,6 +1,25 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.21-1] - 2026-12-21
+
+### Changed
+
+- feat(agent): support provider model defaults
+- fix(agent): drop stale models on scoped refresh
+- fix(coding-agent): mark the top of the chat after a live compaction (badlogic/pi-mono#13381)
+- fix(agent): preserve scoped model availability
+- fix(coding-agent): drop token counts from thinking level descriptions (badlogic/pi-mono#13372)
+- fix(ai,coding-agent): fix main CI (removed OpenRouter model, flaky MCP OAuth port test) (badlogic/pi-mono#13359)
+- fix(ai,coding-agent): set Gemini API flags in the catalog, not from the model ID
+- feat(ai,coding-agent): add Gemini Helium to Google AI Ultra and make it the default
+- feat(agent): warn on Radius PAYG overflow
+- docs(agent): clarify Radius billing label semantics
+- feat(agent): show Radius membership or PAYG label
+- refactor(agent): extract billing label
+
+### Fixed
+
+- the scoped-timeout remote catalog test names a catalog URL
 
 ## [2026.12.19-1] - 2026-12-19
 

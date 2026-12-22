@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.22-1] - 2026-12-22
+
+### Changed
+
+- fix(ai,coding-agent): send the User-Agent client token to first-party services only
+- fix(ai): handle Claude 5.6 strict tool rejections and schema_enforcement_failed
+- feat(ai): add Claude Opus 5.6 and Sonnet 5.6
+- feat(agent): honor the Radius model default
 
 ## [2026.12.21-1] - 2026-12-21
 

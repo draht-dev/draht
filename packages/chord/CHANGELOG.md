@@ -1,6 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.22-1] - 2026-12-22
+
+### Changed
+
+- feat(pi-roam): stores start clean at version 1, and pi-roam migrate converts a pre-reset Pi (ERNDL-1192)
+- fix(chord): give each stack test its own script so a source map's entry is not shared across cases
+- docs(pi-roam): p4 in comments, docs, test names and messages is Pi Roam; test plugin names roam-* (ERNDL-1192)
+- refactor(pi-roam): apps/p4 is apps/roam, its package @earendil-works/pi-roam (ERNDL-1192)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.21-1] - 2026-12-21
 

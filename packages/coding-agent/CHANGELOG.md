@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.22-1] - 2026-12-22
+
+### Changed
+
+- fix(ai,coding-agent): send the User-Agent client token to first-party services only
+- feat(agent): honor the Radius model default
 
 ## [2026.12.21-1] - 2026-12-21
 

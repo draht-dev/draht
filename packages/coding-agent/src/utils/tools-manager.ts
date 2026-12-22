@@ -1,3 +1,4 @@
+import { formatUserAgent } from "@draht/ai";
 import { type SpawnSyncReturns, spawnSync } from "child_process";
 import { chmodSync, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "fs";
 import { arch, platform } from "os";
@@ -5,7 +6,6 @@ import { join } from "path";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 import { getBinDir, VERSION } from "../config.ts";
-import { getDrahtUserAgent } from "./draht-user-agent.ts";
 import { fetchWithRetry } from "./management-http.ts";
 
 const NETWORK_TIMEOUT_MS = 10_000;
@@ -100,7 +100,8 @@ export async function getLatestVersion(repo: string): Promise<string> {
 	const response = await fetchWithRetry(
 		`https://github.com/${repo}/releases/latest`,
 		{
-			headers: { "User-Agent": getDrahtUserAgent(VERSION) },
+			// GitHub gets draht's version and platform, not the client token only first-party requests carry.
+			headers: { "User-Agent": formatUserAgent({ userAgent: "detailed", version: VERSION, client: "" }) },
 			redirect: "manual",
 		},
 		{ timeoutMs: NETWORK_TIMEOUT_MS },

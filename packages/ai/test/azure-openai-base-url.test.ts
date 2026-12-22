@@ -52,7 +52,7 @@ vi.mock("openai", () => {
 	return { AzureOpenAI };
 });
 
-const DRAHT_USER_AGENT = formatUserAgent();
+const DRAHT_USER_AGENT = formatUserAgent({ client: "" });
 
 const context: Context = {
 	messages: [{ role: "user", content: "hello", timestamp: Date.now() }],

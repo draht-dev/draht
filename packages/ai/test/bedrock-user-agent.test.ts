@@ -67,31 +67,29 @@ beforeEach(() => {
 });
 
 describe("bedrock client identity", () => {
-	it("identifies as draht with a version and the client token by default", async () => {
+	it("identifies as draht with a version, never the client token, by default", async () => {
 		const userAgent = await customUserAgentFor({ cacheRetention: "none" });
-		expect(userAgent).toEqual([["draht", expect.any(String)], ["draht-ai"]]);
+		expect(userAgent).toEqual([["draht", expect.any(String)]]);
 	});
 
 	it("identifies as draht without a version in short mode", async () => {
 		const userAgent = await customUserAgentFor({ cacheRetention: "none", identity: { userAgent: "short" } });
-		expect(userAgent).toEqual([["draht"], ["draht-ai"]]);
+		expect(userAgent).toEqual([["draht"]]);
 	});
 
-	it("appends the identity's client token", async () => {
-		const userAgent = await customUserAgentFor({
-			cacheRetention: "none",
-			identity: { version: "9.9.9", client: "draht-coding-agent" },
-		});
-		expect(userAgent).toEqual([["draht", "9.9.9"], ["draht-coding-agent"]]);
-	});
-
-	it("appends no client token when the client is empty", async () => {
-		expect(await customUserAgentFor({ cacheRetention: "none", identity: { version: "9.9.9", client: "" } })).toEqual([
-			["draht", "9.9.9"],
-		]);
+	it("never appends the identity's client token", async () => {
+		expect(
+			await customUserAgentFor({
+				cacheRetention: "none",
+				identity: { version: "9.9.9", client: "draht-coding-agent" },
+			}),
+		).toEqual([["draht", "9.9.9"]]);
 		bedrockMock.configs.length = 0;
 		expect(
-			await customUserAgentFor({ cacheRetention: "none", identity: { userAgent: "short", client: "" } }),
+			await customUserAgentFor({
+				cacheRetention: "none",
+				identity: { userAgent: "short", client: "draht-durable" },
+			}),
 		).toEqual([["draht"]]);
 	});
 

@@ -6053,7 +6053,7 @@ and "A watch waits through a first failure" (natives).
 ## A plugin's import of a name its host package lacks fails the build (ERNDL-1887, 2026-12-15; the owner: "whatever helps the agent to fix shit when it builds plugins")
 
 - **Problem:** host packages are external for esbuild, so it can't see what they export: a web plugin importing
-  `defineFacet` from `@draht/pi-roam/v1/web` (it is `/v1`'s) built cleanly, its apply's web step said nothing, and
+  `defineFacet` from `@draht/roam/v1/web` (it is `/v1`'s) built cleanly, its apply's web step said nothing, and
   the page threw `(0, l.defineFacet) is not a function` when it loaded the script. The person or the agent applying it
   learnt of it only from the browser's console.
 - **Rule:** a plugin build resolves an ES import (`import`, `export … from`) of a host package whose names it knows to

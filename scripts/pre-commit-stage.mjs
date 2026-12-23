@@ -101,7 +101,7 @@ function isFile(path) {
 
 /** Where `record` hands its notes to `restage`: in this worktree's git folder, which a commit holds the index lock of. */
 function statePath() {
-	return execFileSync("git", ["rev-parse", "--git-path", "pi-pre-commit-stage.json"], { encoding: "utf8" }).trim();
+	return execFileSync("git", ["rev-parse", "--git-path", "draht-pre-commit-stage.json"], { encoding: "utf8" }).trim();
 }
 
 /**

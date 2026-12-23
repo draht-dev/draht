@@ -7244,7 +7244,7 @@ export class InteractiveMode {
 
 		this.showSelector((done) => {
 			const selector = new ExtensionSelectorComponent(
-				`Configure the ${providerName} MCP for the best experience within Pi and to add web search?`,
+				`Configure the ${providerName} MCP for the best experience within draht and to add web search?`,
 				["Yes", "No"],
 				async (option) => {
 					done();

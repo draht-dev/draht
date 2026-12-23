@@ -170,7 +170,8 @@ async function runCommand(
 
 /**
  * A timeout's message. When the shell had exited before the deadline, it gives the shell's exit code, so a command that
- * finished and failed is not taken for a slow one: only background processes kept writing to its output (pi #11613).
+ * finished and failed is not taken for a slow one: only background processes kept writing to its output
+ * (badlogic/pi-mono#11613).
  */
 function timeoutMessage(timeout: number | undefined, exited: ExecutionError["exited"]): string {
 	const timedOut = `Command timed out after ${timeout} seconds`;

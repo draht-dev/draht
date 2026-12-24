@@ -1,0 +1,48 @@
+---
+// Checked when the site is built: the first deploy after 6 January 2027 leaves the link out.
+const inSeason = Date.now() < Date.UTC(2027, 0, 7);
+---
+
+{inSeason && (
+	<a class="xmas-link" href="https://xmas.draht.dev/von/draht">
+		<span class="xmas-label">Frohe Weihnachten</span>
+		<span class="xmas-copy">We ran a wire to the Christkind.</span>
+		<span class="xmas-open">Open the greeting <span aria-hidden="true">↗</span></span>
+	</a>
+)}
+
+<style>
+	.xmas-link {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 20px;
+		padding: 14px 0;
+		border-bottom: 1px solid var(--rule);
+	}
+	.xmas-label {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--copper);
+	}
+	.xmas-copy {
+		font-size: 15px;
+		line-height: 1.5;
+		color: var(--paper);
+	}
+	.xmas-open {
+		margin-left: auto;
+		font-family: var(--f-mono);
+		font-size: 12px;
+		color: var(--copper);
+	}
+	.xmas-link:hover .xmas-open {
+		color: var(--paper);
+	}
+	@media (max-width: 640px) {
+		.xmas-label { flex-basis: 100%; }
+		.xmas-open { margin-left: 0; }
+	}
+</style>

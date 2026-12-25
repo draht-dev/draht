@@ -6,7 +6,6 @@
 	"drahtReleaseBunRevision": "1.4.2+744846f84",
 	"workspaces": [
 		"packages/*",
-		"packages/chord/test/examples/61-tutorial",
 		"packages/web-ui/example",
 		"packages/coding-agent/examples/extensions/with-deps",
 		"packages/coding-agent/examples/extensions/custom-provider-anthropic",
@@ -74,7 +73,6 @@
 		"@anthropic-ai/sandbox-runtime": "0.0.81",
 		"@biomejs/biome": "2.3.5",
 		"@draht/chord": "workspace:*",
-		"@todo/app": "workspace:*",
 		"@types/node": "^22.20.0",
 		"concurrently": "^9.2.3",
 		"gpt-tokenizer": "4.1.0",

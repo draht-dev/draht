@@ -14,7 +14,6 @@
         "@anthropic-ai/sandbox-runtime": "0.0.81",
         "@biomejs/biome": "2.3.5",
         "@draht/chord": "workspace:*",
-        "@todo/app": "workspace:*",
         "@types/node": "^22.20.0",
         "concurrently": "^9.2.3",
         "esbuild": "^0.28.2",
@@ -99,10 +98,6 @@
         "react",
         "ws",
       ],
-    },
-    "packages/chord/test/examples/61-tutorial": {
-      "name": "@todo/app",
-      "version": "0.0.1",
     },
     "packages/ci": {
       "name": "@draht/ci",
@@ -1645,8 +1640,6 @@
     "@tanstack/react-virtual": ["@tanstack/react-virtual@3.14.9", "", { "dependencies": { "@tanstack/virtual-core": "3.17.7" }, "peerDependencies": { "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0", "react-dom": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-qZyr0FZDP8rDC4WBhsryIZmAd9bveJvFGUJJtskWaew6/0dTRS6wZxnR6VQ5bY2KwL3LjerrHqQLk3a0GKcPXQ=="],
 
     "@tanstack/virtual-core": ["@tanstack/virtual-core@3.17.7", "", {}, "sha512-bp+v10y65sp2H7WpWfIMyxTNfl8ZVfxFTLRjPIFRryi6FV/J33z4IS53WO4pTk36KlvJ4iLiQz+oaydDC1xbcA=="],
-
-    "@todo/app": ["@todo/app@workspace:packages/chord/test/examples/61-tutorial"],
 
     "@tokenizer/inflate": ["@tokenizer/inflate@0.4.1", "", { "dependencies": { "debug": "^4.4.3", "token-types": "^6.1.1" } }, "sha512-2mAv+8pkG6GIZiF1kNg1jAjh27IDxEPKwdGul3snfztFerfPGI1LjDezZp3i7BElXompqEtPmoPx6c2wgtWsOA=="],
 

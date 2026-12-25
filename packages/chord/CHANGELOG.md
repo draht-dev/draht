@@ -1,6 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.25-1] - 2026-12-25
+
+### Changed
+
+- test(chord): a reload test's call waits until the page tracks its reference
+- fix(chord): what the review of the removal found
+- feat(chord): remove the app kit and the workers component
+- fix(chord,pi-roam): a plugin nobody edited no longer says "files changed"
+- fix(pi-roam): show a held list’s first failure while its watch waits for recovery
+- fix(chord): a contract's params make their refusal only when one is refused
+- feat(chord): acceptInstall honours cancellation; packageHashOf and buildFailure exported
+- feat(chord): plugins.installed(name) becomes acceptInstall(accept, ctx): one discovery, a judge per install top
+- feat(chord): plugins.installed(name) accepts an install made outside Chord
 
 ## [2026.12.22-1] - 2026-12-22
 

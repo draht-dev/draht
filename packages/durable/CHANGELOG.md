@@ -1,6 +1,15 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.25-1] - 2026-12-25
+
+### Changed
+
+- fix(durable): remove the fixed output limit from compaction summary requests
+- fix(coding-agent,durable,env): bash timeout after the shell exited: run time from spawn(), exit code in Durable (badlogic/pi-mono#13526)
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.18-1] - 2026-12-18
 

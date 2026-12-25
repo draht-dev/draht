@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.25-1] - 2026-12-25
+
+### Changed
+
+- fix(chord): what the review of the removal found
+- feat(ai): a device-code login tells the address with the code filled in
+- feat(pi-roam): sign in with the Google AI Ultra plan
+- feat(ai): expose preferred provider ordering
+- fix(ai): test image limits across Bedrock models
 
 ## [2026.12.22-1] - 2026-12-22
 

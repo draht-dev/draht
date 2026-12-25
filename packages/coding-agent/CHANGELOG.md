@@ -1,6 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.25-1] - 2026-12-25
+
+### Changed
+
+- feat(chord): remove the app kit and the workers component
+- fix(coding-agent,durable,env): bash timeout after the shell exited: run time from spawn(), exit code in Durable (badlogic/pi-mono#13526)
+- feat(coding-agent): clarify Radius MCP offer
+- feat(ai): expose preferred provider ordering
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.22-1] - 2026-12-22
 

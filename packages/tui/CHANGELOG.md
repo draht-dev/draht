@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.26-1] - 2026-12-26
+
+### Changed
+
+- test(tui): the frame timing tests tell the median from the last cost and hold the minimum interval
+- fix(tui): the frame timing tests run on a fake clock
 
 ## [2026.12.18-1] - 2026-12-18
 

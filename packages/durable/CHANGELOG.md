@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.26-1] - 2026-12-26
+
+### Changed
+
+- feat(durable): give programs up to 1 MiB of bash output
 
 ## [2026.12.25-1] - 2026-12-25
 

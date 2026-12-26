@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.26-1] - 2026-12-26
+
+### Changed
+
+- refactor(chord): updatePrincipal compares principal keys as everything else does
+- feat(chord): a principal can be updated while its links are open
+- fix(chord): a plugin in another plugin's node_modules lies inside none
 
 ## [2026.12.25-1] - 2026-12-25
 

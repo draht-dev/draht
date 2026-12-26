@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.26-1] - 2026-12-26
+
+### Changed
+
+- fix(coding-agent): update semver to 7.8.6 and vite to 8.3.7 for security advisories
+- bump undici
+- bump node-forge
 
 ## [2026.12.25-1] - 2026-12-25
 

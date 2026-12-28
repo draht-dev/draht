@@ -28,4 +28,6 @@ active. Deployment ownership and active-state evidence are tracked through the
 - `src/components/SeoHead.astro` writes every page's title, canonical, Open Graph, RSS link and JSON-LD; `src/lib/seo.ts` holds the schema.org builders (Organization, WebSite, SoftwareApplication, BlogPosting, TechArticle, BreadcrumbList).
 - `/llms.txt` is the repository's `llms.txt` plus this site's pages and posts; `/llms-full.txt` adds every post's text, and each post is also served as Markdown at `/blog/<slug>.md`.
 - `/rss.xml` lists the blog posts. The sitemap takes `<lastmod>` from each post's `date`.
+- Link to pages with the trailing slash (`/docs/`), the form the canonical tags and the sitemap use.
+- `/uni` redirects to uni.draht.dev. `/episodes/` is noindex and missing from the sitemap until a published post has `category: "episode"`.
 - Unknown URLs are answered with `404.html` and status 200 (SST serves static Astro sites that way), so the 404 page carries `noindex`.

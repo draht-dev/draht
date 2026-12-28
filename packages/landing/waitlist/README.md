@@ -4,6 +4,10 @@ No ESP. Signups from `draht.dev/uni` double-opt-in via a confirmation mail,
 then land in Google Contacts under the label **draht uni waitlist**. The
 newsletter goes out from plain Gmail addressed to that label.
 
+**Not in use:** uni.draht.dev is open, so `/uni` redirects there. The endpoint was never
+configured. The form this backend belongs to was `src/pages/uni.astro`; get it from the git
+history if the list is wanted again.
+
 ## Setup (about 10 minutes)
 
 1. Log in to the Google account that will own the Contacts list and send the

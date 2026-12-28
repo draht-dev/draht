@@ -160,8 +160,16 @@ Use the subagent tool in **single** mode:
 
 ```
 agent: "verifier"
-task: "Run bun run check and fix all errors, warnings, and infos until clean."
+task: "Run bun run check and fix all errors, warnings, and infos until clean. Then run node --test scripts/root-test-script-parity.test.mjs and fix a failure per section 6 of .draht/prompts/rebase-upstream.md."
 ```
+
+`bun run check` runs no tests, and CI rejects a sync that leaves a script test unlisted: draht names every
+`scripts/` test in the root `package.json`, where upstream uses a glob. If the second command fails:
+
+- A picked test file is unlisted → run it with `node --test <file>`, make it pass, then add its path to
+  `test:scripts` (to `test:scripts:serial` if it starts a browser)
+- The unlisted file tests a script draht does not carry → delete the test file
+- A listed file no longer exists → remove or rename its entry
 
 ### 7. Final branding audit (subagent: branding-guard)
 
@@ -249,10 +257,9 @@ Fork rules for the two packages:
   vitest majors, so under the release's hoisted install the root holds the other one and the suite fails with
   "`@vitest/expect` does not provide an export named `ChaiStyleAssertions`". Keep the alias until the workspace is on
   one vitest.
-- `packages/chord/test/examples/61-tutorial` is a workspace (`@todo/app`), as upstream. The root `package.json` lists
-  `@todo/app` and `@draht/chord` in `devDependencies`, so that bun links both into the root `node_modules`. Chord's
-  example plugins have their own `package.json` and resolve the two from there, which npm's hoisting gives upstream
-  for free.
+- The root `package.json` lists `@draht/chord` in `devDependencies`, so that bun links it into the root
+  `node_modules`. Chord's example plugins have their own `package.json` and resolve it from there, which npm's
+  hoisting gives upstream for free.
 - Persisted and wire names keep upstream's `pi` prefix: Durable's entry kinds, documents, tasks and telemetry names
   (`pi.user`, `pi.agent`, `pi.generation`, `pi.durable.phase`), and the trace carrier keys `pi-sqlite-span`,
   `pi-sqlite-trace`, `pi-memory-span`, `pi-memory-trace` and `pi-memory-scope`. They are a storage and wire format,
@@ -288,7 +295,7 @@ are skipped without.
 - [ ] No `README.md` files modified (root or any package)
 - [ ] **branding-guard** subagent: full sweep done, no pi product references leaked
 - [ ] `check:draht` passed (draht customizations intact)
-- [ ] **verifier** subagent: `bun run check` passes
+- [ ] **verifier** subagent: `bun run check` passes and every script test is listed
 - [ ] **branding-guard** subagent: final audit confirmed zero branding hits
 - [ ] `check:draht` passed again after final fixes
 - [ ] Merged into `main`

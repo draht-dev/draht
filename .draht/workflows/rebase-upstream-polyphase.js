@@ -10,7 +10,7 @@ export const meta = {
     { title: "Cherry-pick", detail: "sequential batches, oldest first", model: "anthropic/claude-sonnet-5-5" },
     { title: "Branding sweep", model: "anthropic/claude-sonnet-5-5" },
     { title: "Customization guard", model: "anthropic/claude-fable-5-1" },
-    { title: "Verify", detail: "bun run check until clean", model: "anthropic/claude-sonnet-5-5" },
+    { title: "Verify", detail: "bun run check and script-test wiring until clean", model: "anthropic/claude-sonnet-5-5" },
     { title: "Final branding audit", model: "anthropic/claude-sonnet-5-5" },
     { title: "Final customization guard", model: "anthropic/claude-fable-5-1" },
     { title: "Merge", detail: "work branch into main, no push", model: "anthropic/claude-fable-5-1" },
@@ -24,6 +24,8 @@ const SONNET = "anthropic/claude-sonnet-5-5";
 const REPO = args.trim() || "/srv/work/draht/draht-mono";
 const POLICY = ".draht/prompts/rebase-upstream.md";
 const GUARD = "node scripts/check-draht-customizations.mjs";
+// `bun run check` runs no tests. This one fails when a picked script test is not listed in the root package.json.
+const WIRING = "node --test scripts/root-test-script-parity.test.mjs";
 const CLASSIFY_CHUNK = 40;
 const PICK_BATCH = 10;
 const MAX_GATE_ROUNDS = 5;
@@ -539,9 +541,10 @@ function verifyTask(round) {
     PRE,
     "",
     "TASK (verifier): Run `bun run check` from " + REPO + " and fix all errors, warnings, and infos until clean (round " + round + ").",
+    "Then run `" + WIRING + "` and fix a failure per section 6 of " + POLICY + ". Running this file, and any script test it names, with `node --test` is part of this task; the hard rule on test scripts is about the ones in package.json.",
     "Branch `" + BRANCH + "` must be checked out. Capture the full output, no tail. Fix the actual issues; never remove or downgrade code to silence a type error, never delete intentional functionality, never touch README.md or CHANGELOG.md, never change `version` fields. If upstream code needs a draht-side adaptation (renamed package, `@draht/*` import, missing workspace dep), make it.",
-    "Commit your fixes on `" + BRANCH + "` with explicit paths and subject `fix(sync): make bun run check pass after upstream sync`. If nothing needed fixing, commit nothing.",
-    "Report pass (final `bun run check` exit code 0), fixes (files changed, empty if none), committed, notes with the final check output's last 30 lines. End with `STATUS: OK` or `STATUS: FAIL <reason>`.",
+    "Commit your fixes on `" + BRANCH + "` with explicit paths and subject `fix(sync): make the checks pass after upstream sync`. If nothing needed fixing, commit nothing.",
+    "Report pass (the final run of each command exits 0), fixes (files changed, empty if none), committed, notes with the final check output's last 30 lines and the wiring test's result. End with `STATUS: OK` or `STATUS: FAIL <reason>`.",
   ].join("\n");
 }
 
@@ -572,7 +575,7 @@ while (!converged && round < MAX_GATE_ROUNDS) {
   verify = await agent(verifyTask(round), { label: "verify r" + round, phase: "Verify", model: SONNET, agentType: "verifier", schema: GATE_SCHEMA });
   if (!verify) return stopped("verifier agent failed in round " + round + "; branch " + BRANCH + " left as is");
   log("verify r" + round + ": pass=" + verify.pass + ", " + verify.fixes.length + " fix(es)");
-  if (!verify.pass) return stopped("bun run check still failing after the verifier's fixes (round " + round + "); branch " + BRANCH + " left for manual repair", verify.notes);
+  if (!verify.pass) return stopped("bun run check or the script-test wiring still failing after the verifier's fixes (round " + round + "); branch " + BRANCH + " left for manual repair", verify.notes);
 
   phase("Final branding audit");
   audit = await agent(brandingTask("final"), { label: "branding audit r" + round, phase: "Final branding audit", model: SONNET, agentType: "branding-guard", schema: BRANDING_SCHEMA });

@@ -33,6 +33,7 @@ export async function llmsIndex(): Promise<string> {
 		"",
 		...pages,
 		`- [draht uni](https://uni.draht.dev/): Hands-on courses by the author of draht`,
+		`- [Working with draht](https://uni.draht.dev/courses/draht/): Free course on the agent, nine modules with a lab each`,
 		"",
 		"## Blog",
 		"",

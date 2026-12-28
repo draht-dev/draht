@@ -3,17 +3,31 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import aws from "astro-sst";
 
-// Blog post dates for the sitemap's <lastmod>, read from each post's frontmatter.
+// The sitemap needs each post's date (<lastmod>) and category, read from its frontmatter.
 const blogDir = new URL("./src/content/blog/", import.meta.url);
-const postDates = new Map(
-	readdirSync(blogDir)
-		.filter((file) => file.endsWith(".md"))
-		.map((file) => {
-			const date = /^date:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$/m.exec(readFileSync(new URL(file, blogDir), "utf8"));
-			return [`/blog/${file.replace(/\.md$/, "")}/`, date?.[1]];
-		}),
-);
+const posts = readdirSync(blogDir)
+	.filter((file) => file.endsWith(".md"))
+	.map((file) => {
+		const source = readFileSync(new URL(file, blogDir), "utf8");
+		return {
+			path: `/blog/${file.replace(/\.md$/, "")}/`,
+			date: /^date:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$/m.exec(source)?.[1],
+			episode: /^category:\s*"?episode"?\s*$/m.test(source) && !/^draft:\s*true\s*$/m.test(source),
+		};
+	});
+const postDates = new Map(posts.map((post) => [post.path, post.date]));
 const latestPost = [...postDates.values()].filter(Boolean).sort().at(-1);
+
+const redirects = {
+	"/domain": "https://spaceship.sjv.io/c/7450244/1794549/21274",
+	// The waitlist page's successor: the courses are open there.
+	"/uni": "https://uni.draht.dev/",
+};
+// Redirects have no content of their own. /episodes/ is noindex until the first episode is published.
+const unlisted = new Set([
+	...Object.keys(redirects).map((path) => `${path}/`),
+	...(posts.some((post) => post.episode) ? [] : ["/episodes/"]),
+]);
 
 export default defineConfig({
 	site: "https://draht.dev",
@@ -25,8 +39,7 @@ export default defineConfig({
 	compressHTML: true,
 	integrations: [
 		sitemap({
-			// The redirect has no content of its own.
-			filter: (page) => !page.endsWith("/domain/"),
+			filter: (page) => !unlisted.has(new URL(page).pathname),
 			serialize(item) {
 				const path = new URL(item.url).pathname;
 				// The blog index changes when a post is added.
@@ -35,7 +48,5 @@ export default defineConfig({
 			},
 		}),
 	],
-	redirects: {
-		"/domain": "https://spaceship.sjv.io/c/7450244/1794549/21274",
-	},
+	redirects,
 });

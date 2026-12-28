@@ -88,7 +88,7 @@ Combined with the verification-gate skill, the agent now has to provide evidence
 
 Four skills apply the same checks outside any single command:
 
-- **`atomic-reasoning`** — decompose work into independently-verifiable units before acting. The discipline that opens every workflow command. ([deeper write-up here](/blog/atomic-reasoning))
+- **`atomic-reasoning`** — decompose work into independently-verifiable units before acting. The discipline that opens every workflow command. ([deeper write-up here](/blog/atomic-reasoning/))
 - **`debugging-workflow`** — the four-phase protocol from `/fix`, available whenever the user reports a bug, even without the `/fix` command.
 - **`verification-gate`** — evidence before claims. Triggers on "done", "fixed", "should work", "passing", "ready". Forces the agent to run the proving command before asserting positive state.
 - **`brainstorming`** — Socratic ideation gate before any project work begins. Refuses to plan or code on a fuzzy idea until the design has been refined and written to `.planning/specs/`.

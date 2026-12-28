@@ -25,7 +25,7 @@ My friend Oli's post [How to /compact like a neurodivergent 4D chess player](htt
 
 The gap is +8.2 points on the first sessions (95% interval +6.2 to +10.2) and +13.0 on the new ones (+8.1 to +17.8). On the new sessions, rejected options with their reasons went from 56% to 100%, and the agent's own follow-ups from 33% to 83%. The forking hook reached 94.1% on the first sessions, and its fork cost more than the compaction itself.
 
-The full write-up, with method, costs and what it doesn't show: [I measured my friend Oli's 4D chess /compact hook](https://freye.tech/posts/20261218-compaction-checklist).
+The full write-up, with method, costs and what it doesn't show: [I measured my friend Oli's 4D chess /compact hook](https://freye.tech/posts/20261218-compaction-checklist/).
 
 ## The checklist
 

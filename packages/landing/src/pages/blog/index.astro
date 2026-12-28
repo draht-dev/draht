@@ -43,7 +43,7 @@ const schema = [
 		<ol class="post-list">
 			{posts.map((post, i) => (
 				<li class="post-item">
-					<a href={`/blog/${post.id}`} class="post-link">
+					<a href={`/blog/${post.id}/`} class="post-link">
 						<span class="post-idx">N° {String(posts.length - i).padStart(3, "0")}</span>
 						<div class="post-body">
 							<time class="post-date" datetime={post.data.date}>{post.data.date}</time>

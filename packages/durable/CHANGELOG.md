@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.29-1] - 2026-12-29
+
+### Changed
+
+- test(durable,env): the exit time of a command that outran its timeout may be under its sleep
+- fix(durable): a cancelled write or edit no longer leaves the file empty or cut short
 
 ## [2026.12.26-1] - 2026-12-26
 

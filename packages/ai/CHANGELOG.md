@@ -1,5 +1,7 @@
 # Changelog
 
+## [Unreleased]
+
 ## [2026.12.25-1] - 2026-12-25
 
 ### Changed

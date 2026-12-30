@@ -1,7 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "draht-install --version --json",
-  "description": "The single document `--version --json` writes, from either bin.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -29,5 +27,7 @@
     "bin",
     "version"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "title": "draht-install --version --json",
+  "description": "The single document `--version --json` writes, from either bin."
 }

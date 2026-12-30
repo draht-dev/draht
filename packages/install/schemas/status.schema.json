@@ -1,7 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "draht-install status --json",
-  "description": "The single document `status --json` writes. `pendingChanges` counts components whose drift is `drifted` or `missing`; with --check a non-zero count exits 2.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -79,13 +77,9 @@
             "additionalProperties": false
           },
           "targetDir": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -115,5 +109,7 @@
     "components",
     "pendingChanges"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "title": "draht-install status --json",
+  "description": "The single document `status --json` writes. `pendingChanges` counts components whose drift is `drifted` or `missing`; with --check a non-zero count exits 2."
 }

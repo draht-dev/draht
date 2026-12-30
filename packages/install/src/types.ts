@@ -149,7 +149,7 @@ export type JournalEvent = z.infer<typeof JournalEventSchema>;
 
 export const JournalEntrySchema = z.object({
 	tx: z.string(),
-	seq: z.number().int().nonnegative(),
+	seq: z.int().nonnegative(),
 	at: z.string(),
 	event: JournalEventSchema,
 	detail: z.unknown().optional(),

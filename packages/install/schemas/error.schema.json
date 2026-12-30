@@ -1,7 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "draht-install --json error document",
-  "description": "Emitted instead of a success document when a command fails. `error.code` is the machine-readable discriminator; `error.message` is prose that may change between releases and must not be parsed.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -45,5 +43,7 @@
     "command",
     "error"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "title": "draht-install --json error document",
+  "description": "Emitted instead of a success document when a command fails. `error.code` is the machine-readable discriminator; `error.message` is prose that may change between releases and must not be parsed."
 }

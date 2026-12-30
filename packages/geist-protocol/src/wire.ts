@@ -67,11 +67,11 @@ export type ClientMode = z.infer<typeof ClientModeSchema>;
  */
 export const TransportLimitsSchema = z.object({
 	/** Largest single frame the daemon will decode, in bytes. */
-	maxFrameBytes: z.number().int().positive(),
+	maxFrameBytes: z.int().positive(),
 	/** Frames the daemon will hold for one slow client before it overflows. */
-	maxOutboundFrames: z.number().int().positive(),
+	maxOutboundFrames: z.int().positive(),
 	/** Bytes of session output the daemon will buffer for one client. */
-	maxBufferedOutputBytes: z.number().int().positive(),
+	maxBufferedOutputBytes: z.int().positive(),
 });
 export type TransportLimits = z.infer<typeof TransportLimitsSchema>;
 
@@ -301,7 +301,7 @@ export const AttachableSessionSchema = z.object({
 	id: z.string().min(1),
 	cwd: z.string().min(1),
 	/** Absent for `origin: "history"` — there is no process. Present for a live socket. */
-	pid: z.number().int().positive().optional(),
+	pid: z.int().positive().optional(),
 	startedAt: z.string().min(1),
 	origin: SessionOriginSchema,
 	/** A live socket is listening and `attach` will reach it. */
@@ -341,7 +341,7 @@ export const FleetFrameSchema = z.object({
 	/** Identity of the observer run this snapshot came from. Opaque. */
 	epoch: z.string().min(1),
 	/** Monotonic within `epoch`. A delta with a lower `seq` is stale. */
-	seq: z.number().int().nonnegative(),
+	seq: z.int().nonnegative(),
 });
 export type FleetFrame = z.infer<typeof FleetFrameSchema>;
 
@@ -390,7 +390,7 @@ export const FleetDeltaFrameSchema = z.object({
 	/** Required, not optional. See above — the delta is unorderable without it. */
 	epoch: z.string().min(1),
 	/** Required, not optional. Monotonic within `epoch`; a lower `seq` is stale. */
-	seq: z.number().int().nonnegative(),
+	seq: z.int().nonnegative(),
 	changes: z.array(FleetDeltaChangeSchema).min(1).max(256),
 });
 export type FleetDeltaFrame = z.infer<typeof FleetDeltaFrameSchema>;
@@ -504,20 +504,9 @@ export type ProtocolErrorFrame = z.infer<typeof ProtocolErrorFrameSchema>;
  * directional-marker blocks, the bidi isolates and overrides, the variation
  * selectors, the BOM, the interlinear annotation anchors and the tag characters.
  *
- * Expressed as a `.regex()` CHECK rather than a `.refine()` on purpose, and it
- * matters twice over:
- *
- *   - it is a PREDICATE, never a `.transform()`. A transform would rewrite the
- *     value, which changes the inferred type and makes decode→encode
- *     non-idempotent, and the conformance goldens compare byte-wise.
- *   - a `.refine()` wraps the field in `ZodEffects`, whose structure the mirror
- *     gate (`scripts/check-geist-protocol.mjs`) cannot compare against a socket
- *     wire `string` — every refined field would silently degrade to an opaque
- *     shape. A regex check leaves the field a `ZodString`, so the gate keeps
- *     comparing it field-for-field while the predicate is still enforced.
- *
- * `NeutralizedGraphemeBound` below folds the length bound into that same check,
- * for the same two reasons.
+ * The regex check preserves the original string and exposes both the pattern
+ * and the grapheme limit to the conformance fingerprint. A custom refinement
+ * would hide those parameters inside its callback.
  */
 const NEUTRALIZED_FORBIDDEN_RANGES: readonly (readonly [number, number])[] = [
 	[0x0000, 0x001f], // C0 controls, including TAB, LF, CR and ESC
@@ -611,13 +600,8 @@ function graphemeCount(value: string): number {
  * nothing left to convert. Counting clusters is also all this does: the frame's
  * SIZE is bounded by the producer's byte ceiling, never by this check.
  *
- * Handed to `.regex()` as a `RegExp` SUBCLASS rather than written as the
- * `.refine()` this obviously wants to be, for the reason spelled out over
- * `NEUTRALIZED_FORBIDDEN_RANGES`: `.refine()` wraps the field in `ZodEffects`,
- * and the mirror gate then reads `opaque:ZodEffects` where the socket wire says
- * `string` and fails clause C of `scripts/check-geist-protocol.mjs` — measured,
- * not assumed. A subclass IS a `RegExp`, keeps the field a `ZodString`, and the
- * only method zod's regex check calls on it is `test`.
+ * Zod calls the subclass's `test` method. The fingerprint reads the pattern
+ * and the enumerable `maxGraphemes` property from the same instance.
  *
  * A PREDICATE, never a transform: it inspects and refuses, it never rewrites, so
  * decode → encode stays byte-identical and the conformance goldens keep comparing.
@@ -1100,7 +1084,7 @@ function describeIssues(error: z.ZodError): string {
 }
 
 function decode<TFrame>(
-	schema: { safeParse(value: unknown): z.SafeParseReturnType<unknown, TFrame> },
+	schema: z.ZodType<TFrame>,
 	known: readonly string[],
 	direction: string,
 	raw: string,

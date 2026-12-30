@@ -20,79 +20,73 @@ import { readFileSync } from "node:fs";
 
 /** Canonical, order-stable structural descriptor of a zod schema. */
 export function describeSchema(schema) {
-	const def = schema?._def;
-	if (!def) return { kind: "unknown" };
-	switch (def.typeName) {
-		case "ZodString":
-			return { kind: "string", checks: describeChecks(def.checks) };
-		case "ZodNumber":
-			return { kind: "number", checks: describeChecks(def.checks) };
-		case "ZodBoolean":
+	const { def } = schema;
+	switch (schema.type) {
+		case "string":
+		case "number":
+			return { kind: schema.type, checks: describeChecks(def) };
+		case "boolean":
 			return { kind: "boolean" };
-		case "ZodLiteral":
-			return { kind: "literal", value: def.value };
-		case "ZodEnum":
-			return { kind: "enum", values: [...def.values] };
-		case "ZodArray":
-			return { kind: "array", element: describeSchema(def.type) };
-		case "ZodOptional":
-			return { kind: "optional", inner: describeSchema(def.innerType) };
-		case "ZodNullable":
-			return { kind: "nullable", inner: describeSchema(def.innerType) };
-		case "ZodRecord":
+		case "literal":
+			return { kind: "literal", value: schema.value };
+		case "enum":
+			return { kind: "enum", values: schema.options };
+		case "array":
+			return { kind: "array", element: describeSchema(schema.element) };
+		case "optional":
+		case "nullable":
+			return { kind: schema.type, inner: describeSchema(schema.unwrap()) };
+		case "record":
 			return { kind: "record", key: describeSchema(def.keyType), value: describeSchema(def.valueType) };
-		case "ZodObject": {
+		case "object": {
 			const fields = {};
 			for (const name of Object.keys(schema.shape).sort()) fields[name] = describeSchema(schema.shape[name]);
 			return { kind: "object", fields };
 		}
-		case "ZodDiscriminatedUnion":
-			return {
-				kind: "discriminatedUnion",
-				discriminator: def.discriminator,
-				options: def.options.map((option) => describeSchema(option)),
-			};
-		case "ZodUnion":
-			return { kind: "union", options: def.options.map((option) => describeSchema(option)) };
+		case "union": {
+			const options = schema.options.map(describeSchema);
+			return def.discriminator === undefined
+				? { kind: "union", options }
+				: { kind: "discriminatedUnion", discriminator: def.discriminator, options };
+		}
 		default:
-			return { kind: def.typeName };
+			return { kind: schema.type };
 	}
 }
 
-function describeChecks(checks) {
-	if (!checks) return [];
-	return checks.map(describeCheck).sort();
+// In Zod 4 a format such as z.int() is itself a check. Chained bounds live
+// in def.checks. Both contribute to the published wire fingerprint.
+function describeChecks(def) {
+	const checks = (def.checks ?? []).map((check) => describeCheck(check._zod.def));
+	if (def.check) checks.push(describeCheck(def));
+	return checks.sort();
 }
 
 /**
- * One check, as a string that carries everything the check ENFORCES.
- *
- * Most checks put their value in `check.value` (`min:1`, `max:4000`). A regex check does not: its
- * value is the pattern, and `check.value` is `undefined`, so recording `check.kind` alone reduced
- * every regex check to the bare word `regex`. That is not a cosmetic loss — the wire's `safeText`
- * fields fold BOTH their neutralization table and their length bound into one regex check, so nine
- * descriptors that read `max:200` / `max:4000` / `max:1024` / `max:128` collapsed into an identical
- * `regex`, and the version gate could no longer tell `toolName` from `message`, nor notice a
- * neutralization range being deleted.
- *
- * So a regex is described by its source, its flags, and any own enumerable property it carries: a
- * `RegExp` subclass whose `test` is parameterized (the wire's grapheme bound is one) hides its bound
- * nowhere else, and a plain `RegExp` has no such properties, so this costs nothing anywhere else.
+ * Map Zod's checks to the vocabulary in the frozen corpus. The wire's
+ * RegExp subclass keeps its grapheme bound in an enumerable property.
+ * Include that alongside the character ranges and flags.
  */
 function describeCheck(check) {
-	if (check.kind === "regex" && check.regex instanceof RegExp) {
-		const parameters = Object.keys(check.regex)
+	if (check.check === "min_length") return `min:${check.minimum}`;
+	if (check.check === "max_length") return `max:${check.maximum}`;
+	if (check.check === "greater_than") return `min:${check.value}`;
+	if (check.check === "less_than") return `max:${check.value}`;
+	if (check.check === "number_format" && check.format === "safeint") return "int";
+	if (check.check === "string_format" && check.format === "regex") {
+		const { pattern } = check;
+		const parameters = Object.keys(pattern)
 			.sort()
-			.map((key) => ` ${key}=${JSON.stringify(check.regex[key])}`)
+			.map((key) => ` ${key}=${JSON.stringify(pattern[key])}`)
 			.join("");
-		return `regex:/${check.regex.source}/${check.regex.flags}${parameters}`;
+		return `regex:/${pattern.source}/${pattern.flags}${parameters}`;
 	}
-	return check.value === undefined ? check.kind : `${check.kind}:${check.value}`;
+	throw new Error(`Unsupported wire check: ${check.format ?? check.check}`);
 }
 
 /** True when the value is a zod schema rather than a constant or a function. */
 export function isZodSchema(value) {
-	return typeof value === "object" && value !== null && "_def" in value && typeof value._def?.typeName === "string";
+	return typeof value?.def?.type === "string" && typeof value.safeParse === "function";
 }
 
 /**

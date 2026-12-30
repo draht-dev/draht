@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.30-1] - 2026-12-30
+
+### Changed
+
+- test(ai): Copilot's Grok routing is checked on grok-4.7, as Copilot no longer lists grok-4.5
 
 ## [2026.12.25-1] - 2026-12-25
 

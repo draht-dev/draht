@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.30-1] - 2026-12-30
+
+### Changed
+
+- replace Pi screenshots with Draht terminal captures
 
 ## [2026.12.26-1] - 2026-12-26
 

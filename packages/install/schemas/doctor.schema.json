@@ -1,7 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "draht-install doctor --json",
-  "description": "The single document `doctor --json` writes. Any finding with severity `error` makes the command exit 1.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -59,5 +57,7 @@
     "root",
     "findings"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "title": "draht-install doctor --json",
+  "description": "The single document `doctor --json` writes. Any finding with severity `error` makes the command exit 1."
 }

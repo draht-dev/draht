@@ -152,7 +152,7 @@ export type FleetStateMessage = z.infer<typeof FleetStateMessageSchema>;
 export const VariantsNewMessageSchema = z.object({
 	type: z.literal("variants_new"),
 	payload: z.object({
-		count: z.number().int().positive(),
+		count: z.int().positive(),
 		project: z.string().min(1),
 		harnesses: z.array(z.string()).min(1).optional(),
 		text: z.string().min(1),

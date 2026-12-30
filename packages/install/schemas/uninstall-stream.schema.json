@@ -1,7 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "draht-install uninstall --json (NDJSON stream)",
-  "description": "One JSON object per line. Progress records come first, then exactly one `summary` record — or one error document if the command failed.",
   "anyOf": [
     {
       "type": "object",
@@ -179,7 +177,7 @@
         "actions": {
           "type": "array",
           "items": {
-            "anyOf": [
+            "oneOf": [
               {
                 "type": "object",
                 "properties": {
@@ -405,7 +403,7 @@
         "actions": {
           "type": "array",
           "items": {
-            "anyOf": [
+            "oneOf": [
               {
                 "type": "object",
                 "properties": {
@@ -631,7 +629,7 @@
         "actions": {
           "type": "array",
           "items": {
-            "anyOf": [
+            "oneOf": [
               {
                 "type": "object",
                 "properties": {
@@ -839,8 +837,6 @@
       "additionalProperties": false
     },
     {
-      "title": "draht-install --json error document",
-      "description": "Emitted instead of a success document when a command fails. `error.code` is the machine-readable discriminator; `error.message` is prose that may change between releases and must not be parsed.",
       "type": "object",
       "properties": {
         "schemaVersion": {
@@ -884,7 +880,11 @@
         "command",
         "error"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "title": "draht-install --json error document",
+      "description": "Emitted instead of a success document when a command fails. `error.code` is the machine-readable discriminator; `error.message` is prose that may change between releases and must not be parsed."
     }
-  ]
+  ],
+  "title": "draht-install uninstall --json (NDJSON stream)",
+  "description": "One JSON object per line. Progress records come first, then exactly one `summary` record — or one error document if the command failed."
 }

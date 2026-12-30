@@ -203,8 +203,14 @@ function describeField(field) {
 	return `${optional}${field.type}`;
 }
 
+function sameSortedValues(a, b) {
+	return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
 function sameField(a, b) {
-	return describeField(a) === describeField(b);
+	if (a.type !== b.type || a.optional !== b.optional) return false;
+	if (a.type === "enum") return sameSortedValues(a.values, b.values);
+	return a.value === b.value;
 }
 
 function clauseMirrorDrift(
@@ -268,9 +274,9 @@ function clauseMirrorDrift(
 	}
 
 	for (const { schema, socket: socketName } of enums) {
-		const values = schemas[schema]?._def?.values;
+		const zodEnum = schemas[schema];
 		const socketValues = socket.aliases[socketName];
-		if (!values) {
+		if (zodEnum?.type !== "enum") {
 			problems.push(`"${schema}" is listed as mirrored but is not an exported zod enum`);
 			continue;
 		}
@@ -278,9 +284,11 @@ function clauseMirrorDrift(
 			problems.push(`${socketTypesPath} no longer declares the string union "${socketName}", mirrored by ${schema}`);
 			continue;
 		}
-		const left = [...values].sort().join(" | ");
-		const right = [...socketValues].sort().join(" | ");
-		if (left !== right) problems.push(`${schema} is [${left}] but ${socketName} is [${right}]`);
+		const left = [...zodEnum.options].sort();
+		const right = [...socketValues].sort();
+		if (!sameSortedValues(left, right)) {
+			problems.push(`${schema} is [${left.join(" | ")}] but ${socketName} is [${right.join(" | ")}]`);
+		}
 	}
 
 	const mirroredSocketNames = new Set(frames.map((entry) => entry.socket));
@@ -361,7 +369,7 @@ async function main() {
 	}
 
 	let failed = false;
-	const discriminator = protocol.ClientFrameSchema._def.discriminator;
+	const discriminator = protocol.ClientFrameSchema.def.discriminator;
 	failed =
 		report("A. wire types declared outside packages/geist-protocol", clauseDeclarationLocality(wireTypes, discriminator)) ||
 		failed;

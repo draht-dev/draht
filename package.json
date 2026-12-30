@@ -93,12 +93,17 @@
 		"koffi": "^2.16.2"
 	},
 	"overrides": {
+		"@anthropic-ai/sandbox-runtime": {
+			"node-forge": "^1.5.0",
+			"zod": "4.6.7"
+		},
 		"@modelcontextprotocol/sdk": "^1.32.0",
 		"protobufjs": "7.6.6",
 		"fast-xml-parser": "5.3.8",
-		"brace-expansion": "5.0.12",
+		"brace-expansion": "5.1.6",
 		"nanoid": "^3.3.18",
-		"domutils": "^4.1.0"
+		"domutils": "^4.1.0",
+		"zod@4.5.4": "4.6.7"
 	},
 	"patchedDependencies": {
 		"astro-sst@3.1.4": "patches/astro-sst@3.1.4.patch"

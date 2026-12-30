@@ -15,5 +15,10 @@
 	},
 	"dependencies": {
 		"@anthropic-ai/sandbox-runtime": "0.0.81"
+	},
+	"overrides": {
+		"@anthropic-ai/sandbox-runtime": {
+			"zod": "4.6.7"
+		}
 	}
 }

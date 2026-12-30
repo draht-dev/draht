@@ -9,12 +9,8 @@
  * them. That is what makes the contract unable to drift silently — a change to
  * an emitted shape fails either validation, the schema-artifact snapshot, or
  * the observed-shape snapshot.
- *
- * Zod v4 is used here (rather than the v3 API the durable-state schemas in
- * `types.ts` use) purely because it can render JSON Schema; the two coexist
- * without interacting.
  */
-import { toJSONSchema, z } from "zod/v4";
+import { toJSONSchema, z } from "zod";
 import { KNOWN_KINDS } from "./catalog.ts";
 import { JSON_SCHEMA_VERSION } from "./json.ts";
 import { packageRoot } from "./version.ts";
@@ -140,7 +136,7 @@ const statusDocument = z
 		channel,
 		root: z.string(),
 		components: z.array(statusComponent),
-		pendingChanges: z.number().int().nonnegative(),
+		pendingChanges: z.int().nonnegative(),
 	})
 	.meta({
 		title: "draht-install status --json",

@@ -1,7 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "draht-install plan --json",
-  "description": "The single document `plan --json` writes. Exit code 2 means `actions` is non-empty; exit code 3 means `blocked` is.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -31,7 +29,7 @@
     "actions": {
       "type": "array",
       "items": {
-        "anyOf": [
+        "oneOf": [
           {
             "type": "object",
             "properties": {
@@ -304,5 +302,7 @@
     "skipped",
     "hostMissing"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "title": "draht-install plan --json",
+  "description": "The single document `plan --json` writes. Exit code 2 means `actions` is non-empty; exit code 3 means `blocked` is."
 }

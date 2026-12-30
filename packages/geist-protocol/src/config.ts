@@ -18,7 +18,7 @@ import { z } from "zod";
  */
 export const AgentLaunchSpecSchema = z.object({
 	cmd: z.string().refine((value) => isAbsolute(value), {
-		message: "cmd must be an absolute path (a bare command name would be resolved through PATH)",
+		error: "cmd must be an absolute path (a bare command name would be resolved through PATH)",
 	}),
 	args: z.array(z.string()).optional(),
 	credentialEnv: z.array(z.string()).optional(),

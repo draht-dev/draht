@@ -16,7 +16,7 @@ import {
 	clauseMirrorDrift,
 	clauseNoUnvalidatedFrame,
 } from "./check-geist-protocol.mjs";
-import { checkCorpus, hasMigrationNote, missingGoldens } from "./generate-geist-conformance.mjs";
+import { checkCorpus, hasMigrationNote, missingGoldens, schemaFingerprint } from "./generate-geist-conformance.mjs";
 import * as protocol from "../packages/geist-protocol/src/index.js";
 import { ClientModeSchema, InputFrameSchema, OutputFrameSchema } from "../packages/geist-protocol/src/wire.js";
 
@@ -197,6 +197,21 @@ describe("clause B — the rejection battery is not vacuous", () => {
 });
 
 describe("clause D — corpus drift is not vacuous", () => {
+	test("a tighter transport limit changes the fingerprint and keeps the integer check", () => {
+		const limits = protocol.TransportLimitsSchema;
+		const { schemas } = schemaFingerprint({
+			TransportLimitsSchema: limits.extend({ maxFrameBytes: limits.shape.maxFrameBytes.max(65536) }),
+		});
+		expect(schemas.TransportLimitsSchema.fields.maxFrameBytes.checks).toEqual(["int", "max:65536", "min:0"]);
+	});
+
+	test("the fingerprint distinguishes grapheme budgets on otherwise identical strings", () => {
+		const { schemas } = schemaFingerprint({ PermissionRequestFrameSchema: protocol.PermissionRequestFrameSchema });
+		const { title, message } = schemas.PermissionRequestFrameSchema.fields;
+		expect(title.checks[0]).toContain("maxGraphemes=200");
+		expect(message.checks[0]).toContain("maxGraphemes=4000");
+	});
+
 	test("a byte change in a committed golden is reported with a named line diff", () => {
 		const dir = join(scratch, "corpus-drift");
 		mkdirSync(join(dir, "server-to-client"), { recursive: true });

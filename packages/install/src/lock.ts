@@ -19,7 +19,7 @@ import { CliError } from "./errors.ts";
 import { lockPath } from "./paths.ts";
 
 export const LockRecordSchema = z.object({
-	pid: z.number().int().positive(),
+	pid: z.int().positive(),
 	hostname: z.string().min(1),
 	startedAt: z.string().min(1),
 	command: z.string().min(1),

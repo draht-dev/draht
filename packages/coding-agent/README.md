@@ -149,7 +149,7 @@ permissions.
 
 ## Interactive Mode
 
-<p align="center"><img src="docs/images/interactive-mode.png" alt="Interactive Mode" width="600"></p>
+<p align="center"><img src="docs/images/interactive-mode.png" alt="Draht explaining duet mode with /duet autocomplete open in the editor" width="750"></p>
 
 The interface from top to bottom:
 
@@ -259,7 +259,7 @@ draht --attach <id>       # Attach to a running attachable session
 
 **`/tree`** - Navigate the session tree in-place. Select any previous point, continue from there, and switch between branches. All history preserved in a single file.
 
-<p align="center"><img src="docs/images/tree-view.png" alt="Tree View" width="600"></p>
+<p align="center"><img src="docs/images/tree-view.png" alt="Draht session tree with separate branches for triage and turn taking" width="750"></p>
 
 - Search by typing, fold/unfold and jump between branches with Ctrl+←/Ctrl+→ or Alt+←/Alt+→, page with ←/→
 - Filter modes (Ctrl+O): default → no-tools → user-only → labeled-only → all
@@ -363,9 +363,9 @@ Place in `~/.draht/agent/skills/`, `~/.agents/skills/`, `.draht/skills/`, or `.a
 
 ### Extensions
 
-<p align="center"><img src="docs/images/doom-extension.png" alt="Doom Extension" width="600"></p>
+Extensions are TypeScript modules that add custom tools, commands, keyboard shortcuts, event handlers, and UI components to Draht. The [preset example](examples/extensions/preset.ts) adds a `/preset` menu for switching tools and thinking levels.
 
-TypeScript modules that extend draht with custom tools, commands, keyboard shortcuts, event handlers, and UI components.
+<p align="center"><img src="docs/images/preset-extension.png" alt="Draht’s preset selector showing tools and thinking levels for planning, implementation, and review" width="750"></p>
 
 ```typescript
 export default function (draht: ExtensionAPI) {

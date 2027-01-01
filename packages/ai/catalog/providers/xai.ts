@@ -26,7 +26,7 @@ const GROK_5_BETA: Model<"openai-responses"> = {
 		cacheWrite: 0,
 		tiers: [
 			{
-				// Pi's threshold is exclusive; Grok charges the higher rates at 256k prompt tokens.
+				// draht's threshold is exclusive; Grok charges the higher rates at 256k prompt tokens.
 				inputTokensAbove: 255999,
 				input: 2,
 				output: 6,

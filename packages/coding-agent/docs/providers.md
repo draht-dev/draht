@@ -155,7 +155,7 @@ If the base URL rejects the key at `/models/user` or does not have that endpoint
 
 Authenticate with `/login xai` or `XAI_API_KEY`.
 
-Grok 5 Beta (`xai/grok-5-beta`) requires access granted to your enterprise team by xAI. General API access or a Grok/X subscription does not establish beta access. Grok 4.7 remains Pi's default xAI model.
+Grok 5 Beta (`xai/grok-5-beta`) requires access granted to your enterprise team by xAI. General API access or a Grok/X subscription does not establish beta access. Grok 4.7 remains Draht's default xAI model.
 
 The beta uses the Responses API at `https://api.grok.com/v1`, accepts text and images, and has a 576,000-token context window. Its 128,000-token default output budget includes reasoning and tool calls. Supported thinking levels are `low`, `medium`, `high`, and `max`; reasoning cannot be disabled. Catalog prices include the beta's temporary 50% discount, with higher rates for requests at or above 256,000 prompt tokens. See the [Grok 5 Beta guide](https://docs.grok.com/developers/grok-5-beta).
 

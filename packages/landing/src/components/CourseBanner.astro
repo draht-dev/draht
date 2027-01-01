@@ -1,7 +1,13 @@
+{/* Each open course has its own link, under the name it has on uni.draht.dev. */}
 <aside class="course-banner" aria-label="Courses at draht uni">
 	<div class="course-copy">
 		<span class="course-label">Neu · draht uni</span>
 		<p>My courses are now live at draht uni. <span>— Oskar Freye</span></p>
+		<ul>
+			<li><a href="https://uni.draht.dev/courses/sim2real/">Sim to real</a></li>
+			<li><a href="https://uni.draht.dev/courses/draht/">Working with draht</a></li>
+			<li><a href="https://uni.draht.dev/courses/rattle/">Rattle by example</a></li>
+		</ul>
 	</div>
 	<a href="https://uni.draht.dev">Browse courses <span aria-hidden="true">↗</span></a>
 </aside>
@@ -37,6 +43,14 @@
 	}
 	.course-copy p span {
 		color: var(--paper-dim);
+	}
+	.course-copy ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 14px 24px;
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
 	}
 	.course-banner a {
 		font-family: var(--f-mono);

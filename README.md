@@ -42,6 +42,8 @@ To try it without installing, run `npx @draht/coding-agent`.
 
 Then describe what you want. By default the model gets four tools: `read`, `write`, `edit` and `bash`.
 
+To learn draht step by step, take the free course [Working with draht](https://uni.draht.dev/courses/draht/): nine modules, each with a lab in your own repository.
+
 ## What is draht
 
 draht is a terminal coding agent plus the libraries it is built on. This repository is a monorepo. The coding agent lives in [packages/coding-agent](packages/coding-agent), which has the full user documentation.

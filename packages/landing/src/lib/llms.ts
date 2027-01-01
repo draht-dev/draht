@@ -34,6 +34,8 @@ export async function llmsIndex(): Promise<string> {
 		...pages,
 		`- [draht uni](https://uni.draht.dev/): Hands-on courses by the author of draht`,
 		`- [Working with draht](https://uni.draht.dev/courses/draht/): Free course on the agent, nine modules with a lab each`,
+		`- [Sim to real](https://uni.draht.dev/courses/sim2real/): Free robotics course in two volumes, a robot arm and a drone, from a simulator you write to hardware you build`,
+		`- [Rattle by example](https://uni.draht.dev/courses/rattle/): Free course on the Rattle language, six modules in the browser`,
 		"",
 		"## Blog",
 		"",

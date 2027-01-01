@@ -1,6 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [2027.1.1-1] - 2027-01-01
+
+### Changed
+
+- fix(coding-agent): replace delisted Moonshot default and test references
+- fix(ai): use listed Moonshot models in reasoning tests
+- feat(ai): add Grok 5 Beta support
+
+### Fixed
+
+- remove pi references leaked by upstream sync
 
 ## [2026.12.30-1] - 2026-12-30
 

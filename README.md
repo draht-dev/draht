@@ -223,4 +223,4 @@ Use the exact Bun canary package and revision declared by `packageManager` and `
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Oskar Freye (Draht) and (c) 2025 Mario Zechner.
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026-2027 Oskar Freye (Draht) and (c) 2025 Mario Zechner.

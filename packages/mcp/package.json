@@ -1,6 +1,6 @@
 {
 	"name": "@draht/mcp",
-	"version": "2027.1.1-1",
+	"version": "2027.1.2-1",
 	"description": "Standalone Model Context Protocol client for draht and other applications",
 	"homepage": "https://draht.dev",
 	"type": "module",

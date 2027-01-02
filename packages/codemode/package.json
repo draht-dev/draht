@@ -1,6 +1,6 @@
 {
 	"name": "@draht/codemode",
-	"version": "2027.1.1-1",
+	"version": "2027.1.2-1",
 	"description": "Sandboxed JavaScript execution where the only capability is calling injected tools",
 	"homepage": "https://draht.dev",
 	"type": "module",

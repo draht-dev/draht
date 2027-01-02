@@ -1,6 +1,6 @@
 {
 	"name": "@draht/compliance",
-	"version": "2027.1.1-1",
+	"version": "2027.1.2-1",
 	"private": true,
 	"description": "Private reference scanner and templates for GDPR and EU AI Act review",
 	"type": "module",

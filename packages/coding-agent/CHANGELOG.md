@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2027.1.2-1] - 2027-01-02
+
+### Fixed
+
+- migrate to Zod 4 and update minimatch and node-forge
 
 ## [2027.1.1-1] - 2027-01-01
 

@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2027.1.2-1] - 2027-01-02
+
+### Changed
+
+- feat(chord): a package written for an earlier release of the app gets its published names as they were
+- feat(chord): some paths of the HTTP component can answer under a second prefix too (mirror)
 
 ## [2026.12.26-1] - 2026-12-26
 

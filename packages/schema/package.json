@@ -1,6 +1,6 @@
 {
 	"name": "@draht/schema",
-	"version": "2027.1.1-1",
+	"version": "2027.1.1",
 	"description": "JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures",
 	"homepage": "https://draht.dev",
 	"type": "module",

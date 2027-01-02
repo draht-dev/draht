@@ -1,6 +1,6 @@
 {
   "name": "draht",
-  "version": "2027.1.1-1",
+  "version": "2027.1.1",
   "description": "Draht GSD, multi-agent, TDD and DDD workflows as a Codex plugin.",
   "author": {
     "name": "Oskar Freye",

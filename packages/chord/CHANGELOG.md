@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Raised the optional `ws` peer range to `^8.23.4`, the first release with fixes for four High remote denial-of-service advisories (GHSA-w7p6-25gg-jppr, GHSA-rx28-c24h-x234, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525)
+
 ## [2026.12.26-1] - 2026-12-26
 
 ### Changed
